@@ -1,0 +1,180 @@
+package com.lockedin.morning.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlin.properties.ReadWriteProperty
+import kotlin.reflect.KProperty
+
+/**
+ * Key/value storage on top of SharedPreferences. The property name is the key.
+ * [changes] ticks on every write, so Compose screens can re-read values.
+ */
+abstract class KvStore(ctx: Context, file: String) {
+    val sp: SharedPreferences = ctx.applicationContext.getSharedPreferences(file, Context.MODE_PRIVATE)
+    private val _changes = MutableStateFlow(0)
+    val changes: StateFlow<Int> = _changes
+    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> _changes.value++ }
+
+    init {
+        // SharedPreferences keeps listeners only weakly. Hold a strong reference here,
+        // or the listener can be garbage-collected and screens stop updating.
+        HELD.add(listener)
+        sp.registerOnSharedPreferenceChangeListener(listener)
+    }
+
+    /** Tells observers that a value changed (also covers writes made from any thread). */
+    protected fun touched() { _changes.value = _changes.value + 1 }
+
+    private companion object {
+        val HELD = java.util.Collections.synchronizedList(mutableListOf<SharedPreferences.OnSharedPreferenceChangeListener>())
+    }
+
+    protected fun str(def: String) = object : ReadWriteProperty<Any?, String> {
+        override fun getValue(thisRef: Any?, property: KProperty<*>) = sp.getString(property.name, def) ?: def
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: String) { sp.edit().putString(property.name, value).apply(); touched() }
+    }
+
+    protected fun int(def: Int) = object : ReadWriteProperty<Any?, Int> {
+        override fun getValue(thisRef: Any?, property: KProperty<*>) = sp.getInt(property.name, def)
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: Int) { sp.edit().putInt(property.name, value).apply(); touched() }
+    }
+
+    protected fun long(def: Long) = object : ReadWriteProperty<Any?, Long> {
+        override fun getValue(thisRef: Any?, property: KProperty<*>) = sp.getLong(property.name, def)
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: Long) { sp.edit().putLong(property.name, value).apply(); touched() }
+    }
+
+    protected fun bool(def: Boolean) = object : ReadWriteProperty<Any?, Boolean> {
+        override fun getValue(thisRef: Any?, property: KProperty<*>) = sp.getBoolean(property.name, def)
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: Boolean) { sp.edit().putBoolean(property.name, value).apply(); touched() }
+    }
+
+    protected fun strSet(def: String) = object : ReadWriteProperty<Any?, Set<String>> {
+        override fun getValue(thisRef: Any?, property: KProperty<*>): Set<String> =
+            (sp.getString(property.name, def) ?: def).split(",").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        override fun setValue(thisRef: Any?, property: KProperty<*>, value: Set<String>) {
+            sp.edit().putString(property.name, value.joinToString(",")).apply()
+            touched()
+        }
+    }
+}
+
+/** Everything you can change in Settings. */
+class Settings(ctx: Context) : KvStore(ctx, "settings") {
+    // ---------- General
+    var onboarded by bool(false)
+    var name by str("")
+    /** Master switch. Off = no lesson lock, no gate, no focus blocking. */
+    var enabled by bool(true)
+    /** "Pause Locked In" until this time. */
+    var pausedUntil by long(0L)
+    /** XP per day for the daily goal (Casual 20, Regular 50, Serious 100, Intense 150). */
+    var dailyXpGoal by int(50)
+
+    // ---------- Daily lesson (the lock)
+    var lessonLock by bool(true)
+    var windowStartHour by int(5)
+    var windowEndHour by int(13)
+    var alarmBufferMin by int(120)
+    var minMinutes by int(15)
+    var maxMinutes by int(30)
+    var videosPerSession by int(1)
+    var quizQuestions by int(6)
+    var passPercent by int(70)
+    var breakMinutes by int(15)
+    /** Safety: the lock lets go after this many minutes of screen-on lock time. */
+    var maxLockMin by int(150)
+    var genres by strSet("study,educational")
+    var customChannels by str("")
+
+    // ---------- Work / school hours (no lock, no gate)
+    var workEnabled by bool(false)
+    var workStartMin by int(9 * 60)
+    var workEndMin by int(17 * 60)
+    var workWeekdaysOnly by bool(true)
+
+    // ---------- Mindful gate (distracting apps)
+    var gateEnabled by bool(true)
+    var gatedApps by strSet(DEFAULT_GATED)
+    /** Breathing pause length for the first open of the day. */
+    var gateBaseSec by int(8)
+    /** Each extra open today adds this many seconds (max 30 s). */
+    var gateGrowSec by int(3)
+    /** Screen-time bank: free minutes you start each day with. */
+    var bankFreeMin by int(20)
+    /** Use the bank (opening a gated app spends earned minutes). Off = gate only. */
+    var bankEnabled by bool(true)
+    var earnPerLessonMin by int(30)
+    var earnPerCardSec by int(60)
+    var blockShorts by bool(false)
+    var blockReels by bool(false)
+    var grayscaleHint by bool(false)
+
+    // ---------- Messaging during the lesson / focus
+    var messagingApps by strSet(DEFAULT_MESSAGING)
+    var messagingBudgetSec by int(300)
+
+    // ---------- AI (your own keys; all optional)
+    var geminiKey by str("")
+    var geminiModel by str("gemini-flash-latest")
+    var groqKey by str("")
+    var groqModel by str("openai/gpt-oss-120b")
+    var openRouterKey by str("")
+    var openRouterModel by str("openrouter/free")
+    var claudeKey by str("")
+    var claudeModel by str("claude-haiku-5-5")
+    var youtubeKey by str("")
+
+    // ---------- Review
+    var desiredRetention by int(90)
+    var newCardsPerDay by int(20)
+
+    fun isPaused() = pausedUntil > System.currentTimeMillis()
+
+    companion object {
+        const val DEFAULT_GATED =
+            "com.instagram.android,com.zhiliaoapp.musically,com.ss.android.ugc.trill,com.twitter.android," +
+                "com.snapchat.android,com.facebook.katana,com.reddit.frontpage"
+        const val DEFAULT_MESSAGING =
+            "com.whatsapp,com.facebook.orca,com.google.android.apps.messaging,com.samsung.android.messaging," +
+                "com.android.mms,org.telegram.messenger,org.thoughtcrime.securesms,com.discord"
+    }
+}
+
+/** Live state of the lesson lock, focus session and gate passes. Survives app restarts. */
+class LockState(ctx: Context) : KvStore(ctx, "lock") {
+    /** False for an extra lesson you chose to do: it never holds the phone. */
+    var locking by bool(true)
+    // Lesson
+    var active by bool(false)
+    var day by str("")
+    var phase by str("") // PICKING, VIDEO, QUIZ, EXPLAIN, DONE
+    var startedAt by long(0L)
+    var completedDay by str("")
+    var videoId by str("")
+    var videoTitle by str("")
+    var videoChannel by str("")
+    var videoDuration by int(0)
+    var positionSec by int(0)
+    var watchedSec by int(0)
+    var videosDone by int(0)
+    var pickError by str("")
+    var lockedSec by int(0)
+    var breakUsedMin by int(0)
+    var breakUntil by long(0L)
+    var msgUsedSec by int(0)
+    var quizJson by str("")
+    var quizRound by int(0)
+
+    // Focus
+    var focusUntil by long(0L)
+    var focusStartedAt by long(0L)
+    var focusMinutes by int(0)
+
+    // Gate: an app you let through, and until when.
+    var passApp by str("")
+    var passUntil by long(0L)
+    var passStartedAt by long(0L)
+}

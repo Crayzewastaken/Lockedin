@@ -1,0 +1,98 @@
+package com.lockedin.morning.ui.main
+
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.lockedin.morning.ui.theme.extra
+
+private data class Tab(val route: String, val label: String, val icon: ImageVector)
+
+private val TABS = listOf(
+    Tab("today", "Today", Icons.Rounded.WbSunny),
+    Tab("learn", "Learn", Icons.Rounded.AutoStories),
+    Tab("review", "Review", Icons.Rounded.Psychology),
+    Tab("you", "You", Icons.Rounded.Insights),
+)
+
+fun NavHostController.goTab(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
+
+@Composable
+fun MainScaffold() {
+    val nav = rememberNavController()
+    val entry by nav.currentBackStackEntryAsState()
+    val route = entry?.destination?.route ?: "today"
+    val showBar = TABS.any { it.route == route }
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            if (showBar) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainerLow) {
+                TABS.forEach { t ->
+                    NavigationBarItem(
+                        selected = route == t.route,
+                        onClick = { nav.goTab(t.route) },
+                        icon = { Icon(t.icon, contentDescription = t.label) },
+                        label = { Text(t.label) },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                            unselectedIconColor = extra.muted, unselectedTextColor = extra.muted,
+                        ),
+                    )
+                }
+            }
+        },
+    ) { pad ->
+      androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+        NavHost(
+            nav, startDestination = "today", modifier = Modifier.fillMaxSize(),
+            enterTransition = { fadeIn() }, exitTransition = { fadeOut() },
+        ) {
+            composable("today") { TodayScreen(pad, onSettings = { nav.navigate("settings") }, onReview = { nav.goTab("review") }, onLearn = { nav.goTab("learn") }) }
+            composable("learn") { LearnScreen(pad, onVideo = { nav.navigate("video/$it") }) }
+            composable("review") { ReviewScreen(pad) }
+            composable("you") { YouScreen(pad, onSettings = { nav.navigate("settings") }) }
+            composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
+            composable("video/{id}") { e -> VideoScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) }
+        }
+        // Opaque strip under the status bar so scrolled content never overlaps the clock.
+        androidx.compose.foundation.layout.Spacer(
+            Modifier.fillMaxWidth()
+                .windowInsetsTopHeight(androidx.compose.foundation.layout.WindowInsets.statusBars)
+                .background(MaterialTheme.colorScheme.background),
+        )
+      }
+    }
+}
