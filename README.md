@@ -1,6 +1,8 @@
 # Locked In
 
-Your first unlock each morning opens a 30+ minute Alex Hormozi or Jeremy Miner video. The phone stays locked on it until you've watched it start to finish and passed a 5-minute quiz on what was in it.
+Your first unlock each morning opens a video from the genres and YouTubers you chose. The phone stays locked on it until you've watched it start to finish and passed a short quiz on what was in it.
+
+There is **always** a way out: every lock screen and every scroll check-in has a **Hold to exit** button. See [Emergency exit](#emergency-exit).
 
 ## How it works
 
@@ -9,8 +11,21 @@ Your first unlock each morning opens a 30+ minute Alex Hormozi or Jeremy Miner v
 - If an alarm is due within the next 2 hours, it waits. That covers checking the time before your alarm, snoozing, and so on. It starts on the first unlock after your alarms are done.
 - It works with any clock app that sets a normal alarm (Google Clock, Samsung Clock, etc.).
 
+**Genres and channels**
+- Pick genres: Business & sales, Educational, Study & productivity, Science & maths, Sports, Fitness & health, Money & investing, Tech & coding, History, Mindset, Languages.
+- Each genre brings 5–6 hand-picked channels. You can also add your own YouTubers on top.
+- The genre list lives in this repo at `app/src/main/assets/genres.json`. The app downloads the newest copy once a day, so you can add or change channels without building a new APK.
+- The video list rebuilds once a day. It reads each channel's newest uploads (RSS feed, Shorts skipped) and searches each channel for videos that fit your length.
+- The app takes turns between channels, so one busy channel doesn't crowd out the others.
+
+**Video length**
+- Presets: Quick (5–15 min), Short (15–30), Medium (30–60), Long (1–1.5 h), Deep dive (1.5 h+), Any (10 min+).
+- Or set your own range, from 3 to 240 minutes.
+- **Videos per session** (1–4): for example 3 short videos in a row, each with its own quiz.
+- Short videos get fewer quiz questions (about one per 4 minutes, at least 3).
+
 **The video**
-- The app picks a random long video from the two channels, between 30 and 90 minutes (you can change this). It never repeats one until it has gone through them all.
+- The app picks a video from your channels that fits your length. It never repeats one until it has gone through them all.
 - It only picks videos that have captions, because the quiz is written from the transcript.
 - It plays full screen and starts automatically. The only control is Pause/Play. You can't seek, speed up or skip, and only real watching time counts.
 - If you open any other app, the video pauses and you're sent straight back to it.
@@ -33,8 +48,23 @@ Your first unlock each morning opens a 30+ minute Alex Hormozi or Jeremy Miner v
 - If you fail, it shows what you missed (with the timestamp) and gives you a brand-new quiz.
 - Gemini can watch the YouTube video directly when there's no transcript. If the AI can't be reached at all, you write a 250+ character summary of what you learned instead.
 
-**Safety valves**
-- **Emergency exit:** you type a long sentence to unlock. It's recorded in your history.
+**Progress (Duolingo-style)**
+- **XP:** 1 XP per minute watched. A passed quiz gives 10 XP + 2 per right answer (+5 for a perfect score). A passed check-in gives 5 XP + 1 per right answer.
+- **Levels:** each level needs 100 XP more than the one before.
+- **Streak:** days in a row with a finished session.
+- **Streak freezes:** you earn one every 7 streak days (you can hold 2). A missed day uses one automatically.
+- The home screen shows your streak, freezes, XP and level at the top.
+
+### Emergency exit
+- Every lock screen (video, loading, break, quiz, summary) and every scroll check-in has a **Hold to exit** button at the top right. On the video, tap the screen to show it.
+- Hold it for 2 seconds, pick a reason, and tap **Unlock**. Holding stops accidental taps.
+- It is never used up. Each use is saved in your history, and the streak uses a freeze if you have one.
+- Tick **Also pause Locked In for 24 hours** to stop the lock and check-ins for a day.
+- You can also pause from the home screen (1 hour to 1 week) and resume any time.
+
+**Automatic safety nets**
+- **Time limit:** the lock lets go by itself after 150 minutes of screen-on lock time (breaks and work hours don't count). Change it in Settings → Safety.
+- **Broken lock screen:** if the lock screen fails to open again and again, the app lets go.
 - **No internet:** after 20 minutes of failing to load a video, a "skip today" button appears. This is also recorded.
 
 The settings screen shows your last 7 days: passed, skipped, how long your breaks were, how much message time you used, and how many quiz tries it took.
@@ -70,9 +100,10 @@ The settings screen shows your last 7 days: passed, skipped, how long your break
 These phones are aggressive about killing background apps. Also turn off "Put app to sleep" / "Auto-start manager" restrictions for Locked In. If the lock ever stops triggering, check that Accessibility → Locked In is still on.
 
 ## Settings you can change
-- Claude model
-- Which channels to pull from, plus extra video links
-- Shortest and longest video length
+- Quiz AI (Gemini, OpenRouter, Claude) and model
+- Genres, your own YouTubers, plus extra video links
+- Video length (preset or custom) and videos per session
+- Emergency auto-unlock time limit
 - The lock window hours
 - How close an alarm has to be for the lock to wait
 - Number of quiz questions, time limit and pass mark

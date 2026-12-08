@@ -82,6 +82,9 @@ class MainActivity : Activity() {
         refreshDashboard()
         refreshBrain()
         refreshWeek()
+        refreshProgress()
+        Genres.refreshAsync(this)
+        YouTube.warmUpAsync(p)
         Updater.refreshLatest(this) { refreshPerms() }
         // The accessibility service can take a moment to connect after the app starts.
         permBox.postDelayed({ if (!isFinishing) refreshPerms() }, 2500)
@@ -98,6 +101,7 @@ class MainActivity : Activity() {
     private var inSettings = false
     private lateinit var brainBox: LinearLayout
     private lateinit var weekBox: LinearLayout
+    private lateinit var progressBox: LinearLayout
     private var liveTicker: (() -> Unit)? = null
     private val summaries = mutableListOf<() -> Unit>()
 
@@ -112,9 +116,13 @@ class MainActivity : Activity() {
         topRow.addView(pill("⚙  Settings") { openSettings() })
         home.addView(topRow)
 
+        // Streak, XP and level (the Duolingo-style bit)
+        progressBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        home.addView(progressBox, lp(22))
+
         // The centrepiece: this week's learning
         weekBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        home.addView(weekBox, lp(22))
+        home.addView(weekBox, lp(12))
 
         statusBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         home.addView(statusBox, lp(12))
@@ -180,11 +188,17 @@ class MainActivity : Activity() {
         savers.add { p.enabled = enabledSw.isChecked }
 
         // 1. YouTubers & videos
-        val yt = group(set, "📺  YouTubers & videos") {
-            "${YouTube.channelList(p).joinToString()} · ${Lengths.current(p).label}"
+        val yt = group(set, "📺  Genres, YouTubers & videos") {
+            val g = Genres.selected(this, p).joinToString(" ") { it.emoji }
+            val mine = YouTube.customChannels(p).size
+            listOf(g, if (mine > 0) "$mine YouTuber${if (mine == 1) "" else "s"}" else "", Lengths.current(p).label,
+                if (p.videosPerSession > 1) "${p.videosPerSession} videos" else "")
+                .filter { it.isNotBlank() }.joinToString(" · ")
         }
+        genrePicker(yt)
         channelEditor(yt)
         lengthPicker(yt)
+        videosPicker(yt)
         textField(yt, "Extra video links (optional, one per line)", p.extraVideoUrls, multi = true) { p.extraVideoUrls = it }
         textField(yt, "YouTube Data API key (optional)", p.youtubeKey, secret = true) { p.youtubeKey = it.trim() }
 
@@ -284,6 +298,15 @@ class MainActivity : Activity() {
         intField(msg, "Longest single visit (seconds)", p.messagingVisitSec) { p.messagingVisitSec = it.coerceAtLeast(15) }
         textField(msg, "Messaging apps (package names)", p.messagingApps) { p.messagingApps = it.replace("\n", ",") }
 
+        // 6. Safety
+        val sf = group(set, "🛟  Safety & emergency exit") {
+            "Exit always on · auto-unlock after ${p.maxLockMin} min"
+        }
+        sf.addView(label("Every lock screen and check-in has a \"Hold to exit\" button (top right). Hold it for 2 seconds, pick a reason, and your phone unlocks. It's never used up. Each use goes in your history.", 13f, MUTED), lp(6))
+        intField(sf, "Auto-unlock after this many minutes on the lock (screen on, breaks not counted)", p.maxLockMin) {
+            p.maxLockMin = it.coerceIn(30, 600)
+        }
+
         set.addView(button("Save", ORANGE) { saveAll(); toast("Saved") }, lp(24))
         set.addView(button("Run the setup guide again", CARD) {
             saveAll()
@@ -374,19 +397,24 @@ class MainActivity : Activity() {
         paint()
     }
 
-    /** Video length: one tap to choose. Used every morning. */
+    /** Video length: a preset, or your own range. */
     private fun lengthPicker(col: LinearLayout) {
         col.addView(label("Video length", 13f, MUTED), lp(16))
         val chips = mutableListOf<TextView>()
-        val opts = Lengths.options(p)
+        val opts = Lengths.PRESETS
+        val customLabel = label("", 13f, MUTED)
+        var syncFields: () -> Unit = {}
         fun paint() {
+            syncFields()
             val cur = Lengths.current(p)
             chips.forEachIndexed { i, v ->
-                val on = opts[i] == cur
+                val on = opts[i].min == cur.min && opts[i].max == cur.max
                 v.background = rounded(if (on) 0xFF3A2A1C.toInt() else FIELD)
                 v.setTextColor(if (on) Color.WHITE else MUTED)
                 v.text = (if (on) "✓  " else "") + opts[i].label
             }
+            customLabel.text = if (Lengths.isPreset(p)) "Or set your own (minutes):" else "✓  ${cur.label}"
+            customLabel.setTextColor(if (Lengths.isPreset(p)) MUTED else Color.WHITE)
         }
         for (o in opts) {
             val c = label(o.label, 15f, Color.WHITE).apply {
@@ -396,7 +424,91 @@ class MainActivity : Activity() {
             chips.add(c)
             col.addView(c, lp(6))
         }
+        col.addView(customLabel, lp(12))
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        fun num(v: Int) = EditText(this).apply {
+            setText(v.toString())
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setTextColor(Color.WHITE)
+            textSize = 16f
+            gravity = Gravity.CENTER
+            background = rounded(FIELD)
+            setPadding(dp(8), dp(10), dp(8), dp(10))
+        }
+        val minIn = num(p.minMinutes)
+        val maxIn = num(p.maxMinutes)
+        syncFields = { minIn.setText(p.minMinutes.toString()); maxIn.setText(p.maxMinutes.toString()) }
+        row.addView(minIn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(label("  to  ", 15f, MUTED))
+        row.addView(maxIn, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        row.addView(button("Set", ORANGE) {
+            val lo = minIn.text.toString().toIntOrNull()
+            val hi = maxIn.text.toString().toIntOrNull()
+            if (lo == null || hi == null || hi < lo) { toast("Enter two numbers, shortest first (e.g. 10 to 25)"); return@button }
+            Lengths.setRange(p, lo, hi)
+            paint(); summaries.forEach { it() }
+            toast("Videos from ${p.minMinutes} to ${p.maxMinutes} minutes")
+        }, LinearLayout.LayoutParams(dp(72), dp(46)).apply { marginStart = dp(8) })
+        col.addView(row, lp(6))
+        col.addView(label("Shortest ${Lengths.FLOOR} min, longest ${Lengths.CEILING} min. Short videos get fewer quiz questions.", 12f, MUTED), lp(4))
         paint()
+    }
+
+    /** How many videos (each with its quiz) one session asks for. */
+    private fun videosPicker(col: LinearLayout) {
+        col.addView(label("Videos per session", 13f, MUTED), lp(16))
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val chips = mutableListOf<TextView>()
+        fun paint() = chips.forEachIndexed { i, v ->
+            val on = p.videosPerSession == i + 1
+            v.background = rounded(if (on) 0xFF3A2A1C.toInt() else FIELD)
+            v.setTextColor(if (on) Color.WHITE else MUTED)
+        }
+        for (n in 1..4) {
+            val c = label("$n", 16f, Color.WHITE, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(11), 0, dp(11))
+                setOnClickListener { p.videosPerSession = n; paint(); summaries.forEach { it() } }
+            }
+            chips.add(c)
+            row.addView(c, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { if (n < 4) marginEnd = dp(6) })
+        }
+        col.addView(row, lp(6))
+        col.addView(label("Good with short videos: e.g. 3 × 10-minute videos, each with a short quiz.", 12f, MUTED), lp(4))
+        paint()
+    }
+
+    /** Genres: tap to switch on. Each one adds a set of hand-picked channels (kept up to date online). */
+    private fun genrePicker(col: LinearLayout) {
+        col.addView(label("Genres (tap to switch on or off)", 13f, MUTED), lp(14))
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(box)
+        lateinit var draw: () -> Unit
+        draw = {
+            box.removeAllViews()
+            val on = Genres.selectedIds(p)
+            for (g in Genres.all(this)) {
+                val sel = g.id in on
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(14), dp(10), dp(14), dp(10))
+                    background = rounded(if (sel) 0xFF3A2A1C.toInt() else FIELD)
+                }
+                card.addView(label((if (sel) "✓  " else "") + "${g.emoji}  ${g.name}", 15f, if (sel) Color.WHITE else Ui.TEXT, sel))
+                card.addView(label(g.channels.joinToString(", ") { it.name }, 12f, MUTED).apply {
+                    maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+                }, lp(2))
+                card.setOnClickListener {
+                    val now = Genres.selectedIds(p).toMutableSet()
+                    if (!now.remove(g.id)) now.add(g.id)
+                    if (now.isEmpty() && YouTube.customChannels(p).isEmpty()) { toast("Keep at least one genre or YouTuber"); return@setOnClickListener }
+                    Genres.setSelected(p, now)
+                    draw(); summaries.forEach { it() }
+                }
+                box.addView(card, lp(6))
+            }
+        }
+        draw()
     }
 
     /** A collapsible settings section: title + one-line summary; tap to open. */
@@ -419,6 +531,7 @@ class MainActivity : Activity() {
             title.contains("locks") -> "schedule"
             title.contains("Scroll") -> "scroll"
             title.contains("goal") -> "goal"
+            title.contains("Safety") -> "safety"
             else -> "messages"
         }] = { body.visibility = android.view.View.VISIBLE; chev.text = "⌄" }
         head.setOnClickListener {
@@ -578,19 +691,70 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Consecutive days (up to today/yesterday) that ended with a passed quiz or written summary. */
-    private fun streak(): Int {
-        val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-        val good = Session.history(p)
-            .filter { val r = it.optString("result"); r.startsWith("Passed") || r.startsWith("Wrote") }
-            .mapNotNull { try { fmt.parse(it.optString("day"))?.time } catch (_: Exception) { null } }
-            .map { it / 86_400_000L }.toSortedSet()
-        if (good.isEmpty()) return 0
-        val today = (fmt.parse(Session.today())?.time ?: 0L) / 86_400_000L
-        var d = if (today in good) today else today - 1
-        var n = 0
-        while (d in good) { n++; d-- }
-        return n
+    /** Streak days (freezes cover missed days). See [Progress]. */
+    private fun streak(): Int = Progress.streak(this)
+
+    /** Top of home: 🔥 streak, 🧊 freezes, ⚡ XP, level bar, and today's state. Plus Pause. */
+    private fun refreshProgress() {
+        progressBox.removeAllViews()
+        val c = card()
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val xp = Progress.xp(p)
+        val lv = Progress.level(xp)
+        val doneToday = Progress.doneToday(p)
+        for ((v, n) in listOf(
+            "🔥 ${streak()}" to "day streak",
+            "🧊 ${Progress.freezes(p)}" to "freezes",
+            "⚡ $xp" to "XP (+${Progress.xpToday(p)} today)",
+        )) {
+            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            col.addView(label(v, 24f, Ui.TEXT).apply { typeface = Ui.NUM })
+            col.addView(label(n, 12f, MUTED))
+            row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        c.addView(row)
+        c.addView(label("Level ${lv.level}  ·  ${lv.xpInLevel} / ${lv.xpForLevel} XP to level ${lv.level + 1}", 13f, MUTED), lp(14))
+        c.addView(android.widget.ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = lv.xpForLevel
+            progress = lv.xpInLevel
+            progressTintList = android.content.res.ColorStateList.valueOf(Ui.TEAL)
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(10)).apply { topMargin = dp(6) })
+        c.addView(label(
+            when {
+                doneToday -> "✅ Today's lesson is done. Streak safe."
+                Progress.freezes(p) > 0 -> "Today's lesson is still to do. A freeze covers you if you miss it."
+                else -> "Today's lesson is still to do. Miss it and the streak resets."
+            }, 13f, if (doneToday) Ui.TEAL else Ui.TEXT,
+        ), lp(10))
+        c.addView(label("Earn a 🧊 freeze every 7 days in a row (max ${Progress.MAX_FREEZES}).", 12f, MUTED), lp(4))
+        progressBox.addView(c)
+
+        // Pause / resume
+        val paused = Exit.isPaused(p)
+        val pauseLink = label(
+            if (paused) "⏸  Paused until ${SimpleDateFormat("EEE h:mm a", Locale.getDefault()).format(Date(p.pausedUntil))}  ·  Resume now"
+            else "⏸  Pause Locked In…",
+            14f, if (paused) Ui.AMBER else MUTED, paused,
+        ).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(12), 0, dp(2))
+            setOnClickListener { if (paused) { p.pausedUntil = 0L; refreshProgress() } else pauseDialog() }
+        }
+        progressBox.addView(pauseLink)
+    }
+
+    private fun pauseDialog() {
+        val opts = listOf(1 to "1 hour", 4 to "4 hours", 24 to "24 hours", 72 to "3 days", 168 to "1 week")
+        AlertDialog.Builder(this)
+            .setTitle("Pause Locked In")
+            .setMessage(null)
+            .setItems(opts.map { it.second }.toTypedArray()) { _, which ->
+                Exit.pause(p, opts[which].first)
+                toast("Paused for ${opts[which].second}. No lock and no check-ins until then.")
+                refreshProgress()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun card() = LinearLayout(this).apply {
@@ -854,7 +1018,7 @@ class MainActivity : Activity() {
 
     /** Your YouTubers as removable chips, an "add" box, and one-tap suggestions. */
     private fun channelEditor(col: LinearLayout) {
-        col.addView(label("YouTubers (tap ✕ to remove)", 13f, MUTED), lp(14))
+        col.addView(label("Your own YouTubers, on top of the genres (tap ✕ to remove)", 13f, MUTED), lp(18))
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         col.addView(box, lp(4))
         val sugBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -866,7 +1030,7 @@ class MainActivity : Activity() {
         lateinit var redraw: () -> Unit
         redraw = {
             box.removeAllViews()
-            val list = YouTube.channelList(p)
+            val list = YouTube.customChannels(p)
             for (name in list) {
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
@@ -878,7 +1042,7 @@ class MainActivity : Activity() {
                 val x = label("✕", 18f, MUTED).apply {
                     setPadding(dp(12), dp(2), dp(8), dp(2))
                     setOnClickListener {
-                        if (list.size <= 1) { toast("Keep at least one YouTuber"); return@setOnClickListener }
+                        if (list.size <= 1 && Genres.selectedIds(p).isEmpty()) { toast("Keep at least one YouTuber or genre"); return@setOnClickListener }
                         setList(list - name); redraw()
                     }
                 }
@@ -897,7 +1061,7 @@ class MainActivity : Activity() {
                             background = rounded(0xFF333338.toInt())
                             maxLines = 1
                             ellipsize = android.text.TextUtils.TruncateAt.END
-                            setOnClickListener { setList(YouTube.channelList(p) + sname); redraw() }
+                            setOnClickListener { setList(YouTube.customChannels(p) + sname); redraw() }
                         }
                         r.addView(chip, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) })
                     }
@@ -919,7 +1083,7 @@ class MainActivity : Activity() {
         addRow.addView(input, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         addRow.addView(button("Add", ORANGE) {
             val v = input.text.toString().trim()
-            if (v.isNotEmpty()) { setList(YouTube.channelList(p) + v); input.setText(""); redraw() }
+            if (v.isNotEmpty()) { setList(YouTube.customChannels(p) + v); input.setText(""); redraw() }
         }, LinearLayout.LayoutParams(dp(80), dp(46)).apply { marginStart = dp(8) })
         col.addView(addRow, lp(8))
         col.addView(sugBox)

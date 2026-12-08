@@ -150,9 +150,13 @@ class SetupActivity : Activity() {
             "Open setting", { open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) },
             { installOn() }, "Waiting for: Allow from this source")
 
-        list += Step("📺", "Pick your YouTubers",
-            "Tap to add or remove. You'll choose one of their videos each morning.",
-            done = { YouTube.channelList(p).isNotEmpty() }, waitingHint = "Pick at least one",
+        list += Step("🎬", "Pick your genres",
+            "Each genre brings a set of good channels, and the list stays up to date. Pick as many as you like.",
+            extra = { genres(it) })
+
+        list += Step("📺", "Add your own YouTubers",
+            "Optional. These are added on top of your genres.",
+            done = { YouTube.channelList(p).isNotEmpty() }, waitingHint = "Pick at least one genre or YouTuber",
             extra = { channels(it) })
 
         list += Step("⏱", "How long should videos be?",
@@ -257,12 +261,12 @@ class SetupActivity : Activity() {
     )
 
     private fun channels(col: LinearLayout) {
-        val mine = YouTube.channelList(p)
+        val mine = YouTube.customChannels(p)
         val all = (mine + SUGGESTED).distinctBy { it.lowercase() }
         for (name in all) {
             val on = mine.any { it.equals(name, true) }
             col.addView(chip((if (on) "✓  " else "+  ") + name, on) {
-                val cur = YouTube.channelList(p)
+                val cur = YouTube.customChannels(p)
                 val next = if (cur.any { it.equals(name, true) }) cur.filterNot { it.equals(name, true) } else cur + name
                 p.channels = next.joinToString(", ")
                 p.poolFetchedAt = 0L
@@ -275,12 +279,25 @@ class SetupActivity : Activity() {
         row.addView(button("Add", ORANGE) {
             val v = input.text.toString().trim()
             if (v.isNotEmpty()) {
-                p.channels = (YouTube.channelList(p) + v).distinctBy { it.lowercase() }.joinToString(", ")
+                p.channels = (YouTube.customChannels(p) + v).distinctBy { it.lowercase() }.joinToString(", ")
                 p.poolFetchedAt = 0L
                 render()
             }
         }, LinearLayout.LayoutParams(dp(80), dp(50)).apply { marginStart = dp(8) })
         col.addView(row, lp(12))
+    }
+
+    private fun genres(col: LinearLayout) {
+        val on = Genres.selectedIds(p)
+        for (g in Genres.all(this)) {
+            val sel = g.id in on
+            col.addView(chip((if (sel) "✓  " else "+  ") + "${g.emoji}  ${g.name}", sel) {
+                val now = Genres.selectedIds(p).toMutableSet()
+                if (!now.remove(g.id)) now.add(g.id)
+                Genres.setSelected(p, now)
+                render()
+            }, lp(8))
+        }
     }
 
     private fun lengths(col: LinearLayout) {

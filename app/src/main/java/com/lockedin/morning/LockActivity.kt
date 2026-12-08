@@ -55,7 +55,6 @@ class LockActivity : Activity() {
         private const val CARD = 0xFF1C1C1E.toInt()
         private const val MUTED = 0xFFA0A0A8.toInt()
         private const val PLAYER_HOST = "appassets.androidplatform.net"
-        private const val EMERGENCY_PHRASE = "I am choosing to skip my morning session today and I accept that"
     }
 
     private lateinit var p: Prefs
@@ -157,7 +156,7 @@ class LockActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
         if (!p.active) super.onBackPressed()
-        else toast("Finish the video and quiz first.")
+        else toast("Finish the video and quiz first, or hold \"Exit\" at the top.")
     }
 
     override fun onDestroy() {
@@ -212,11 +211,7 @@ class LockActivity : Activity() {
         col.addView(listBox)
         col.addView(button("Surprise me", ORANGE) { p.pickChosen = true; showPicking() }, lp(top = 20))
         col.addView(button("Show different videos", CARD) { showVideoList() }, lp(top = 10))
-        val emergency = label("Emergency exit", 12f, 0xFF66666C.toInt())
-        emergency.gravity = Gravity.CENTER
-        emergency.setOnClickListener { showEmergencyDialog() }
-        if (emergencyAvailable()) col.addView(emergency, lp(top = 28))
-        root.addView(scroll(col))
+        present(col)
 
         val chans = chosenChannels()
         val catching = p.catchUpTargetSec > 0
@@ -292,11 +287,7 @@ class LockActivity : Activity() {
                 showDone("Skipped today because no video could load. This is recorded in your history.")
             }, lp(top = 24))
         }
-        val emergency = label("Emergency exit", 12f, 0xFF66666C.toInt())
-        emergency.gravity = Gravity.CENTER
-        emergency.setOnClickListener { showEmergencyDialog() }
-        if (emergencyAvailable()) col.addView(emergency, lp(top = 32))
-        root.addView(scroll(col))
+        present(col)
 
         if (picking) return
         picking = true
@@ -389,10 +380,7 @@ class LockActivity : Activity() {
         title.maxLines = 1
         title.ellipsize = android.text.TextUtils.TruncateAt.END
         top.addView(title, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val emergency = label("Emergency exit", 12f, 0xFF8A8A90.toInt())
-        emergency.setPadding(dp(12), dp(6), dp(4), dp(6))
-        emergency.setOnClickListener { showEmergencyDialog() }
-        if (emergencyAvailable()) top.addView(emergency)
+        top.addView(Exit.chip(this) { showExit() }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(10) })
         frame.addView(top, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP))
 
         // ---- bottom bar (two rows so it fits upright and sideways):
@@ -663,6 +651,7 @@ function seek(t){ if(ready&&player){ player.seekTo(Math.max(0,t), true); } }
             endedHandled = true
             Stats.videoDone(this, p.videoAuthor)
             Stats.flush(this)
+            Progress.award(this, (p.videoDuration / 60).coerceAtLeast(1)) // 1 XP per minute watched
             p.phase = Session.QUIZ
             p.quizStartedAt = 0L
             p.quizAnswers = ""
@@ -741,7 +730,7 @@ function seek(t){ if(ready&&player){ player.seekTo(Math.max(0,t), true); } }
             EnforcerService.instance?.clearExtNotification()
             render()
         }, lp(top = 24))
-        root.addView(scroll(col))
+        present(col)
         val r = object : Runnable {
             override fun run() {
                 val ms = p.extUntil - System.currentTimeMillis()
@@ -846,7 +835,7 @@ function seek(t){ if(ready&&player){ player.seekTo(Math.max(0,t), true); } }
                 col.addView(button("Try again", ORANGE) { showQuiz(null) }, lp(top = 16))
                 col.addView(escape, lp(top = 10))
             }
-            root.addView(scroll(col))
+            present(col)
             return
         }
 
@@ -882,7 +871,7 @@ function seek(t){ if(ready&&player){ player.seekTo(Math.max(0,t), true); } }
             buttons.add(b)
             col.addView(b, lp(top = 10))
         }
-        root.addView(scroll(col))
+        present(col)
 
         val r = object : Runnable {
             override fun run() {
@@ -927,23 +916,31 @@ function seek(t){ if(ready&&player){ player.seekTo(Math.max(0,t), true); } }
             p.sp.edit().putString("statsQuizKey", attemptKey).apply()
             Stats.quiz(this, score, n, score >= needed)
             Bank.addFromMorning(this, qs, answers, p.videoTitle, p.videoAuthor, p.sessionDay.ifEmpty { Session.today() })
+            if (score >= needed) {
+                Progress.award(this, Progress.quizXp(score, n))
+                p.sessionVideosDone = p.sessionVideosDone + 1
+            }
         }
 
-        if (score >= needed && p.catchUpTargetSec > 0 && Session.catchUpLeftSec(p) >= 60) {
+        if (score >= needed && Session.wantsAnotherVideo(p)) {
             val left = Session.catchUpLeftSec(p)
             col.addView(label("Passed: $score/$n ✅", 30f, Color.WHITE, bold = true))
-            col.addView(label("Catch-up: ${Goal.hm(left.toDouble())} still to go. Next video.", 17f, MUTED), lp(top = 8))
+            col.addView(label("+${Progress.quizXp(score, n)} XP", 17f, ORANGE, bold = true), lp(top = 6))
+            val next = if (p.catchUpTargetSec > 0 && left >= 60) "Catch-up: ${Goal.hm(left.toDouble())} still to go. Next video."
+                else "Video ${p.sessionVideosDone} of ${p.videosPerSession} done. Next one."
+            col.addView(label(next, 17f, MUTED), lp(top = 8))
             col.addView(button("Next video", ORANGE) {
                 Session.nextVideo(this)
                 render()
             }, lp(top = 28))
-            root.addView(scroll(col))
+            present(col)
             return
         }
         if (score >= needed) {
             Session.finish(this, "Passed quiz $score/$n", p.videoTitle)
             col.addView(label("Locked in. ✅", 30f, Color.WHITE, bold = true))
             col.addView(label("You scored $score/$n. Your phone is yours.", 17f, MUTED), lp(top = 8))
+            col.addView(rewardLine(Progress.quizXp(score, n)), lp(top = 14))
             col.addView(label("Today's lessons", 18f, ORANGE, bold = true), lp(top = 24))
             for (q in qs) if (q.explain.isNotBlank()) col.addView(label("•  ${q.explain}", 15f, Color.WHITE), lp(top = 8))
             col.addView(button("Start your day", ORANGE) { finish() }, lp(top = 28))
@@ -966,7 +963,7 @@ function seek(t){ if(ready&&player){ player.seekTo(Math.max(0,t), true); } }
                 showQuiz(null)
             }, lp(top = 28))
         }
-        root.addView(scroll(col))
+        present(col)
     }
 
     /** Fallback when there's no transcript or no Claude key: write what you learned. */
@@ -991,8 +988,15 @@ function seek(t){ if(ready&&player){ player.seekTo(Math.max(0,t), true); } }
         col.addView(count, lp(top = 6))
         val submit = button("Submit", ORANGE) {
             Stats.inc(this, Stats.SUMMARIES)
+            Progress.award(this, 10)
+            p.sessionVideosDone = p.sessionVideosDone + 1
+            if (Session.wantsAnotherVideo(p)) {
+                Session.nextVideo(this)
+                render()
+                return@button
+            }
             Session.finish(this, "Wrote reflection", et.text.toString())
-            showDone("Saved. Your phone is yours.")
+            showDone("Saved. Your phone is yours.", xp = 10)
         }
         submit.isEnabled = false
         submit.alpha = 0.4f
@@ -1007,56 +1011,58 @@ function seek(t){ if(ready&&player){ player.seekTo(Math.max(0,t), true); } }
             }
         })
         col.addView(submit, lp(top = 16))
-        root.addView(scroll(col))
+        present(col)
     }
 
     // ------------------------------------------------------------------ emergency + done
 
-    /** The emergency exit works once per app version: after using it, it's gone until the next update. */
-    private fun versionCode(): Long = try {
-        val pi = packageManager.getPackageInfo(packageName, 0)
-        if (android.os.Build.VERSION.SDK_INT >= 28) pi.longVersionCode else @Suppress("DEPRECATION") pi.versionCode.toLong()
-    } catch (_: Exception) { 0L }
-
-    private fun emergencyAvailable(): Boolean = p.sp.getLong("emergencyUsedVersion", -1L) != versionCode()
-
-    private fun showEmergencyDialog() {
-        if (!emergencyAvailable()) { toast("Emergency exit already used on this version."); return }
-        val et = EditText(this).apply {
-            hint = "Type the sentence exactly"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+    /** Emergency exit: always available. Hold the chip 2 s → pick a reason → unlocked. */
+    private fun showExit() {
+        Exit.ask(this, "today's session") { r ->
+            Exit.apply(this, r, fromCheckIn = false)
+            showDone(
+                "Unlocked." + (if (r.pausedHours > 0) " Locked In is paused for ${r.pausedHours} hours." else " Tomorrow's session runs as normal.")
+            )
         }
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), 0)
-            addView(TextView(this@LockActivity).apply { text = "\"$EMERGENCY_PHRASE\"" })
-            addView(et)
-        }
-        AlertDialog.Builder(this)
-            .setTitle("Emergency exit")
-            .setMessage("You get ONE emergency exit, and it won't come back until the next app update. Calls always work without this.")
-            .setView(box)
-            .setPositiveButton("Unlock") { _, _ ->
-                val typed = et.text.toString().trim().trimEnd('.').lowercase()
-                if (typed == EMERGENCY_PHRASE.lowercase()) {
-                    Stats.inc(this, Stats.EMERGENCIES)
-                    p.sp.edit().putLong("emergencyUsedVersion", versionCode()).commit()
-                    Session.finish(this, "Emergency exit")
-                    showDone("Unlocked. Tomorrow's session will run as normal.")
-                } else {
-                    toast("That doesn't match.")
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
     }
 
-    private fun showDone(msg: String) {
+    /** Called by the service when the safety time limit is reached. */
+    fun autoUnlocked() {
+        ui.post {
+            if (isFinishing || isDestroyed) return@post
+            showDone("You've been on the lock for ${p.maxLockMin} minutes, so it has let go. You can change this limit in Settings → Safety.")
+        }
+    }
+
+    /** "+25 XP · 🔥 4-day streak · Level 3" */
+    private fun rewardLine(xp: Int): TextView {
+        val lv = Progress.level(Progress.xp(p))
+        val streak = Progress.streak(this)
+        return label("+$xp XP   ·   🔥 $streak-day streak   ·   Level ${lv.level}", 16f, ORANGE, bold = true)
+    }
+
+    /** Adds the "Hold to exit" chip on top of the current screen (every screen, while a session runs). */
+    private fun addExitOverlay() {
+        if (!p.active || screen == "done" || screen == Session.VIDEO) return
+        val chip = Exit.chip(this) { showExit() }
+        val lpChip = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END)
+        lpChip.topMargin = dp(14)
+        lpChip.marginEnd = dp(14)
+        root.addView(chip, lpChip)
+    }
+
+    private fun present(col: View) {
+        root.addView(scroll(col))
+        addExitOverlay()
+    }
+
+    private fun showDone(msg: String, xp: Int = -1) {
         clear("done")
         val col = column()
         col.addView(label(msg, 20f, Color.WHITE, bold = true))
+        if (xp >= 0) col.addView(rewardLine(xp), lp(top = 14))
         col.addView(button("Close", ORANGE) { finish() }, lp(top = 24))
-        root.addView(scroll(col))
+        present(col)
     }
 
     // ------------------------------------------------------------------ helpers
