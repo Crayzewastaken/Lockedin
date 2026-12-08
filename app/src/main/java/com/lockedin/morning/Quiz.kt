@@ -31,7 +31,7 @@ object Quiz {
 
     fun generate(ctx: Context, p: Prefs): List<Q> {
         val transcript = Session.readTranscript(ctx)
-        val n = p.quizQuestions.coerceIn(3, 20)
+        val n = Lengths.quizQuestionsFor(p, p.videoDuration)
         val errors = mutableListOf<String>()
 
         fun attempt(name: String, call: () -> String): List<Q>? = try {

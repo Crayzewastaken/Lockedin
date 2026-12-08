@@ -10,12 +10,16 @@ class Prefs(ctx: Context) {
     val sp: SharedPreferences =
         ctx.applicationContext.getSharedPreferences("lockedin", Context.MODE_PRIVATE)
 
+    init {
+        Genres.appCtx = ctx.applicationContext
+    }
+
     private fun str(def: String) = object : ReadWriteProperty<Any?, String> {
         override fun getValue(thisRef: Any?, property: KProperty<*>): String =
             sp.getString(property.name, def) ?: def
 
         override fun setValue(thisRef: Any?, property: KProperty<*>, value: String) {
-            sp.edit().putString(property.name, value).commit()
+            sp.edit().putString(property.name, value).apply()
         }
     }
 
@@ -24,7 +28,7 @@ class Prefs(ctx: Context) {
             sp.getInt(property.name, def)
 
         override fun setValue(thisRef: Any?, property: KProperty<*>, value: Int) {
-            sp.edit().putInt(property.name, value).commit()
+            sp.edit().putInt(property.name, value).apply()
         }
     }
 
@@ -33,7 +37,7 @@ class Prefs(ctx: Context) {
             sp.getLong(property.name, def)
 
         override fun setValue(thisRef: Any?, property: KProperty<*>, value: Long) {
-            sp.edit().putLong(property.name, value).commit()
+            sp.edit().putLong(property.name, value).apply()
         }
     }
 
@@ -42,7 +46,7 @@ class Prefs(ctx: Context) {
             sp.getBoolean(property.name, def)
 
         override fun setValue(thisRef: Any?, property: KProperty<*>, value: Boolean) {
-            sp.edit().putBoolean(property.name, value).commit()
+            sp.edit().putBoolean(property.name, value).apply()
         }
     }
 
@@ -60,9 +64,15 @@ class Prefs(ctx: Context) {
     var claudeModel by str("claude-sonnet-5-5")
     var youtubeKey by str("")
     var channels by str("Alex Hormozi, Jeremy Miner")
+    var genres by str("")
     var extraVideoUrls by str("")
     var minMinutes by int(30)
     var maxMinutes by int(90)
+    var videosPerSession by int(1)
+    /** Safety: the lock lets go on its own after this many minutes of screen-on lock time. */
+    var maxLockMin by int(150)
+    /** "Pause Locked In" until this time (no morning lock, no scroll check-ins). */
+    var pausedUntil by long(0L)
     var windowStartHour by int(4)
     var windowEndHour by int(22)
     var workEnabled by bool(true)
@@ -105,6 +115,8 @@ class Prefs(ctx: Context) {
     var pickMinSec by int(0)
     var pickMaxSec by int(0)
     var playerErrors by int(0)
+    var lockedSec by int(0)
+    var sessionVideosDone by int(0)
 
     var videoId by str("")
     var videoTitle by str("")

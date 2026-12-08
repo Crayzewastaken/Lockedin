@@ -127,6 +127,8 @@ class EnforcerService : AccessibilityService() {
         if (locked()) return
         refreshIme()
         val p = Prefs(this)
+        Genres.refreshAsync(this)
+        if (!p.active) YouTube.warmUpAsync(p) // keep the video list fresh so the lock starts fast
         if (!p.active && (Session.shouldStart(this) || Session.shouldForceCatchUp(this))) {
             Session.start(this)
         } else if (p.active) {
@@ -167,7 +169,7 @@ class EnforcerService : AccessibilityService() {
         val now = SystemClock.elapsedRealtime()
         val dt = if (lastScrollTick == 0L) 0.0 else ((now - lastScrollTick) / 1000.0).coerceAtMost(5.0)
         lastScrollTick = now
-        if (!p.scrollEnabled || p.active || Scroll.promptShowing) return
+        if (!p.scrollEnabled || p.active || Scroll.promptShowing || Exit.isPaused(p)) return
         if (pkg == null) return
         val apps = Scroll.apps(p)
         if (pkg in apps) {
@@ -225,12 +227,35 @@ class EnforcerService : AccessibilityService() {
             clearExtNotification()
         }
         val pm = getSystemService(PowerManager::class.java)
-        if (pm != null && !pm.isInteractive) return
-        if (locked()) return
+        if (pm != null && !pm.isInteractive) { lastLockTick = 0L; return }
+        if (locked()) { lastLockTick = 0L; return }
+        if (countLockTime(p)) return
         val root = try { rootInActiveWindow } catch (_: Exception) { null }
         val pkg = root?.packageName?.toString()
         if (pkg != null && !isIgnorable(pkg)) currentPkg = pkg
         enforce()
+    }
+
+    private var lastLockTick = 0L
+    private var lockAcc = 0.0
+
+    /**
+     * Safety net: adds up screen-on lock time (not breaks, not work hours). Past the limit in
+     * settings the session ends by itself, so you can never be stuck for good.
+     * Returns true if it just let go.
+     */
+    private fun countLockTime(p: Prefs): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        val counting = !Session.inWorkHours(p) && !Session.inExtension(p)
+        if (counting && lastLockTick > 0) {
+            lockAcc += ((now - lastLockTick) / 1000.0).coerceAtMost(5.0)
+            if (lockAcc >= 1.0) { p.lockedSec = p.lockedSec + lockAcc.toInt(); lockAcc -= lockAcc.toInt() }
+        }
+        lastLockTick = if (counting) now else 0L
+        if (!Session.overTimeLimit(p)) return false
+        Session.finish(this, "Auto-unlocked (${p.maxLockMin} min limit)")
+        LockActivity.current?.autoUnlocked()
+        return true
     }
 
     private fun enforce() {
@@ -294,10 +319,20 @@ class EnforcerService : AccessibilityService() {
         }
     }
 
+    private val bounceTimes = ArrayDeque<Long>()
+
     private fun bounce(msg: String?) {
         val t = SystemClock.elapsedRealtime()
         if (t - lastBounce < 800) return
         lastBounce = t
+        // Safety: if the lock screen keeps failing to open (e.g. it crashes), don't trap the phone.
+        bounceTimes.addLast(t)
+        while (bounceTimes.isNotEmpty() && t - bounceTimes.first() > 60_000L) bounceTimes.removeFirst()
+        if (bounceTimes.size >= 25 && LockActivity.current == null) {
+            bounceTimes.clear()
+            Session.finish(this, "Auto-unlocked (lock screen wouldn't open)")
+            return
+        }
         Session.launch(this, msg)
     }
 

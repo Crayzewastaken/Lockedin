@@ -71,7 +71,7 @@ object Session {
     fun shouldStart(ctx: Context): Boolean {
         checkStale(ctx)
         val p = Prefs(ctx)
-        if (!p.enabled || p.active) return false
+        if (!p.enabled || p.active || Exit.isPaused(p)) return false
         if (p.completedDay == today()) return false
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         if (hour < p.windowStartHour || hour >= p.windowEndHour) return false
@@ -83,7 +83,7 @@ object Session {
     /** Last day of the week and still short of the goal: lock regardless of the time window. */
     fun shouldForceCatchUp(ctx: Context): Boolean {
         val p = Prefs(ctx)
-        if (!p.enabled || p.active || !Goal.enabled(p) || !Goal.isLastDay()) return false
+        if (!p.enabled || p.active || Exit.isPaused(p) || !Goal.enabled(p) || !Goal.isLastDay()) return false
         if (inWorkHours(p) || alarmSoon(ctx, p)) return false
         if (p.sp.getString("noForceDay", "") == today()) return false // used the emergency exit today
         return Goal.remainingWeekSec(ctx, p) >= 60
@@ -107,6 +107,8 @@ object Session {
         p.pickError = ""
         p.pickChosen = false
         p.playerErrors = 0
+        p.lockedSec = 0
+        p.sessionVideosDone = 0
         p.videoId = ""
         p.videoTitle = ""
         p.videoAuthor = ""
@@ -142,6 +144,14 @@ object Session {
         p.quizRound = 0
         p.quizPrevQs = ""
     }
+
+    /** More videos to go in this session? ("Videos per session" setting, or a catch-up.) */
+    fun wantsAnotherVideo(p: Prefs): Boolean =
+        p.sessionVideosDone < p.videosPerSession.coerceIn(1, 5) ||
+            (p.catchUpTargetSec > 0 && catchUpLeftSec(p) >= 60)
+
+    /** Safety: the lock has been on screen for longer than the limit. */
+    fun overTimeLimit(p: Prefs): Boolean = p.maxLockMin > 0 && p.lockedSec >= p.maxLockMin * 60
 
     fun catchUpLeftSec(p: Prefs): Int = (p.catchUpTargetSec - p.catchUpDoneSec).coerceAtLeast(0)
 

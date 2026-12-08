@@ -78,7 +78,7 @@ class CheckInActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
         if (stage == "done") { leave(false); return }
-        Toast.makeText(this, if (stage == "ask") "Pick Yes or No" else "Finish the quiz first", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, (if (stage == "ask") "Pick Yes or No" else "Finish the quiz first") + ", or hold \"Exit\" at the top.", Toast.LENGTH_SHORT).show()
     }
 
     private val name get() = Scroll.appName(this, app)
@@ -195,6 +195,7 @@ class CheckInActivity : Activity() {
             p.recallActive = false
             Scroll.logCheckIn(this, app, minutes, "Doom scrolling: $doom · quiz $right/$n (try $round)", "", "passed")
             Stats.inc(this, "checkIns")
+            Progress.award(this, 5 + right)
             col.addView(label("Passed: $right/$n ✅", 30f, Color.WHITE, true))
             col.addView(label("You can carry on.", 16f, MUTED), lp(6))
             addMissed(col)
@@ -283,11 +284,26 @@ class CheckInActivity : Activity() {
     }
 
     private fun show(col: LinearLayout) {
-        setContentView(ScrollView(this).apply {
+        val frame = android.widget.FrameLayout(this)
+        frame.addView(ScrollView(this).apply {
             setBackgroundColor(Color.BLACK)
             isFillViewport = true
             addView(col)
         })
+        // Emergency exit: always here. Hold 2 s, pick a reason, and you're out.
+        if (stage != "done") {
+            val chip = Exit.chip(this) {
+                Exit.ask(this, "the check-in") { r ->
+                    Exit.apply(this, r, fromCheckIn = true)
+                    Scroll.logCheckIn(this, app, minutes, "Left with the emergency exit: ${r.reason}", "", "exit")
+                    leave(false)
+                }
+            }
+            frame.addView(chip, android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.END,
+            ).apply { topMargin = dp(14); marginEnd = dp(14) })
+        }
+        setContentView(frame)
     }
 
     private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()

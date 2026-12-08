@@ -1,0 +1,346 @@
+{
+ "version": 1,
+ "updated": "2026-12-08",
+ "genres": [
+  {
+   "id": "business",
+   "name": "Business & sales",
+   "emoji": "💼",
+   "about": "Selling, offers, startups, entrepreneurship",
+   "channels": [
+    {
+     "name": "Alex Hormozi",
+     "id": "UCUyDOdBWhC1MCxEjC46d-zw"
+    },
+    {
+     "name": "Jeremy Miner",
+     "id": "UCQ5mWx_XYGRbpcV8zjGhorg"
+    },
+    {
+     "name": "Y Combinator",
+     "id": "UCcefcZRL2oaA_uBNeo5UOWg"
+    },
+    {
+     "name": "My First Million",
+     "id": "UCyaN6mg5u8Cjy2ZI4ikWaug"
+    },
+    {
+     "name": "The Diary Of A CEO",
+     "id": "UCGq-a57w-aPwyi3pW7XLiHw"
+    },
+    {
+     "name": "Codie Sanchez",
+     "id": "UC5fI3kxC-ewZ6ZXEYgznM7g"
+    }
+   ]
+  },
+  {
+   "id": "educational",
+   "name": "Educational",
+   "emoji": "🎓",
+   "about": "Big ideas explained well",
+   "channels": [
+    {
+     "name": "Kurzgesagt – In a Nutshell",
+     "id": "UCsXVk37bltHxD1rDPwtNM8Q"
+    },
+    {
+     "name": "CrashCourse",
+     "id": "UCX6b17PVsYBQ0ip5gyeme-Q"
+    },
+    {
+     "name": "Veritasium",
+     "id": "UCHnyfMqiRRG1u-2MsSQLbXA"
+    },
+    {
+     "name": "TED",
+     "id": "UCAuUUnT6oDeKwE6v1NGQxug"
+    },
+    {
+     "name": "Big Think",
+     "id": "UCvQECJukTDE2i6aCoMnS-Vg"
+    },
+    {
+     "name": "Vsauce",
+     "id": "UC6nSFpj9HTCZ5t-N3Rm3-HA"
+    }
+   ]
+  },
+  {
+   "id": "study",
+   "name": "Study & productivity",
+   "emoji": "📚",
+   "about": "How to learn, focus and get work done",
+   "channels": [
+    {
+     "name": "Ali Abdaal",
+     "id": "UCoOae5nYA7VqaXzerajD0lg"
+    },
+    {
+     "name": "Thomas Frank",
+     "id": "UCG-KntY7aVnIGXYEBQvmBAQ"
+    },
+    {
+     "name": "Justin Sung",
+     "id": "UC2Zs9v2hL2qZZ7vsAENsg4w"
+    },
+    {
+     "name": "Khan Academy",
+     "id": "UC4a-Gbdw7vOaccHmFo40b9g"
+    },
+    {
+     "name": "MIT OpenCourseWare",
+     "id": "UCEBb1b_L6zDS3xTUrIALZOw"
+    },
+    {
+     "name": "Matt D'Avella",
+     "id": "UCJ24N4O0bP7LGLBDvye7oCA"
+    }
+   ]
+  },
+  {
+   "id": "science",
+   "name": "Science & maths",
+   "emoji": "🔬",
+   "about": "Physics, engineering, maths, space",
+   "channels": [
+    {
+     "name": "SmarterEveryDay",
+     "id": "UC6107grRI4m0o2-emgoDnAA"
+    },
+    {
+     "name": "PBS Space Time",
+     "id": "UC7_gcs09iThXybpVgjHZ_7g"
+    },
+    {
+     "name": "Mark Rober",
+     "id": "UCY1kMZp36IQSyNx_9h4mpCg"
+    },
+    {
+     "name": "3Blue1Brown",
+     "id": "UCYO_jab_esuFRV4b17AJtAw"
+    },
+    {
+     "name": "Kyle Hill",
+     "id": "UCFbtcTaMFnOAP0pFO1L8hVw"
+    }
+   ]
+  },
+  {
+   "id": "sports",
+   "name": "Sports",
+   "emoji": "⚽",
+   "about": "Tactics, analysis and sports stories",
+   "channels": [
+    {
+     "name": "Tifo Football by The Athletic",
+     "id": "UCGYYNGmyhZ_kwBF_lqqXdAQ"
+    },
+    {
+     "name": "Secret Base",
+     "id": "UCDRmGMSgrtZkOsh_NQl4_xw"
+    },
+    {
+     "name": "Thinking Basketball",
+     "id": "UC3HPbvB6f58X_7SMIp6OPYw"
+    },
+    {
+     "name": "Jomboy Media",
+     "id": "UCl9E4Zxa8CVr2LBLD0_TaNg"
+    },
+    {
+     "name": "The Overlap",
+     "id": "UCjXIw1GlwaY1IzpW_jN9iCQ"
+    },
+    {
+     "name": "Jon Bois",
+     "id": "UCUNoEsSfUcyNlaJbieYkMvg"
+    }
+   ]
+  },
+  {
+   "id": "fitness",
+   "name": "Fitness & health",
+   "emoji": "💪",
+   "about": "Training, nutrition, sleep and longevity",
+   "channels": [
+    {
+     "name": "Jeff Nippard",
+     "id": "UC68TLK0mAEzUyHx5x5k-S1Q"
+    },
+    {
+     "name": "Peter Attia MD",
+     "id": "UC8kGsMa0LygSX9nkBcBH1Sg"
+    },
+    {
+     "name": "Renaissance Periodization",
+     "id": "UCfQgsKhHjSyRLOp9mnffqVg"
+    },
+    {
+     "name": "ATHLEAN-X™",
+     "id": "UCe0TLA0EsQbE-MjuHXevj2A"
+    },
+    {
+     "name": "Andrew Huberman",
+     "id": "UC2D2CMWXMOVWx7giW1n3LIg"
+    }
+   ]
+  },
+  {
+   "id": "finance",
+   "name": "Money & investing",
+   "emoji": "💰",
+   "about": "Personal finance, markets, investing",
+   "channels": [
+    {
+     "name": "Ben Felix",
+     "id": "UCDXTQ8nWmx_EhZ2v-kp7QxA"
+    },
+    {
+     "name": "The Plain Bagel",
+     "id": "UCFCEuCsyWP0YkP3CZ3Mr01Q"
+    },
+    {
+     "name": "Patrick Boyle",
+     "id": "UCASM0cgfkJxQ1ICmRilfHLw"
+    },
+    {
+     "name": "Graham Stephan",
+     "id": "UCV6KDgJskWaEckne5aPA0aQ"
+    },
+    {
+     "name": "The Money Guy Show",
+     "id": "UC9vUu4vlIlMC0dHQCTvQPbg"
+    },
+    {
+     "name": "Andrei Jikh",
+     "id": "UCGy7SkBjcIAgTiwkXEtPnYg"
+    }
+   ]
+  },
+  {
+   "id": "tech",
+   "name": "Tech & coding",
+   "emoji": "💻",
+   "about": "Programming, AI and computer science",
+   "channels": [
+    {
+     "name": "Fireship",
+     "id": "UCsBjURrPoezykLs9EqgamOA"
+    },
+    {
+     "name": "freeCodeCamp.org",
+     "id": "UC8butISFwT-Wl7EV0hUK0BQ"
+    },
+    {
+     "name": "Computerphile",
+     "id": "UC9-y-6csu5WGm29I7JiwpnA"
+    },
+    {
+     "name": "Lex Fridman",
+     "id": "UCSHZKyawb77ixDdsGog4iWA"
+    },
+    {
+     "name": "The PrimeTime",
+     "id": "UCUyeluBRhGPCW4rPe_UvBZQ"
+    },
+    {
+     "name": "Two Minute Papers",
+     "id": "UCbfYPyITQ-7l4upoX8nvctg"
+    }
+   ]
+  },
+  {
+   "id": "history",
+   "name": "History",
+   "emoji": "🏛️",
+   "about": "Wars, empires and how we got here",
+   "channels": [
+    {
+     "name": "OverSimplified",
+     "id": "UCNIuvl7V8zACPpTmmNIqP2A"
+    },
+    {
+     "name": "Kings and Generals",
+     "id": "UCMmaBzfCCwZ2KqaBJjkj0fw"
+    },
+    {
+     "name": "Historia Civilis",
+     "id": "UCv_vLHiWVBh_FR9vbeuiY-A"
+    },
+    {
+     "name": "Fall of Civilizations",
+     "id": "UCT6Y5JJPKe_JDMivpKgVXew"
+    },
+    {
+     "name": "Extra History",
+     "id": "UCCODtTcd5M1JavPCOr_Uydg"
+    },
+    {
+     "name": "The Rest Is History",
+     "id": "UCUYK0BJZF3yNb2fw1EdAXUQ"
+    }
+   ]
+  },
+  {
+   "id": "mindset",
+   "name": "Mindset",
+   "emoji": "🧠",
+   "about": "Self-improvement, habits and motivation",
+   "channels": [
+    {
+     "name": "Chris Williamson",
+     "id": "UCIaH-gZIVC432YRjNVvnyCA"
+    },
+    {
+     "name": "Mel Robbins",
+     "id": "UCk2U-Oqn7RXf-ydPqfSxG5g"
+    },
+    {
+     "name": "Simon Sinek",
+     "id": "UCPmfPl-BsCd3wmE8i45LAoA"
+    },
+    {
+     "name": "Jay Shetty Podcast",
+     "id": "UCbk_QsfaFZG6PdQeCvaYXJQ"
+    },
+    {
+     "name": "Tony Robbins",
+     "id": "UCJLMboBYME_CLEfwsduI0wQ"
+    },
+    {
+     "name": "Dan Martell",
+     "id": "UCA-mWX9CvCTVFWRMb9bKc9w"
+    }
+   ]
+  },
+  {
+   "id": "languages",
+   "name": "Languages",
+   "emoji": "🗣️",
+   "about": "Learn by listening: German, Spanish, French, English",
+   "channels": [
+    {
+     "name": "Easy German",
+     "id": "UCbxb2fqe9oNgglAoYqsYOtQ"
+    },
+    {
+     "name": "Easy Spanish",
+     "id": "UCAL4AMMMXKxHDu3FqZV6CbQ"
+    },
+    {
+     "name": "Dreaming Spanish",
+     "id": "UCouyFdE9-Lrjo3M_2idKq1A"
+    },
+    {
+     "name": "Easy French",
+     "id": "UCoUWq2QawqdC3-nRXKk-JUw"
+    },
+    {
+     "name": "Learn English with EnglishClass101.com",
+     "id": "UCeTVoczn9NOZA9blls3YgUg"
+    }
+   ]
+  }
+ ]
+}
