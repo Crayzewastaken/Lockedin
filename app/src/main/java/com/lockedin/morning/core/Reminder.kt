@@ -1,0 +1,59 @@
+package com.lockedin.morning.core
+
+import android.Manifest
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.lockedin.morning.App
+import com.lockedin.morning.learn.Progress
+import com.lockedin.morning.ui.main.MainActivity
+import java.util.concurrent.TimeUnit
+
+/** Evening nudge (once a day, after 7pm): "your streak is at risk" or "cards are due". */
+class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        val s = App.settings
+        if (!s.onboarded || s.isPaused() || Time.hour() < 19) return Result.success()
+        if (s.sp.getString("remindedDay", "") == Time.today()) return Result.success()
+        val streak = Progress.streak()
+        val due = App.db.cards().dueReviews(Time.now(), 50).size
+        val text = when {
+            streak.atRisk -> "Your ${streak.days}-day streak ends at midnight. Review 10 cards or finish a lesson to keep it." to "🔥 Keep your streak"
+            !streak.doneToday && due > 0 -> "$due cards are ready. Ten minutes now keeps them in your head for weeks." to "🧠 Time to review"
+            else -> return Result.success()
+        }
+        notify(applicationContext, text.second, text.first)
+        s.sp.edit().putString("remindedDay", Time.today()).apply()
+        return Result.success()
+    }
+
+    companion object {
+        private const val CHANNEL = "reminders"
+
+        fun schedule(ctx: Context) {
+            WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("reminder", ExistingPeriodicWorkPolicy.KEEP,
+                PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.HOURS).build())
+        }
+
+        fun notify(ctx: Context, title: String, text: String) {
+            if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+            val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_DEFAULT))
+            val pi = PendingIntent.getActivity(ctx, 1, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE)
+            nm.notify(11, NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(com.lockedin.morning.R.drawable.ic_stat)
+                .setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                .setContentIntent(pi).setAutoCancel(true).build())
+        }
+    }
+}

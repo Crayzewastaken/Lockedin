@@ -1,0 +1,228 @@
+package com.lockedin.morning.data
+
+import android.content.Context
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Entity
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.Update
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+// ====================================================================== entities
+
+object VideoStatus {
+    const val QUEUED = 0
+    const val WATCHING = 1
+    const val DONE = 2
+    const val SKIPPED = 3
+}
+
+/** A video you watched, are watching, or queued (for example shared from the YouTube app). */
+@Entity(tableName = "videos")
+data class Video(
+    @PrimaryKey val id: String,
+    val title: String,
+    val channel: String,
+    val durationSec: Int = 0,
+    val genre: String = "",
+    val status: Int = VideoStatus.QUEUED,
+    val addedAt: Long = System.currentTimeMillis(),
+    val completedAt: Long = 0L,
+    val watchedSec: Int = 0,
+    /** AI notes: a short summary of the video. */
+    val summary: String = "",
+    /** AI notes: key takeaways, one per line. */
+    val takeaways: String = "",
+    /** Your own notes. */
+    val notes: String = "",
+    val quizScore: Int = -1,
+    val quizTotal: Int = 0,
+    /** Your "explain it back" answer and its grade. */
+    val explainText: String = "",
+    val explainScore: Int = -1,
+    val explainFeedback: String = "",
+    val starred: Boolean = false,
+)
+
+object CardKind {
+    /** Multiple choice: pick one of [Card.options]. */
+    const val MCQ = "mcq"
+    /** Flashcard: front, flip, rate yourself. */
+    const val FLASH = "flash"
+}
+
+/** One thing to remember. Scheduled by FSRS (see learn/Fsrs.kt). */
+@Entity(tableName = "cards", indices = [Index("videoId"), Index("due")])
+data class Card(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val videoId: String,
+    val kind: String,
+    val front: String,
+    val back: String,
+    /** MCQ only: options separated by "\n". */
+    val options: String = "",
+    val answer: Int = 0,
+    val explain: String = "",
+    /** Timestamp in the video ("12:34") where this is covered. */
+    val at: String = "",
+    val createdAt: Long = System.currentTimeMillis(),
+    // FSRS memory state
+    val due: Long = System.currentTimeMillis(),
+    val stability: Double = 0.0,
+    val difficulty: Double = 0.0,
+    val reps: Int = 0,
+    val lapses: Int = 0,
+    /** 0 new, 1 learning, 2 review, 3 relearning */
+    val state: Int = 0,
+    val lastReview: Long = 0L,
+    val suspended: Boolean = false,
+) {
+    fun optionList(): List<String> = options.split("\n").filter { it.isNotBlank() }
+}
+
+/** One review answer, kept for stats. */
+@Entity(tableName = "reviews", indices = [Index("day")])
+data class ReviewLog(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val cardId: Long,
+    val day: String,
+    val t: Long,
+    val rating: Int,
+    val elapsedDays: Double,
+    val stabilityAfter: Double,
+)
+
+/** Totals per day: the source for streaks, quests, charts and the heatmap. */
+@Entity(tableName = "days")
+data class DayStat(
+    @PrimaryKey val day: String,
+    val xp: Int = 0,
+    val watchSec: Int = 0,
+    val lessons: Int = 0,
+    val reviews: Int = 0,
+    val reviewsRight: Int = 0,
+    val gateOpens: Int = 0,
+    val backOuts: Int = 0,
+    val distractSec: Int = 0,
+    val focusMin: Int = 0,
+    val earnedSec: Int = 0,
+    val spentSec: Int = 0,
+    val exits: Int = 0,
+    val questsClaimed: String = "",
+    val frozen: Boolean = false,
+)
+
+/** A timeline of what happened (lessons, exits, auto-unlocks, badges). */
+@Entity(tableName = "events", indices = [Index("t")])
+data class Event(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val t: Long = System.currentTimeMillis(),
+    val kind: String,
+    val text: String,
+    val detail: String = "",
+)
+
+/** Per-app time per day for distracting apps. */
+@Entity(tableName = "app_time", primaryKeys = ["day", "pkg"])
+data class AppTime(val day: String, val pkg: String, val sec: Int, val opens: Int)
+
+// ====================================================================== DAOs
+
+@Dao
+interface VideoDao {
+    @Query("SELECT * FROM videos WHERE id = :id") suspend fun get(id: String): Video?
+    @Query("SELECT * FROM videos WHERE id = :id") fun watch(id: String): Flow<Video?>
+    @Upsert suspend fun upsert(v: Video)
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertIgnore(v: Video): Long
+    @Update suspend fun update(v: Video)
+    @Query("DELETE FROM videos WHERE id = :id") suspend fun delete(id: String)
+    @Query("SELECT * FROM videos WHERE status = 2 ORDER BY completedAt DESC") fun done(): Flow<List<Video>>
+    @Query("SELECT * FROM videos WHERE status = 0 ORDER BY addedAt ASC") fun queue(): Flow<List<Video>>
+    @Query("SELECT * FROM videos WHERE status = 0 ORDER BY addedAt ASC LIMIT 1") suspend fun nextQueued(): Video?
+    @Query("SELECT id FROM videos WHERE status IN (2,3)") suspend fun seenIds(): List<String>
+    @Query("SELECT COUNT(*) FROM videos WHERE status = 2") fun doneCount(): Flow<Int>
+}
+
+@Dao
+interface CardDao {
+    @Insert suspend fun insertAll(cards: List<Card>)
+    @Update suspend fun update(c: Card)
+    @Query("DELETE FROM cards WHERE id = :id") suspend fun delete(id: Long)
+    @Query("SELECT * FROM cards WHERE videoId = :videoId ORDER BY id") fun forVideo(videoId: String): Flow<List<Card>>
+    @Query("SELECT COUNT(*) FROM cards WHERE videoId = :videoId") suspend fun countForVideo(videoId: String): Int
+    @Query("SELECT * FROM cards WHERE suspended = 0 AND state != 0 AND due <= :now ORDER BY due ASC LIMIT :limit")
+    suspend fun dueReviews(now: Long, limit: Int): List<Card>
+    @Query("SELECT * FROM cards WHERE suspended = 0 AND state = 0 ORDER BY createdAt ASC LIMIT :limit")
+    suspend fun newCards(limit: Int): List<Card>
+    @Query("SELECT COUNT(*) FROM cards WHERE suspended = 0 AND state != 0 AND due <= :now") fun dueCount(now: Long): Flow<Int>
+    @Query("SELECT COUNT(*) FROM cards WHERE suspended = 0 AND state = 0") fun newCount(): Flow<Int>
+    @Query("SELECT COUNT(*) FROM cards") fun total(): Flow<Int>
+    @Query("SELECT COUNT(*) FROM cards WHERE state = 2 AND stability >= 21") fun mature(): Flow<Int>
+    @Query("SELECT * FROM cards WHERE suspended = 0 AND state != 0 ORDER BY due ASC LIMIT :limit") suspend fun soonest(limit: Int): List<Card>
+}
+
+@Dao
+interface ReviewDao {
+    @Insert suspend fun insert(r: ReviewLog)
+    @Query("SELECT COUNT(*) FROM reviews WHERE day >= :from") suspend fun countSince(from: String): Int
+    @Query("SELECT COUNT(*) FROM reviews WHERE day >= :from AND rating > 1") suspend fun rightSince(from: String): Int
+}
+
+@Dao
+interface DayDao {
+    @Query("SELECT * FROM days WHERE day = :day") suspend fun get(day: String): DayStat?
+    @Query("SELECT * FROM days WHERE day = :day") fun watch(day: String): Flow<DayStat?>
+    @Upsert suspend fun upsert(d: DayStat)
+    @Query("SELECT * FROM days WHERE day >= :from ORDER BY day ASC") fun since(from: String): Flow<List<DayStat>>
+    @Query("SELECT * FROM days WHERE day >= :from ORDER BY day ASC") suspend fun sinceNow(from: String): List<DayStat>
+    @Query("SELECT COALESCE(SUM(xp),0) FROM days") fun totalXp(): Flow<Int>
+    @Query("SELECT COALESCE(SUM(xp),0) FROM days") suspend fun totalXpNow(): Int
+    @Query("SELECT COALESCE(SUM(watchSec),0) FROM days") fun totalWatch(): Flow<Long>
+    @Query("SELECT COALESCE(SUM(backOuts),0) FROM days") fun totalBackOuts(): Flow<Int>
+    @Query("SELECT COALESCE(SUM(focusMin),0) FROM days") fun totalFocus(): Flow<Int>
+    @Query("SELECT COALESCE(SUM(reviews),0) FROM days") fun totalReviews(): Flow<Int>
+}
+
+@Dao
+interface EventDao {
+    @Insert suspend fun insert(e: Event)
+    @Query("SELECT * FROM events ORDER BY t DESC LIMIT :limit") fun recent(limit: Int): Flow<List<Event>>
+    @Query("SELECT COUNT(*) FROM events WHERE kind = :kind") suspend fun count(kind: String): Int
+}
+
+@Dao
+interface AppTimeDao {
+    @Query("SELECT * FROM app_time WHERE day = :day AND pkg = :pkg") suspend fun get(day: String, pkg: String): AppTime?
+    @Upsert suspend fun upsert(a: AppTime)
+    @Query("SELECT * FROM app_time WHERE day >= :from") fun since(from: String): Flow<List<AppTime>>
+}
+
+// ====================================================================== database
+
+@Database(
+    entities = [Video::class, Card::class, ReviewLog::class, DayStat::class, Event::class, AppTime::class],
+    version = 1,
+    exportSchema = true,
+)
+abstract class AppDb : RoomDatabase() {
+    abstract fun videos(): VideoDao
+    abstract fun cards(): CardDao
+    abstract fun reviews(): ReviewDao
+    abstract fun days(): DayDao
+    abstract fun events(): EventDao
+    abstract fun appTime(): AppTimeDao
+
+    companion object {
+        fun build(ctx: Context): AppDb =
+            Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, "lockedin.db")
+                .fallbackToDestructiveMigration(false)
+                .build()
+    }
+}

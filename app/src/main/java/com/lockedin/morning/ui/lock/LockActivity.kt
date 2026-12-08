@@ -1,0 +1,165 @@
+package com.lockedin.morning.ui.lock
+
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowInsets
+import android.view.WindowInsetsController
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import com.lockedin.morning.guard.Guard
+import com.lockedin.morning.ui.theme.ExitDialog
+import com.lockedin.morning.ui.theme.HoldToExit
+import com.lockedin.morning.ui.theme.LockTheme
+
+/**
+ * Every full-screen "lock" view: the daily lesson, the mindful gate, time's up, and the
+ * focus block. Runs in its own task so it can sit on top of other apps. The emergency exit
+ * ("Hold to exit") is on every one of these screens.
+ */
+class LockActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_SCREEN = "screen"
+        const val EXTRA_PKG = "pkg"
+        const val EXTRA_MSG = "msg"
+        @Volatile var current: LockActivity? = null
+    }
+
+    private data class Route(val screen: String, val pkg: String)
+
+    private var route by mutableStateOf(Route(Guard.SCREEN_LESSON, ""))
+    private var done by mutableStateOf<DoneInfo?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        current = this
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        read(intent)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when {
+                    done != null -> close()
+                    route.screen == Guard.SCREEN_LESSON && !Guard.lessonHolding() -> close()
+                    route.screen == Guard.SCREEN_LESSON -> toast("Finish the lesson first. Need out? Hold the exit button.")
+                    else -> { Guard.goHome(this@LockActivity); close() }
+                }
+            }
+        })
+        setContent {
+            LockTheme {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    val d = done
+                    if (d != null) {
+                        DoneScreen(d) { close() }
+                        return@Surface
+                    }
+                    var exitAsk by remember { mutableStateOf(false) }
+                    val r = route
+                    val onExit = {
+                        // An extra lesson (or one with the lock off) doesn't hold the phone,
+                        // so leaving it needs no reason and doesn't count as an emergency exit.
+                        if (r.screen == Guard.SCREEN_LESSON && !Guard.lessonHolding()) {
+                            Guard.finishLesson("Left", "Left a lesson that wasn't locking the phone")
+                            close()
+                        } else exitAsk = true
+                    }
+                    when (r.screen) {
+                        Guard.SCREEN_LESSON -> LessonFlow(onExit = onExit, onDone = { done = it })
+                        Guard.SCREEN_GATE -> GateScreen(r.pkg, timesUp = false, onClose = { close() }, onExit = onExit)
+                        Guard.SCREEN_TIMES_UP -> GateScreen(r.pkg, timesUp = true, onClose = { close() }, onExit = onExit)
+                        Guard.SCREEN_FOCUS -> FocusBlock(r.pkg, onClose = { close() }, onExit = onExit)
+                    }
+                    if (exitAsk) {
+                        val what = when (r.screen) {
+                            Guard.SCREEN_LESSON -> "today's lesson"
+                            Guard.SCREEN_FOCUS -> "focus mode"
+                            else -> "the gate"
+                        }
+                        ExitDialog(what, onDismiss = { exitAsk = false }) { c ->
+                            exitAsk = false
+                            Guard.emergencyExit(c.reason, c.pauseHours)
+                            // On the gate, the exit also lets you into the app for 15 minutes.
+                            if (r.screen == Guard.SCREEN_GATE || r.screen == Guard.SCREEN_TIMES_UP) { Guard.grantPass(r.pkg, 15); close() }
+                            else done = DoneInfo("🛟", "You're out", "Saved in your history. Look after yourself — see you next time.")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (done == null) read(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        current = this
+        if (route.screen == Guard.SCREEN_LESSON) hideBars()
+        // The lesson already ended (e.g. a safety net let go) — nothing to hold.
+        if (done == null && route.screen == Guard.SCREEN_LESSON && !Guard.lessonActive()) finish()
+    }
+
+    override fun onDestroy() {
+        if (current === this) current = null
+        super.onDestroy()
+    }
+
+    /** Called by the service when a safety net releases the lesson. */
+    fun onLessonReleased(msg: String) {
+        runOnUiThread { if (route.screen == Guard.SCREEN_LESSON) done = DoneInfo("🔓", "Unlocked", msg) }
+    }
+
+    private fun read(i: Intent?) {
+        val screen = i?.getStringExtra(EXTRA_SCREEN) ?: Guard.SCREEN_LESSON
+        // While a lesson is running, the lesson always wins.
+        route = if (Guard.lessonHolding() || (screen == Guard.SCREEN_LESSON)) Route(Guard.SCREEN_LESSON, "") else Route(screen, i?.getStringExtra(EXTRA_PKG) ?: "")
+        i?.getStringExtra(EXTRA_MSG)?.let { toast(it) }
+    }
+
+    private fun close() {
+        done = null
+        finishAndRemoveTask()
+    }
+
+    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+
+    @Suppress("DEPRECATION")
+    private fun hideBars() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.insetsController?.let {
+                it.hide(WindowInsets.Type.systemBars())
+                it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        }
+    }
+}
+
+/** Lock screen frame with the always-present emergency exit at the top right. */
+@Composable
+fun LockScaffold(onExit: () -> Unit, content: @Composable BoxScope.() -> Unit) {
+    Box(Modifier.fillMaxSize()) {
+        content()
+        HoldToExit(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp), onHeld = onExit)
+    }
+}

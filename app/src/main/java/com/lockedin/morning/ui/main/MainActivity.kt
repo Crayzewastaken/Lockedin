@@ -1,0 +1,64 @@
+package com.lockedin.morning.ui.main
+
+import android.content.Intent
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
+import com.lockedin.morning.App
+import com.lockedin.morning.core.ReminderWorker
+import com.lockedin.morning.data.Genres
+import com.lockedin.morning.learn.Lessons
+import com.lockedin.morning.learn.YouTube
+import com.lockedin.morning.ui.onboarding.Onboarding
+import com.lockedin.morning.ui.theme.LockedInTheme
+import com.lockedin.morning.ui.theme.watch
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        ReminderWorker.schedule(this)
+        Genres.refreshAsync()
+        YouTube.warmUpAsync()
+        handleShare(intent)
+        setContent {
+            LockedInTheme {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    val onboarded = watch { App.settings.onboarded }
+                    if (onboarded) MainScaffold() else Onboarding()
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleShare(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        Genres.refreshAsync()
+    }
+
+    /** A YouTube link shared from another app: add it to the lesson queue. */
+    private fun handleShare(i: Intent?) {
+        if (i?.action != Intent.ACTION_SEND) return
+        val text = i.getStringExtra(Intent.EXTRA_TEXT) ?: return
+        i.action = null
+        lifecycleScope.launch {
+            val n = Lessons.enqueue(text)
+            Toast.makeText(this@MainActivity,
+                if (n > 0) "Added to your lesson queue" else "No new YouTube video found in that link", Toast.LENGTH_SHORT).show()
+        }
+    }
+}
