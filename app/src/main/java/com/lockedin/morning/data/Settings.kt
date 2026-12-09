@@ -98,6 +98,9 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var workStartMin by int(9 * 60)
     var workEndMin by int(17 * 60)
     var workWeekdaysOnly by bool(true)
+    /** Days the quiet hours apply. Bit 0 = Monday … bit 6 = Sunday. -1 = not set yet (use workWeekdaysOnly). */
+    var workDays by int(-1)
+    fun workDayMask(): Int = if (workDays >= 0) workDays else if (workWeekdaysOnly) 0b0011111 else 0b1111111
 
     // ---------- Mindful gate (distracting apps)
     var gateEnabled by bool(true)

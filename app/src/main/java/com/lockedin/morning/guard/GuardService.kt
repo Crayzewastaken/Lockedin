@@ -170,7 +170,7 @@ class GuardService : AccessibilityService() {
         val secs = HashMap(pendingSec); val opens = HashMap(pendingOpens)
         pendingSec.clear(); pendingOpens.clear()
         val day = Time.today()
-        val spend = App.settings.bankEnabled
+        val spend = App.settings.bankEnabled && !Guard.inWorkHours()
         val job = App.scope.launch {
             val dao = App.db.appTime()
             for (pkg in (secs.keys + opens.keys)) {
@@ -272,6 +272,7 @@ class GuardService : AccessibilityService() {
     private fun checkShorts() {
         val s = App.settings
         val pkg = currentPkg
+        if (!s.enabled || s.isPaused() || Guard.inWorkHours()) return
         val ids = when {
             s.blockShorts && pkg == "com.google.android.youtube" -> SHORTS_IDS
             s.blockReels && pkg == "com.instagram.android" -> REELS_IDS
