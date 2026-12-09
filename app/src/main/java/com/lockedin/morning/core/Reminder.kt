@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit
 class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val s = App.settings
-        if (!s.onboarded || s.isPaused() || Time.hour() < 19) return Result.success()
+        if (!s.onboarded || s.isPaused() || com.lockedin.morning.guard.Guard.inWorkHours() || Time.hour() < 19) return Result.success()
         if (s.sp.getString("remindedDay", "") == Time.today()) return Result.success()
         val streak = Progress.streak()
         val due = App.db.cards().dueReviews(Time.now(), 50).size

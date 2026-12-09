@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -138,23 +139,26 @@ fun BigButton(
         modifier
             .scale(scale)
             .fillMaxWidth()
-            .height(height)
+            .heightIn(min = height)
             .clip(RoundedCornerShape(18.dp))
             .background(if (enabled) color else color.copy(alpha = 0.35f))
-            .clickable(source, null, enabled = enabled, onClick = onClick),
+            .clickable(source, null, enabled = enabled, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (enabled) textColor else textColor.copy(alpha = 0.6f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(text, color = if (enabled) textColor else textColor.copy(alpha = 0.6f), style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }
 
 @Composable
 fun GhostButton(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) {
     Box(
-        modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp))
-            .border(1.dp, extra.stroke, RoundedCornerShape(16.dp)).clickable(onClick = onClick),
+        modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp))
+            .border(1.dp, extra.stroke, RoundedCornerShape(16.dp)).clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = color, style = MaterialTheme.typography.labelLarge) }
+    ) { Text(text, color = color, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center) }
 }
 
 /** Ring that fills to [fraction]. */

@@ -14,6 +14,13 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.WindowInsets as ComposeInsets
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.only
+import androidx.compose.ui.composed
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -155,11 +162,27 @@ class LockActivity : ComponentActivity() {
     }
 }
 
+/**
+ * Safe area on the lock screen. The system bars are hidden there, so the normal insets are zero.
+ * This keeps the space of the hidden bars and the camera cut-out (for example the punch hole on a Galaxy S25).
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+val lockSafeInsets: ComposeInsets
+    @Composable get() = ComposeInsets.systemBarsIgnoringVisibility.union(ComposeInsets.displayCutout)
+
+fun Modifier.lockSafeTop(): Modifier = composed {
+    windowInsetsPadding(lockSafeInsets.only(androidx.compose.foundation.layout.WindowInsetsSides.Top + androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))
+}
+
+fun Modifier.lockSafeBottom(): Modifier = composed {
+    windowInsetsPadding(lockSafeInsets.only(androidx.compose.foundation.layout.WindowInsetsSides.Bottom + androidx.compose.foundation.layout.WindowInsetsSides.Horizontal))
+}
+
 /** Lock screen frame with the always-present emergency exit at the top right. */
 @Composable
 fun LockScaffold(onExit: () -> Unit, content: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().windowInsetsPadding(lockSafeInsets)) {
         content()
-        HoldToExit(Modifier.align(Alignment.TopEnd).statusBarsPadding().padding(12.dp), onHeld = onExit)
+        HoldToExit(Modifier.align(Alignment.TopEnd).padding(12.dp), onHeld = onExit)
     }
 }

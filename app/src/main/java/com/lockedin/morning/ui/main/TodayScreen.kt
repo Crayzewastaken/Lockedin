@@ -80,6 +80,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
     val streak by produceState<Progress.Streak?>(null, today) { value = Progress.streak().also { Progress.noteStreak(it.days) } }
     val name = watch { App.settings.name }
     val paused = watch { App.settings.isPaused() }
+    val quiet = remember(now / 30000, paused) { Guard.inWorkHours() }
     val lockTick = watch(App.lock) { App.lock.completedDay to App.lock.active }
     val focusUntil = watch(App.lock) { App.lock.focusUntil }
     val guardOn = remember(now / 3000) { GuardService.isRunning() }
@@ -107,6 +108,9 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
         if (paused) item {
             Banner("Paused", "No lesson lock, gate or focus blocking for another ${Time.hm(((App.settings.pausedUntil - now) / 1000).coerceAtLeast(60))}.",
                 Brand.Gold, "Resume") { Guard.resume() }
+        } else if (quiet) item {
+            Banner("Quiet hours", "Work or school time. No lesson, no gate and no reminders until ${Time.hhmm(App.settings.workEndMin)}.",
+                Brand.Sky, null) {}
         }
         item { LessonCard(lockTick.first == Time.today(), lockTick.second, today, onLearn) }
         item { QuestsCard(today) }
@@ -164,7 +168,7 @@ private fun HeaderStats(streak: Progress.Streak?, lvl: Progress.Level, totalXp: 
 }
 
 @Composable
-fun Banner(title: String, text: String, color: Color, action: String, onAction: () -> Unit) {
+fun Banner(title: String, text: String, color: Color, action: String?, onAction: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(color.copy(alpha = 0.14f)).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -173,7 +177,7 @@ fun Banner(title: String, text: String, color: Color, action: String, onAction: 
             Text(title, style = MaterialTheme.typography.titleMedium, color = color)
             Text(text, style = MaterialTheme.typography.bodySmall)
         }
-        TextButton(onClick = onAction) { Text(action, color = color, fontWeight = FontWeight.Bold) }
+        if (action != null) TextButton(onClick = onAction) { Text(action, color = color, fontWeight = FontWeight.Bold) }
     }
 }
 

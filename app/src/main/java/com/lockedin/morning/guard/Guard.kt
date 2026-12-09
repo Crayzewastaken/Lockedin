@@ -29,11 +29,20 @@ object Guard {
 
     // ------------------------------------------------------------------ lesson lock
 
+    /**
+     * Work or school hours: Locked In stays quiet (no lesson, no gate, no Shorts/Reels blocking, no reminders).
+     * The range can run past midnight (for example 10pm to 6am). The day that counts is the day the range started.
+     */
     fun inWorkHours(): Boolean {
         if (!s.workEnabled) return false
-        if (s.workWeekdaysOnly && Time.isWeekend()) return false
+        val start = s.workStartMin; val end = s.workEndMin
+        if (start == end) return false
         val m = Time.minuteOfDay()
-        return m >= s.workStartMin && m < s.workEndMin
+        val dow = Time.todayDate().dayOfWeek.value - 1 // Monday = 0
+        val mask = s.workDayMask()
+        fun on(d: Int) = (mask and (1 shl ((d + 7) % 7))) != 0
+        return if (start < end) m in start until end && on(dow)
+        else (m >= start && on(dow)) || (m < end && on(dow - 1))
     }
 
     /** An alarm is due soon: you're probably not up yet, so don't start the lesson. */
@@ -125,7 +134,7 @@ object Guard {
 
     // ------------------------------------------------------------------ gate
 
-    fun isGated(pkg: String): Boolean = s.enabled && s.gateEnabled && !s.isPaused() && pkg in s.gatedApps
+    fun isGated(pkg: String): Boolean = s.enabled && s.gateEnabled && !s.isPaused() && pkg in s.gatedApps && !inWorkHours()
 
     fun hasPass(pkg: String): Boolean = l.passApp == pkg && l.passUntil > Time.now()
 

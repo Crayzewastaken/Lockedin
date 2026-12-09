@@ -185,7 +185,7 @@ private fun VideoPhase(onExit: () -> Unit) {
                 // Top bar: title + exit
                 Row(
                     Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.8f), Color.Transparent)))
-                        .statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+                        .lockSafeTop().padding(horizontal = 16.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
@@ -207,7 +207,7 @@ private fun VideoPhase(onExit: () -> Unit) {
                 Column(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                         .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))))
-                        .navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp),
+                        .lockSafeBottom().padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     val d = state.duration.coerceAtLeast(1)
                     Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f))) {
