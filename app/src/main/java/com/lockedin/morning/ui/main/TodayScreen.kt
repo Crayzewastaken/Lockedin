@@ -191,7 +191,7 @@ private fun LessonCard(doneToday: Boolean, active: Boolean, today: DayStat?, onL
 
     Box(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
-            .background(Brush.linearGradient(listOf(Color(0xFF6A4DF5), Color(0xFF3A23B8))))
+            .background(Brush.linearGradient(com.lockedin.morning.ui.theme.LocalHero.current))
             .padding(20.dp),
     ) {
         Column {
@@ -216,7 +216,7 @@ private fun LessonCard(doneToday: Boolean, active: Boolean, today: DayStat?, onL
                 active -> {
                     Text("Your lesson is waiting.", style = MaterialTheme.typography.headlineSmall, color = Color.White)
                     Spacer(Modifier.height(14.dp))
-                    BigButton("Continue lesson", color = Color.White, textColor = Brand.IrisDeep) { Guard.open(ctx, Guard.SCREEN_LESSON) }
+                    BigButton("Continue lesson", color = Color.White, textColor = com.lockedin.morning.ui.theme.LocalHero.current[1]) { Guard.open(ctx, Guard.SCREEN_LESSON) }
                 }
                 else -> {
                     Text("Watch, recall, remember.", style = MaterialTheme.typography.headlineSmall, color = Color.White)
@@ -226,7 +226,7 @@ private fun LessonCard(doneToday: Boolean, active: Boolean, today: DayStat?, onL
                         style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 3,
                     )
                     Spacer(Modifier.height(16.dp))
-                    BigButton("Start lesson", color = Color.White, textColor = Brand.IrisDeep) { if (lockOn) confirm = true else Guard.startLesson(ctx) }
+                    BigButton("Start lesson", color = Color.White, textColor = com.lockedin.morning.ui.theme.LocalHero.current[1]) { if (lockOn) confirm = true else Guard.startLesson(ctx) }
                     Spacer(Modifier.height(4.dp))
                     Text("Change genres or add videos", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.85f),
                         modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onLearn).padding(vertical = 8.dp))
