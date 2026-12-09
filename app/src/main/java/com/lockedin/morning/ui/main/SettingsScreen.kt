@@ -90,6 +90,7 @@ fun SettingsScreen(onBack: () -> Unit) {
     ) { pad ->
         LazyColumn(Modifier.fillMaxSize().padding(pad).padding(horizontal = 20.dp)) {
             item {
+                Group("Appearance") { Column(Modifier.padding(vertical = 6.dp)) { com.lockedin.morning.ui.theme.ThemePicker() } }
                 Group("Daily lesson") {
                     SwitchRow("Lock the phone to a daily lesson", s.lessonLock, "Your first unlock in the time window opens a lesson.") { s.lessonLock = it }
                     IntSlider("Starts from", s.windowStartHour, 0..23, format = { Time.hhmm(it * 60) }) { s.windowStartHour = it.coerceAtMost(s.windowEndHour - 1) }

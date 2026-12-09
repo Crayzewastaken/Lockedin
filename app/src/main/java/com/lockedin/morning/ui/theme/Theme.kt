@@ -8,6 +8,10 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -83,16 +87,89 @@ val AppShapes = Shapes(
     large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(32.dp),
 )
 
+/** A colour theme: the accent used in dark mode, the deeper accent used in light mode, and a hero gradient. */
+data class Accent(val id: String, val name: String, val dark: Color, val light: Color, val heroA: Color, val heroB: Color)
+
+object Themes {
+    val ACCENTS = listOf(
+        Accent("iris", "Iris", Color(0xFF8B6CFF), Color(0xFF5A3CE8), Color(0xFF7B5CFA), Color(0xFF3A23B8)),
+        Accent("ocean", "Ocean", Color(0xFF5B9BFF), Color(0xFF1F5FD6), Color(0xFF3B82F6), Color(0xFF1E3A8A)),
+        Accent("forest", "Forest", Color(0xFF3DD68C), Color(0xFF15803D), Color(0xFF22A060), Color(0xFF0B4D2E)),
+        Accent("sunset", "Sunset", Color(0xFFFF8F4D), Color(0xFFD9480F), Color(0xFFFF7A3D), Color(0xFFB4235A)),
+        Accent("rose", "Rose", Color(0xFFFF6B9A), Color(0xFFD6336C), Color(0xFFF0508A), Color(0xFF8A1C5C)),
+        Accent("teal", "Teal", Color(0xFF2DD4BF), Color(0xFF0F766E), Color(0xFF14B8A6), Color(0xFF134E4A)),
+        Accent("gold", "Gold", Color(0xFFFFC53D), Color(0xFFB7791F), Color(0xFFF5B82E), Color(0xFF9A4A0B)),
+    )
+    const val DYNAMIC = "dynamic"
+    val MODES = listOf("system" to "System", "light" to "Light", "dark" to "Dark", "black" to "Pure black")
+    fun accent(id: String) = ACCENTS.firstOrNull { it.id == id } ?: ACCENTS[0]
+}
+
+/** Gradient for hero cards, matching the current theme. */
+val LocalHero = staticCompositionLocalOf { listOf(Color(0xFF7B5CFA), Color(0xFF3A23B8)) }
+
+private fun onColor(c: Color) = if (c.luminance() > 0.5f) Color(0xFF14151B) else Color.White
+
+private fun buildScheme(ctx: android.content.Context, accentId: String, dark: Boolean, black: Boolean): androidx.compose.material3.ColorScheme {
+    val base = if (accentId == Themes.DYNAMIC && android.os.Build.VERSION.SDK_INT >= 31) {
+        if (dark) androidx.compose.material3.dynamicDarkColorScheme(ctx) else androidx.compose.material3.dynamicLightColorScheme(ctx)
+    } else {
+        val a = Themes.accent(accentId)
+        val p = if (dark) a.dark else a.light
+        (if (dark) Dark else Light).copy(
+            primary = p, onPrimary = onColor(p),
+            primaryContainer = if (dark) p.copy(alpha = 0.22f).compositeOver(Brand.Ink) else p.copy(alpha = 0.14f).compositeOver(Color.White),
+            onPrimaryContainer = if (dark) Color(0xFFF2EFFF) else Color(0xFF14151B),
+        )
+    }
+    if (!dark || !black) return base
+    return base.copy(
+        background = Color.Black, surface = Color.Black,
+        surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF0B0B0D), surfaceContainer = Color(0xFF101013),
+        surfaceContainerHigh = Color(0xFF16161A), surfaceContainerHighest = Color(0xFF1C1C21),
+    )
+}
+
+/**
+ * App theme. Reads the mode (system/light/dark/pure black) and colour theme from Settings.
+ * [forceDark] is for the lock screens, which are always dark.
+ */
 @Composable
-fun LockedInTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val scheme = if (dark) Dark else Light
-    val extra = if (dark) Extra(Brand.Mint, Brand.Gold, Brand.Flame, Brand.Gold, Color(0xFF8E90A3), Color(0xFF171922), Color(0xFF1F2230), Color(0xFF2A2D3A))
-    else Extra(Color(0xFF13A46A), Color(0xFFB7791F), Color(0xFFE0661A), Color(0xFFB7791F), Color(0xFF6B6D7C), Color.White, Color(0xFFF1F0FA), Color(0xFFE2E2EC))
-    androidx.compose.runtime.CompositionLocalProvider(LocalExtra provides extra) {
-        MaterialTheme(colorScheme = scheme, typography = AppType, shapes = AppShapes, content = content)
+fun LockedInTheme(forceDark: Boolean = false, content: @Composable () -> Unit) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val tick by com.lockedin.morning.App.settings.changes.collectAsState()
+    val mode = androidx.compose.runtime.remember(tick) { com.lockedin.morning.App.settings.themeMode }
+    val accentId = androidx.compose.runtime.remember(tick) { com.lockedin.morning.App.settings.accent }
+    val systemDark = isSystemInDarkTheme()
+    val dark = forceDark || when (mode) { "light" -> false; "dark", "black" -> true; else -> systemDark }
+    val black = mode == "black"
+    val scheme = androidx.compose.runtime.remember(accentId, dark, black) { buildScheme(ctx, accentId, dark, black) }
+    val hero = if (accentId == Themes.DYNAMIC) listOf(scheme.primary, scheme.primary.copy(alpha = 0.75f).compositeOver(Color.Black))
+        else Themes.accent(accentId).let { listOf(it.heroA, it.heroB) }
+    val card = if (dark) (if (black) Color(0xFF111114) else Color(0xFF171922)) else Color.White
+    val cardHigh = if (dark) (if (black) Color(0xFF18181D) else Color(0xFF1F2230)) else Color(0xFFF1F0FA)
+    val extra = if (dark) Extra(Brand.Mint, Brand.Gold, Brand.Flame, Brand.Gold, Color(0xFF9294A6), card, cardHigh, if (black) Color(0xFF232329) else Color(0xFF2A2D3A))
+    else Extra(Color(0xFF13A46A), Color(0xFFB7791F), Color(0xFFE0661A), Color(0xFFB7791F), Color(0xFF6B6D7C), card, cardHigh, Color(0xFFE2E2EC))
+    // Status and navigation bar icons follow the app's mode, not the phone's.
+    val view = androidx.compose.ui.platform.LocalView.current
+    if (!view.isInEditMode) androidx.compose.runtime.SideEffect {
+        val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+        androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = !dark
+            isAppearanceLightNavigationBars = !dark
+        }
+    }
+    MaterialTheme(colorScheme = scheme, typography = AppType, shapes = AppShapes) {
+        // Text drawn outside a Surface takes LocalContentColor. Set it here so no screen
+        // falls back to black (that made text unreadable in dark mode).
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalExtra provides extra,
+            LocalHero provides hero,
+            androidx.compose.material3.LocalContentColor provides scheme.onBackground,
+        ) { content() }
     }
 }
 
-/** Always-dark theme for the lock screens. */
+/** Always-dark theme for the lock screens (keeps your colour theme and pure black). */
 @Composable
-fun LockTheme(content: @Composable () -> Unit) = LockedInTheme(dark = true, content = content)
+fun LockTheme(content: @Composable () -> Unit) = LockedInTheme(forceDark = true, content = content)

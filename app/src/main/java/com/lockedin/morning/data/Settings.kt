@@ -65,6 +65,10 @@ abstract class KvStore(ctx: Context, file: String) {
 class Settings(ctx: Context) : KvStore(ctx, "settings") {
     // ---------- General
     var onboarded by bool(false)
+    /** system | light | dark | black */
+    var themeMode by str("system")
+    /** iris | ocean | forest | sunset | rose | teal | gold | dynamic */
+    var accent by str("iris")
     var name by str("")
     /** Master switch. Off = no lesson lock, no gate, no focus blocking. */
     var enabled by bool(true)

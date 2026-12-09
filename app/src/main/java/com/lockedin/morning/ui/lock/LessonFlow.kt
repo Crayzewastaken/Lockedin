@@ -212,7 +212,7 @@ private fun VideoPhase(onExit: () -> Unit) {
                     val d = state.duration.coerceAtLeast(1)
                     Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.2f))) {
                         Box(Modifier.fillMaxWidth((state.furthest / d).toFloat().coerceIn(0f, 1f)).height(6.dp).background(Color.White.copy(alpha = 0.45f)))
-                        Box(Modifier.fillMaxWidth((state.current / d).toFloat().coerceIn(0f, 1f)).height(6.dp).background(Brand.Iris))
+                        Box(Modifier.fillMaxWidth((state.current / d).toFloat().coerceIn(0f, 1f)).height(6.dp).background(MaterialTheme.colorScheme.primary))
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -523,8 +523,8 @@ private fun ExplainPhase(onExit: () -> Unit, onDone: (DoneInfo) -> Unit) {
             val g = grade
             when {
                 g != null -> {
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brand.Iris.copy(alpha = 0.14f)).padding(16.dp)) {
-                        Text("${g.score}/100", style = MaterialTheme.typography.headlineMedium, color = Brand.Iris)
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)).padding(16.dp)) {
+                        Text("${g.score}/100", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
                         Text(g.feedback, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
                     }
                     Spacer(Modifier.height(16.dp))

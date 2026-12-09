@@ -15,6 +15,12 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material.icons.rounded.Air
+import androidx.compose.material.icons.rounded.HealthAndSafety
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -78,7 +84,7 @@ import com.lockedin.morning.ui.theme.watch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private const val STEPS = 8
+private const val STEPS = 9
 
 /** First-run setup. Every step can be changed later in Settings. */
 @Composable
@@ -106,12 +112,13 @@ fun Onboarding() {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
                 when (s) {
                     0 -> Welcome(next)
-                    1 -> NameStep(next)
-                    2 -> GoalStep(next)
-                    3 -> GenreStep(next)
-                    4 -> LengthStep(next)
-                    5 -> AppsStep(next)
-                    6 -> AiStep(next)
+                    1 -> ThemeStep(next)
+                    2 -> NameStep(next)
+                    3 -> GoalStep(next)
+                    4 -> GenreStep(next)
+                    5 -> LengthStep(next)
+                    6 -> AppsStep(next)
+                    7 -> AiStep(next)
                     else -> PermStep(next)
                 }
                 Spacer(Modifier.height(24.dp))
@@ -122,35 +129,64 @@ fun Onboarding() {
 
 @Composable
 private fun Head(emoji: String, title: String, sub: String) {
-    Spacer(Modifier.height(24.dp))
-    Text(emoji, fontSize = 44.sp)
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(20.dp))
+    Box(
+        Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+        contentAlignment = Alignment.Center,
+    ) { Text(emoji, fontSize = 32.sp) }
+    Spacer(Modifier.height(16.dp))
     Text(title, style = MaterialTheme.typography.headlineLarge)
     Text(sub, color = extra.muted, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 6.dp, bottom = 22.dp))
 }
 
 @Composable
 private fun Welcome(next: () -> Unit) {
-    Spacer(Modifier.height(64.dp))
-    Text("🔒▶", fontSize = 52.sp)
-    Spacer(Modifier.height(16.dp))
+    val hero = com.lockedin.morning.ui.theme.LocalHero.current
+    Spacer(Modifier.height(40.dp))
+    // App mark: lock + play on the theme gradient.
+    Box(
+        Modifier.size(84.dp).clip(RoundedCornerShape(26.dp)).background(androidx.compose.ui.graphics.Brush.linearGradient(hero)),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Lock, null,
+            tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(44.dp))
+    }
+    Spacer(Modifier.height(22.dp))
     Text("Locked In", style = MaterialTheme.typography.displaySmall)
     Text("Turn your phone into your best teacher.", style = MaterialTheme.typography.titleLarge, color = extra.muted, modifier = Modifier.padding(top = 6.dp))
-    Spacer(Modifier.height(28.dp))
+    Spacer(Modifier.height(26.dp))
     listOf(
-        "🎬" to "A daily lesson from YouTube channels you pick. Your phone unlocks when you've watched it and passed a short quiz.",
-        "🧠" to "What you learn becomes flashcards that come back just before you'd forget them.",
-        "🌬️" to "A breathing pause before Instagram, TikTok and co. Back out, or spend minutes you earned by learning.",
-        "🛟" to "There's always a way out: hold the exit button for 2 seconds.",
-    ).forEach { (e, t) ->
-        Row(Modifier.padding(vertical = 8.dp)) {
-            Text(e, fontSize = 22.sp)
+        Triple(androidx.compose.material.icons.Icons.Rounded.PlayCircle, "A daily lesson", "A video from channels you pick, then a short quiz. Your phone unlocks when you pass."),
+        Triple(androidx.compose.material.icons.Icons.Rounded.Psychology, "You remember it", "What you learn becomes flashcards that come back just before you'd forget."),
+        Triple(androidx.compose.material.icons.Icons.Rounded.Air, "Less scrolling", "A breathing pause before Instagram, TikTok and co. Spend minutes you earn by learning."),
+        Triple(androidx.compose.material.icons.Icons.Rounded.HealthAndSafety, "Always a way out", "Hold the exit button for 2 seconds, any time."),
+    ).forEach { (icon, title, body) ->
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(18.dp)).background(extra.card)
+                .border(1.dp, extra.stroke, RoundedCornerShape(18.dp)).padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) { androidx.compose.material3.Icon(icon, null, tint = MaterialTheme.colorScheme.primary) }
             Spacer(Modifier.width(14.dp))
-            Text(t, style = MaterialTheme.typography.bodyLarge)
+            Column {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(body, style = MaterialTheme.typography.bodyMedium, color = extra.muted)
+            }
         }
     }
-    Spacer(Modifier.height(32.dp))
+    Spacer(Modifier.height(20.dp))
     BigButton("Get started", onClick = next)
+}
+
+@Composable
+private fun ThemeStep(next: () -> Unit) {
+    Head("🎨", "Make it yours", "Pick a look. You can change it any time in Settings.")
+    com.lockedin.morning.ui.theme.ThemePicker()
+    Spacer(Modifier.height(24.dp))
+    BigButton("Continue", onClick = next)
 }
 
 @Composable
@@ -275,7 +311,7 @@ private fun PermStep(next: () -> Unit) {
     PermRow("Run in the background", "So the phone doesn't close Locked In to save battery.", bat) { requestBattery(ctx) }
     Spacer(Modifier.height(24.dp))
     BigButton(if (acc) "Start learning" else "Finish (turn on accessibility later)", color = if (acc) Brand.Mint else MaterialTheme.colorScheme.primary,
-        textColor = if (acc) androidx.compose.ui.graphics.Color(0xFF00281A) else androidx.compose.ui.graphics.Color.White, onClick = next)
+        textColor = if (acc) androidx.compose.ui.graphics.Color(0xFF00281A) else MaterialTheme.colorScheme.onPrimary, onClick = next)
 }
 
 @Composable
