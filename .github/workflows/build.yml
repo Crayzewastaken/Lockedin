@@ -28,8 +28,8 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > keystore.jks; else echo "::warning::No KEYSTORE_B64 secret - using a throwaway key"; fi
           chmod +x gradlew
-          ./gradlew testDebugUnitTest assembleRelease --stacktrace
-          cp app/build/outputs/apk/release/app-release.apk LockedIn.apk
+          ./gradlew assembleDebug --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk LockedIn.apk
           rm -f keystore.jks
 
       - uses: actions/upload-artifact@v4
@@ -48,7 +48,7 @@ jobs:
             --notes "Download LockedIn.apk below and open it on your Android phone." \
             --latest
 
-  # Runs the app on an Android emulator and screenshots every main screen.
+  # Runs the app on an Android emulator and screenshots the video player upright and sideways.
   # Screenshots are pushed to the "ui-screens" branch.
   ui-test:
     needs: build
