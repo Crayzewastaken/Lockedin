@@ -173,6 +173,7 @@ interface CardDao {
 @Dao
 interface ReviewDao {
     @Insert suspend fun insert(r: ReviewLog)
+    @Query("DELETE FROM reviews WHERE id = (SELECT id FROM reviews WHERE cardId = :cardId ORDER BY t DESC LIMIT 1)") suspend fun deleteLast(cardId: Long)
     @Query("SELECT COUNT(*) FROM reviews WHERE day >= :from") suspend fun countSince(from: String): Int
     @Query("SELECT COUNT(*) FROM reviews WHERE day >= :from AND rating > 1") suspend fun rightSince(from: String): Int
 }

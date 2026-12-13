@@ -306,4 +306,19 @@ object Lessons {
         }
         next
     }
+
+    /** Takes back the last [rate] call: the card, the log, the count and the XP. */
+    suspend fun undo(before: Card, rating: Int) = withContext(Dispatchers.IO) {
+        db.cards().update(before)
+        db.reviews().deleteLast(before.id)
+        if (before.state == Fsrs.NEW) {
+            val sp = s.sp
+            if (sp.getString("newDay", "") == Time.today()) sp.edit().putInt("newCount", (sp.getInt("newCount", 1) - 1).coerceAtLeast(0)).apply()
+        }
+        val right = rating > Fsrs.AGAIN
+        Progress.bumpNow {
+            it.copy(reviews = (it.reviews - 1).coerceAtLeast(0), reviewsRight = (it.reviewsRight - if (right) 1 else 0).coerceAtLeast(0),
+                xp = (it.xp - if (right) 2 else 1).coerceAtLeast(0), earnedSec = (it.earnedSec - if (right) s.earnPerCardSec else 0).coerceAtLeast(0))
+        }
+    }
 }

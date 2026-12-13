@@ -227,7 +227,7 @@ private fun StatusCard() {
     val (title, text, color) = when {
         !GuardService.isRunning() -> Triple("Not running", "Turn on the accessibility service in Permissions.", Brand.Rose)
         s.isPaused() -> Triple("Paused", "No lesson lock, gate or blocking until you resume.", Brand.Gold)
-        Guard.inWorkHours() -> Triple("Quiet hours", "Work or school time. Nothing will bother you until ${Time.hhmm(s.workEndMin)}.", Brand.Sky)
+        Guard.inWorkHours() -> Triple("Quiet hours", "Nothing will bother you until ${Time.hhmm(s.workEndMin)}.", Brand.Sky)
         else -> Triple("Active", "The lesson, the gate and your blockers are on.", Brand.Mint)
     }
     Row(

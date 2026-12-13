@@ -68,6 +68,8 @@ fun ReviewSession(limit: Int, modifier: Modifier = Modifier, onFinish: (Int, Int
     var index by remember { mutableIntStateOf(0) }
     var right by remember { mutableIntStateOf(0) }
     val requeued = remember { mutableStateListOf<Long>() }
+    // The last rating, so a mis-tap can be taken back: (card before, rating, was it put back in the queue).
+    var last by remember { mutableStateOf<Triple<Card, Int, Boolean>?>(null) }
 
     LaunchedEffect(limit) { cards = Lessons.reviewQueue(limit) }
 
@@ -97,6 +99,18 @@ fun ReviewSession(limit: Int, modifier: Modifier = Modifier, onFinish: (Int, Int
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Bar(index.toFloat() / list.size, Modifier.weight(1f), color = MaterialTheme.colorScheme.tertiary)
             Text("  ${index + 1}/${list.size}", style = MaterialTheme.typography.labelLarge, color = extra.muted)
+            last?.let { (before, rating, requeuedIt) ->
+                Text("  Undo", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.clickable {
+                        last = null
+                        scope.launch {
+                            Lessons.undo(before, rating)
+                            if (rating > Fsrs.AGAIN) right--
+                            if (requeuedIt) { requeued.remove(before.id); cards = list.dropLast(1) }
+                            index--
+                        }
+                    })
+            }
         }
         AnimatedContent(
             targetState = index,
@@ -110,10 +124,12 @@ fun ReviewSession(limit: Int, modifier: Modifier = Modifier, onFinish: (Int, Int
                     val updated = Lessons.rate(card, rating)
                     if (rating > Fsrs.AGAIN) right++
                     // A missed card comes back once more at the end of this session.
-                    if (rating == Fsrs.AGAIN && card.id !in requeued) {
+                    val again = rating == Fsrs.AGAIN && card.id !in requeued
+                    if (again) {
                         requeued.add(card.id)
                         cards = list + updated
                     }
+                    last = Triple(card, rating, again)
                     index++
                 }
             }

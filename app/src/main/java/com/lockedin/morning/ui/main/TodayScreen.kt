@@ -108,7 +108,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
             Banner("Paused", "No lesson lock, gate or focus blocking for another ${Time.hm(((App.settings.pausedUntil - now) / 1000).coerceAtLeast(60))}.",
                 Brand.Gold, "Resume") { Guard.resume() }
         } else if (quiet) item {
-            Banner("Quiet hours", "Work or school time. No lesson, no gate and no reminders until ${Time.hhmm(App.settings.workEndMin)}.",
+            Banner("Quiet hours", "No lesson, gate or reminders until ${Time.hhmm(App.settings.workEndMin)}.",
                 Brand.Sky, null) {}
         }
         item { LessonCard(lockTick.first == Time.today(), lockTick.second, today, onLearn) }
@@ -136,9 +136,34 @@ private fun HeaderStats(streak: Progress.Streak?, today: DayStat?) {
         }
         Spacer(Modifier.height(12.dp))
         Bar(xp.toFloat() / goal.coerceAtLeast(1), color = if (xp >= goal) Brand.Mint else Brand.Gold, height = 6.dp)
+        WeekDots(today)
         if (streak?.atRisk == true) {
             Text("Your streak ends at midnight. Do a lesson or 10 reviews.", style = MaterialTheme.typography.bodySmall,
                 color = Brand.Flame, modifier = Modifier.padding(top = 10.dp))
+        }
+    }
+}
+
+/** The last 7 days as dots: filled on a good day (a lesson or 10+ reviews). */
+@Composable
+private fun WeekDots(today: DayStat?) {
+    val good by produceState(emptySet<String>(), today?.lessons, today?.reviews) {
+        value = App.db.days().sinceNow(Time.format(Time.todayDate().minusDays(6)))
+            .filter { Progress.isGood(it) }.map { it.day }.toSet()
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        for (n in 6 downTo 0) {
+            val d = Time.todayDate().minusDays(n.toLong())
+            val on = Time.format(d) in good
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier.size(10.dp).clip(CircleShape)
+                        .background(if (on) Brand.Mint else extra.muted.copy(alpha = if (n == 0) 0.45f else 0.2f)),
+                )
+                Text(d.dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, java.util.Locale.getDefault()),
+                    style = MaterialTheme.typography.labelSmall, color = if (n == 0) MaterialTheme.colorScheme.onSurface else extra.muted,
+                    modifier = Modifier.padding(top = 2.dp))
+            }
         }
     }
 }
@@ -179,7 +204,8 @@ private fun LessonCard(doneToday: Boolean, active: Boolean, today: DayStat?, onL
     val queue by App.db.videos().queue().collectAsState(emptyList())
     val latest = done.firstOrNull()?.takeIf { Time.dayOf(it.completedAt) == Time.today() }
     var confirm by remember { mutableStateOf(false) }
-    val finished = doneToday || (today?.lessons ?: 0) > 0
+    val passed = (today?.lessons ?: 0) > 0
+    val finished = passed || (doneToday && latest != null)
 
     Box(
         Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
@@ -204,6 +230,12 @@ private fun LessonCard(doneToday: Boolean, active: Boolean, today: DayStat?, onL
                     Text("Done for today.", style = MaterialTheme.typography.headlineSmall, color = Color.White)
                     Spacer(Modifier.height(14.dp))
                     BigButton("Do another lesson", color = Color.White.copy(alpha = 0.16f)) { Guard.startLesson(ctx, locking = false) }
+                }
+                doneToday && !active -> {
+                    Text("Skipped today.", style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                    Text("It still counts if you do it now.", style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f))
+                    Spacer(Modifier.height(14.dp))
+                    BigButton("Do it now", color = Color.White, textColor = com.lockedin.morning.ui.theme.LocalHero.current[1]) { Guard.startLesson(ctx, locking = false) }
                 }
                 active -> {
                     Text("Your lesson is waiting.", style = MaterialTheme.typography.headlineSmall, color = Color.White)
