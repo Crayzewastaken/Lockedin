@@ -75,8 +75,6 @@ fun ReviewScreen(pad: PaddingValues) {
         item {
             Column(Modifier.statusBarsPadding().padding(top = 12.dp)) {
                 Text("Review", style = MaterialTheme.typography.headlineLarge)
-                Text("Spaced repetition (FSRS). Each card comes back right before you'd forget it.",
-                    style = MaterialTheme.typography.bodyMedium, color = extra.muted)
             }
         }
         result?.let { (n, right) ->

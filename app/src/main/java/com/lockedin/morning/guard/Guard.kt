@@ -119,7 +119,7 @@ object Guard {
         l.focusStartedAt = Time.now()
         l.focusMinutes = minutes
         l.focusUntil = Time.now() + minutes * 60_000L
-        Progress.log("focus", "Focus started: $minutes min")
+        Progress.log("focus", "Focus started: $minutes min", l.focusTask)
     }
 
     /** Ends focus. Full minutes count either way; finishing gives a bonus. */
@@ -131,6 +131,7 @@ object Guard {
         Progress.log("focus", if (completed) "Focus done: $mins min (+$xp XP)" else "Focus ended early: $mins min")
         l.focusUntil = 0L
         l.focusStartedAt = 0L
+        l.focusTask = ""
     }
 
     // ------------------------------------------------------------------ daily limits

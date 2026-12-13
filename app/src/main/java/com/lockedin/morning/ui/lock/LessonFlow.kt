@@ -309,15 +309,8 @@ private fun Intro(onExit: () -> Unit, onStart: () -> Unit) {
                 Pill("🧠 ${Lessons.quizCount(l.videoDuration)} questions", color = Brand.Mint)
                 Pill("⚡ +${(l.videoDuration / 60).coerceAtLeast(1) + 10} XP", color = Brand.Gold)
             }
-            Spacer(Modifier.height(22.dp))
-            Text("How it works", style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(8.dp))
-            listOf(
-                "Watch to the end. Rewinding is fine; skipping ahead doesn't count.",
-                "Then a short quiz. Score ${s.passPercent}% to unlock your phone.",
-                "Your answers become flashcards that come back just before you'd forget them.",
-                "Need it? Breaks (${s.breakMinutes} min) and the emergency exit are always there.",
-            ).forEach { Text("•  $it", color = extra.muted, modifier = Modifier.padding(vertical = 3.dp)) }
+            Spacer(Modifier.height(18.dp))
+            Text("Watch to the end, then score ${s.passPercent}% on the quiz.", color = extra.muted)
             Spacer(Modifier.height(28.dp))
             BigButton("Start watching", onClick = onStart)
             Spacer(Modifier.height(24.dp))

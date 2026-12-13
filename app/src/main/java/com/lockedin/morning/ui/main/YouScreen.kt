@@ -73,6 +73,7 @@ fun YouScreen(pad: PaddingValues, onSettings: () -> Unit, onReport: () -> Unit =
     val streak by produceState<Progress.Streak?>(null, today) { value = Progress.streak().also { Progress.noteStreak(it.days) } }
     val league by produceState<Progress.League?>(null, today) { value = Progress.league() }
     val goal = watch { App.settings.dailyXpGoal }
+    val socialOn = watch { com.lockedin.morning.core.Social.on }
     val name = watch { App.settings.name }
     val lvl = Progress.level(totalXp)
 
@@ -134,7 +135,8 @@ fun YouScreen(pad: PaddingValues, onSettings: () -> Unit, onReport: () -> Unit =
                 }
             }
         }
-        league?.let { lg ->
+        // With friends on, the real league is on the Friends tab.
+        if (!socialOn) league?.let { lg ->
             item {
                 SectionTitle("Personal league")
                 AppCard(Modifier.fillMaxWidth()) {

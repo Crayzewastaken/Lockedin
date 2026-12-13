@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lockedin.morning.App
+import com.lockedin.morning.core.Pickups
 import com.lockedin.morning.core.Time
 import com.lockedin.morning.data.DayStat
 import com.lockedin.morning.guard.Guard
@@ -76,7 +77,6 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
     val ctx = LocalContext.current
     val now = rememberNow()
     val today by App.db.days().watch(Time.today()).collectAsState(null)
-    val totalXp by App.db.days().totalXp().collectAsState(0)
     val streak by produceState<Progress.Streak?>(null, today) { value = Progress.streak().also { Progress.noteStreak(it.days) } }
     val name = watch { App.settings.name }
     val paused = watch { App.settings.isPaused() }
@@ -84,7 +84,6 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
     val lockTick = watch(App.lock) { App.lock.completedDay to App.lock.active }
     val focusUntil = watch(App.lock) { App.lock.focusUntil }
     val guardOn = remember(now / 3000) { GuardService.isRunning() }
-    val lvl = Progress.level(totalXp)
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -101,7 +100,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
                 IconButton(onClick = onSettings) { Icon(Icons.Rounded.Settings, "Settings") }
             }
         }
-        item { HeaderStats(streak, lvl, totalXp, today?.xp ?: 0) }
+        item { HeaderStats(streak, today) }
         if (!guardOn) item {
             Banner("Locked In is off", "Turn on the accessibility service so the lesson, gate and focus can work.", Brand.Rose, "Turn on") { openAccessibility(ctx) }
         }
@@ -115,55 +114,44 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
         item { LessonCard(lockTick.first == Time.today(), lockTick.second, today, onLearn) }
         item { QuestsCard(today) }
         item { ReviewCard(onReview) }
-        item { BankCard(today) }
         item { FocusCard(focusUntil, now) }
     }
 }
 
 @Composable
-private fun HeaderStats(streak: Progress.Streak?, lvl: Progress.Level, totalXp: Int, todayXp: Int) {
+private fun HeaderStats(streak: Progress.Streak?, today: DayStat?) {
     val goal = watch { App.settings.dailyXpGoal }
+    val bankOn = watch { App.settings.bankEnabled }
+    val pickups = watch { Pickups.today() }
+    val xp = today?.xp ?: 0
     AppCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("🔥", fontSize = 26.sp)
-                    Spacer(Modifier.width(6.dp))
-                    Text("${streak?.days ?: 0}", style = MaterialTheme.typography.headlineMedium, color = if (streak?.doneToday == true) Brand.Flame else MaterialTheme.colorScheme.onSurface)
-                }
-                Text(if (streak?.doneToday == true) "day streak · done today" else "day streak", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+            MiniStat("🔥", "${streak?.days ?: 0}", "streak", Modifier.weight(1f), if (streak?.doneToday == true) Brand.Flame else null)
+            MiniStat("⚡", "$xp", "of $goal XP", Modifier.weight(1f), Brand.Gold)
+            if (bankOn) {
+                val left = Progress.bankLeft(today) / 60
+                MiniStat("⏳", "$left", "min left", Modifier.weight(1f), if (left > 5) Brand.Mint else Brand.Rose)
             }
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("🧊", fontSize = 24.sp)
-                    Spacer(Modifier.width(6.dp))
-                    Text("${streak?.freezes ?: 0}", style = MaterialTheme.typography.headlineMedium)
-                }
-                Text("freezes", style = MaterialTheme.typography.bodySmall, color = extra.muted)
-            }
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("⚡", fontSize = 24.sp)
-                    Spacer(Modifier.width(4.dp))
-                    Text("$todayXp", style = MaterialTheme.typography.headlineMedium, color = Brand.Gold)
-                }
-                Text("of $goal XP today", style = MaterialTheme.typography.bodySmall, color = extra.muted)
-            }
+            MiniStat("📱", "$pickups", "pickups", Modifier.weight(1f))
         }
-        Spacer(Modifier.height(14.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Pill("LEVEL ${lvl.level}", filled = true)
-            Spacer(Modifier.width(10.dp))
-            Bar(lvl.fraction, Modifier.weight(1f))
-            Spacer(Modifier.width(10.dp))
-            Text("${lvl.xpInLevel}/${lvl.xpForLevel}", style = MaterialTheme.typography.labelMedium, color = extra.muted)
-        }
+        Spacer(Modifier.height(12.dp))
+        Bar(xp.toFloat() / goal.coerceAtLeast(1), color = if (xp >= goal) Brand.Mint else Brand.Gold, height = 6.dp)
         if (streak?.atRisk == true) {
-            Spacer(Modifier.height(10.dp))
-            Text("Your streak ends at midnight. Finish a lesson or review 10 cards to keep it.", style = MaterialTheme.typography.bodySmall, color = Brand.Flame)
+            Text("Your streak ends at midnight. Do a lesson or 10 reviews.", style = MaterialTheme.typography.bodySmall,
+                color = Brand.Flame, modifier = Modifier.padding(top = 10.dp))
         }
-        Spacer(Modifier.height(2.dp))
-        Text("$totalXp XP in total", style = MaterialTheme.typography.labelSmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+@Composable
+private fun MiniStat(emoji: String, value: String, label: String, modifier: Modifier, color: Color? = null) {
+    Column(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(emoji, fontSize = 18.sp)
+            Spacer(Modifier.width(4.dp))
+            Text(value, style = MaterialTheme.typography.titleLarge, color = color ?: MaterialTheme.colorScheme.onSurface, maxLines = 1)
+        }
+        Text(label, style = MaterialTheme.typography.labelSmall, color = extra.muted, maxLines = 1)
     }
 }
 
@@ -226,14 +214,11 @@ private fun LessonCard(doneToday: Boolean, active: Boolean, today: DayStat?, onL
                     Text("Watch, recall, remember.", style = MaterialTheme.typography.headlineSmall, color = Color.White)
                     Text(
                         if (queue.isNotEmpty()) "Next up from your queue: ${queue.first().title}"
-                        else "A $minM–$maxM min video from your genres, then a short quiz. The ideas become flashcards.",
+                        else "A $minM–$maxM min video, then a short quiz.",
                         style = MaterialTheme.typography.bodyMedium, color = Color.White.copy(alpha = 0.8f), maxLines = 3,
                     )
                     Spacer(Modifier.height(16.dp))
                     BigButton("Start lesson", color = Color.White, textColor = com.lockedin.morning.ui.theme.LocalHero.current[1]) { if (lockOn) confirm = true else Guard.startLesson(ctx) }
-                    Spacer(Modifier.height(4.dp))
-                    Text("Change genres or add videos", style = MaterialTheme.typography.labelLarge, color = Color.White.copy(alpha = 0.85f),
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onLearn).padding(vertical = 8.dp))
                 }
             }
         }
@@ -250,32 +235,22 @@ private fun LessonCard(doneToday: Boolean, active: Boolean, today: DayStat?, onL
 @Composable
 private fun QuestsCard(today: DayStat?) {
     val quests = Progress.quests(today)
-    val allDone = quests.all { it.done }
-    Column {
-        SectionTitle("Daily quests")
-        AppCard(Modifier.fillMaxWidth()) {
-            quests.forEachIndexed { i, q ->
-                if (i > 0) Spacer(Modifier.height(14.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(34.dp).clip(CircleShape).background(if (q.done) Brand.Mint.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceContainerHighest),
-                        contentAlignment = Alignment.Center) { Text(if (q.done) "✓" else "${i + 1}", color = if (q.done) Brand.Mint else extra.muted, fontWeight = FontWeight.Bold) }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(q.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                            Text("+${q.xp} XP", style = MaterialTheme.typography.labelMedium, color = Brand.Gold)
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Bar(q.progress.toFloat() / q.target, Modifier.weight(1f), color = if (q.done) Brand.Mint else MaterialTheme.colorScheme.primary, height = 6.dp)
-                            Text("  ${q.progress.coerceAtMost(q.target)}/${q.target}", style = MaterialTheme.typography.labelSmall, color = extra.muted)
-                        }
-                    }
-                }
+    val done = quests.count { it.done }
+    AppCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Quests", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(if (done == quests.size) "🎁 +${Progress.CHEST_XP} XP" else "$done/${quests.size}", style = MaterialTheme.typography.labelLarge,
+                color = if (done == quests.size) Brand.Gold else extra.muted)
+        }
+        quests.forEach { q ->
+            Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (q.done) "✓" else "○", color = if (q.done) Brand.Mint else extra.muted, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.width(22.dp))
+                Text(q.title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f),
+                    color = if (q.done) extra.muted else MaterialTheme.colorScheme.onSurface)
+                Text(if (q.done) "+${q.xp}" else "${q.progress.coerceAtMost(q.target)}/${q.target}",
+                    style = MaterialTheme.typography.labelMedium, color = if (q.done) Brand.Gold else extra.muted)
             }
-            Spacer(Modifier.height(14.dp))
-            Text(if (allDone) "🎁 Chest opened: +${Progress.CHEST_XP} XP bonus" else "🎁 Finish all three for a +${Progress.CHEST_XP} XP chest",
-                style = MaterialTheme.typography.bodySmall, color = if (allDone) Brand.Gold else extra.muted)
         }
     }
 }
@@ -291,8 +266,7 @@ private fun ReviewCard(onReview: () -> Unit) {
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(if (due > 0) "$due cards to review" else "Reviews are clear", style = MaterialTheme.typography.titleMedium)
-                Text(if (fresh > 0) "$fresh new cards waiting" else "Cards come back just before you'd forget them",
-                    style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                if (fresh > 0) Text("$fresh new", style = MaterialTheme.typography.bodySmall, color = extra.muted)
             }
             Pill(if (due + fresh > 0) "Review" else "Open")
         }
@@ -300,61 +274,38 @@ private fun ReviewCard(onReview: () -> Unit) {
 }
 
 @Composable
-private fun BankCard(today: DayStat?) {
-    val bankOn = watch { App.settings.bankEnabled }
-    val perLesson = watch { App.settings.earnPerLessonMin }
-    val perCard = watch { App.settings.earnPerCardSec }
-    if (!bankOn) return
-    val left = Progress.bankLeft(today) / 60
-    AppCard(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("SCREEN-TIME BANK", style = MaterialTheme.typography.labelMedium, color = extra.muted)
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text("$left", style = MaterialTheme.typography.displaySmall, color = if (left > 5) Brand.Mint else Brand.Rose)
-                    Text(" min left", style = MaterialTheme.typography.titleMedium, color = extra.muted, modifier = Modifier.padding(bottom = 6.dp))
-                }
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text("+${(today?.earnedSec ?: 0) / 60} min earned", style = MaterialTheme.typography.labelLarge, color = Brand.Mint)
-                Text("−${((today?.spentSec ?: 0) + 59) / 60} min spent", style = MaterialTheme.typography.labelLarge, color = extra.muted)
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Text("Distracting apps spend these minutes. Earn more: finish a lesson (+$perLesson min) or get a review card right (+${perCard / 60.0} min).",
-            style = MaterialTheme.typography.bodySmall, color = extra.muted)
-    }
-}
-
-@Composable
 private fun FocusCard(focusUntil: Long, now: Long) {
     val active = focusUntil > now
-    Column {
-        SectionTitle("Focus")
-        AppCard(Modifier.fillMaxWidth()) {
-            if (active) {
-                val left = ((focusUntil - now) / 1000).toInt()
-                Text("Focusing", style = MaterialTheme.typography.labelMedium, color = Brand.Mint)
-                Text(Time.clock(left), style = MaterialTheme.typography.displaySmall)
-                Text("Distracting apps are blocked until the timer ends.", style = MaterialTheme.typography.bodySmall, color = extra.muted)
-                Spacer(Modifier.height(14.dp))
-                GhostButton("End early") { Guard.endFocus(false) }
-            } else if (remember(now / 30000) { Guard.scheduleActive() } != null) {
-                val sched = Guard.scheduleActive()
-                val left = ((Guard.blockEndsAt() - now) / 1000).toInt().coerceAtLeast(0)
-                Text(sched?.name ?: "Schedule", style = MaterialTheme.typography.labelMedium, color = Brand.Mint)
-                Text(Time.clock(left), style = MaterialTheme.typography.displaySmall)
-                Text("A focus schedule is on. Distracting apps and sites are blocked until ${sched?.let { Time.hhmm(it.endMin) } ?: "it ends"}.",
-                    style = MaterialTheme.typography.bodySmall, color = extra.muted)
-            } else {
-                Text("Block distracting apps while you work or study. Earn 1 XP per 5 minutes, plus 10 for finishing.",
-                    style = MaterialTheme.typography.bodyMedium, color = extra.muted)
-                Spacer(Modifier.height(14.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    listOf(25, 50, 90).forEach { m ->
-                        Box(Modifier.weight(1f)) { BigButton("$m min", color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            textColor = MaterialTheme.colorScheme.onSurface, height = 52.dp) { Guard.startFocus(m) } }
-                    }
+    val task = watch(App.lock) { App.lock.focusTask }
+    AppCard(Modifier.fillMaxWidth()) {
+        if (active) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(task.ifBlank { "Focusing" }, style = MaterialTheme.typography.labelLarge, color = Brand.Mint, maxLines = 1)
+                    Text(Time.clock(((focusUntil - now) / 1000).toInt()), style = MaterialTheme.typography.headlineMedium)
+                }
+                TextButton(onClick = { Guard.endFocus(false) }) { Text("End") }
+            }
+        } else if (remember(now / 30000) { Guard.scheduleActive() } != null) {
+            val sched = Guard.scheduleActive()
+            Text(sched?.name ?: "Schedule", style = MaterialTheme.typography.labelLarge, color = Brand.Mint)
+            Text(Time.clock(((Guard.blockEndsAt() - now) / 1000).toInt().coerceAtLeast(0)), style = MaterialTheme.typography.headlineMedium)
+        } else {
+            var t by remember { mutableStateOf("") }
+            Text("Focus", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(10.dp))
+            androidx.compose.foundation.text.BasicTextField(
+                t, { t = it.take(60) }, singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
+                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(extra.cardHigh).padding(12.dp),
+                decorationBox = { inner -> if (t.isEmpty()) Text("What are you working on?", style = MaterialTheme.typography.bodyMedium, color = extra.muted); inner() },
+            )
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(25, 50, 90).forEach { m ->
+                    Box(Modifier.weight(1f)) { BigButton("$m min", color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        textColor = MaterialTheme.colorScheme.onSurface, height = 46.dp) { App.lock.focusTask = t.trim(); Guard.startFocus(m) } }
                 }
             }
         }

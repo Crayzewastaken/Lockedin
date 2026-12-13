@@ -106,7 +106,10 @@ class GuardService : AccessibilityService() {
     private var lastFlush = 0L
 
     private val unlockReceiver = object : BroadcastReceiver() {
-        override fun onReceive(c: Context?, i: Intent?) { ui.postDelayed({ onUnlock() }, 1200) }
+        override fun onReceive(c: Context?, i: Intent?) {
+            com.lockedin.morning.core.Pickups.add()
+            ui.postDelayed({ onUnlock() }, 1200)
+        }
     }
 
     private val ticker = object : Runnable {

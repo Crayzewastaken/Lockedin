@@ -25,6 +25,7 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         val s = App.settings
         weekly()
         cheers()
+        recap()
         com.lockedin.morning.learn.Lessons.prefetchAsync()
         if (!s.onboarded || !s.eveningReminder || s.isPaused() || com.lockedin.morning.guard.Guard.inWorkHours() || Time.hour() < 19) return Result.success()
         if (s.sp.getString("remindedDay", "") == Time.today()) return Result.success()
@@ -51,7 +52,39 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 val title = if (c.size == 1) "${c[0].emoji} ${c[0].name} cheered you on" else "${c.last().emoji} ${c.size} cheers from friends"
                 notify(applicationContext, title, "From ${who.joinToString(", ")}. Keep going!", open = "friends", id = 13)
             }
+            league()
         } catch (_: Exception) {}
+    }
+
+    /** You dropped places in your league since the last check. At most once a day. */
+    private suspend fun league() {
+        val s = App.settings
+        if (!s.leagueNotify || Time.hour() < 10 || Time.hour() >= 22) return
+        val lg = Social.loadLeague()
+        val i = lg.members.indexOfFirst { it.me }
+        if (i < 0) return
+        val rank = i + 1
+        val key = lg.week
+        val last = if (s.sp.getString("leagueWeek", "") == key) s.sp.getInt("leagueRank", rank) else rank
+        s.sp.edit().putString("leagueWeek", key).putInt("leagueRank", rank).apply()
+        if (rank <= last || s.sp.getString("leagueNotified", "") == Time.today()) return
+        val ahead = lg.members[i - 1]
+        val gap = ahead.weekXp - lg.members[i].weekXp + 1
+        notify(applicationContext, "📉 You're #$rank in your league", "${ahead.name} passed you. $gap XP takes your place back.", open = "friends", id = 15)
+        s.sp.edit().putString("leagueNotified", Time.today()).apply()
+    }
+
+    /** From 9pm, once a day: one line about the day. */
+    private suspend fun recap() {
+        val s = App.settings
+        if (!s.onboarded || !s.dailyRecap || s.isPaused() || Time.hour() < 21) return
+        if (s.sp.getString("recapDay", "") == Time.today()) return
+        val d = App.db.days().get(Time.today())
+        val learn = ((d?.watchSec ?: 0) + (d?.reviews ?: 0) * 10) / 60
+        val distract = (d?.distractSec ?: 0) / 60
+        val text = "$learn min learning · $distract min distracting · ${Pickups.today()} pickups"
+        notify(applicationContext, if (learn >= distract) "🌙 Good day" else "🌙 Your day", text, id = 14)
+        s.sp.edit().putString("recapDay", Time.today()).apply()
     }
 
     /** Sunday from 6pm, once a week: the weekly report. */

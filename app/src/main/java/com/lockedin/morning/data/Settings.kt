@@ -91,6 +91,10 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var socialName by str("")
     /** Tell friends with a notification when they cheer you. */
     var cheerNotify by bool(true)
+    /** Once a day at most: you dropped places in your league. */
+    var leagueNotify by bool(true)
+    /** 9pm: a one-line recap of the day. */
+    var dailyRecap by bool(true)
 
     // ---------- Daily lesson (the lock)
     var lessonLock by bool(true)
@@ -219,6 +223,8 @@ class LockState(ctx: Context) : KvStore(ctx, "lock") {
     /** You used the emergency exit during a focus schedule: it stays off until this time. */
     var scheduleSkipUntil by long(0L)
     /** After an emergency exit on the daily-limit screen: that app is allowed until this time. */
+    /** Optional "what are you working on" for the current focus session. */
+    var focusTask by str("")
     var limitPass by str("")
     var limitPassUntil by long(0L)
 

@@ -85,7 +85,10 @@ fun ReportScreen(onBack: () -> Unit) {
                     Triple("Reviews", "${w.now.reviews}", Report.change(w.now.reviews, w.before.reviews) to true),
                     Triple("Focus", Time.hm(w.now.focusMin * 60L), Report.change(w.now.focusMin, w.before.focusMin) to true),
                     Triple("Back-outs", "${w.now.backOuts}", Report.change(w.now.backOuts, w.before.backOuts) to true),
-                )
+                ) + com.lockedin.morning.core.Pickups.let { p ->
+                    val now = p.total(7); val before = p.total(7, 7)
+                    listOf(Triple("Pickups / day", "${now / 7}", Report.change(now, before) to false))
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     tiles.chunked(2).forEach { row ->
                         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

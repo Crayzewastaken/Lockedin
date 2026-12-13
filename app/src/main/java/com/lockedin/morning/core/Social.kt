@@ -147,6 +147,11 @@ object Social {
         league.value = json.decodeFromString<League>(call("li_league", args()))
     }
 
+    /** Just the league (no sync). */
+    suspend fun loadLeague(): League = withContext(Dispatchers.IO) {
+        json.decodeFromString<League>(call("li_league", args())).also { league.value = it }
+    }
+
     suspend fun addFriend(code: String): Person = withContext(Dispatchers.IO) {
         val p = json.decodeFromString<Person>(call("li_add_friend", args("p_code" to code.trim().uppercase())))
         try { refresh() } catch (_: SocialError) {}

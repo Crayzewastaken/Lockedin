@@ -287,7 +287,7 @@ private fun summary(sec: Sec): Pair<String, Boolean?> {
             (if (list.isEmpty()) "None set" else list.joinToString(", ") { it.name }) to list.isNotEmpty()
         }
         Sec.STRICT -> when (s.exitMode) { "type" -> "Type to exit"; "wait" -> "${s.exitWaitMin}-min wait"; else -> "Hold to exit" } to (s.exitMode != "hold")
-        Sec.NOTIFS -> listOfNotNull("Evening".takeIf { s.eveningReminder }, "Weekly".takeIf { s.weeklyReport }).joinToString(" + ").ifEmpty { "Off" } to (s.eveningReminder || s.weeklyReport)
+        Sec.NOTIFS -> listOfNotNull("Evening".takeIf { s.eveningReminder }, "Recap".takeIf { s.dailyRecap }, "Weekly".takeIf { s.weeklyReport }).joinToString(" + ").ifEmpty { "Off" } to (s.eveningReminder || s.weeklyReport)
         Sec.BACKUP -> "Save or restore" to null
         Sec.LIMITS -> Guard.limits().size.let { n -> (if (n == 0) "None set" else "$n app${if (n == 1) "" else "s"}") to (n > 0) }
         Sec.FRIENDS -> (if (s.socialOn) "On · code ${s.socialCode}" else "Off") to s.socialOn
@@ -867,6 +867,7 @@ private fun NotifsPage() {
     Card(null) {
         val s = live()
         SwitchRow("Evening reminder", s.eveningReminder, "After 7pm, if your streak is at risk or cards are due.") { s.eveningReminder = it }
+        SwitchRow("Daily recap", s.dailyRecap, "9pm: minutes learning, minutes distracting and pickups.") { s.dailyRecap = it }
         SwitchRow("Weekly report", s.weeklyReport, "Sunday evening: your week in learning and screen time.") { s.weeklyReport = it }
         Hint("No reminders in quiet hours or while paused.")
     }
@@ -940,7 +941,8 @@ private fun FriendsPage() {
         }
     }
     Card("Notifications") {
-        SwitchRow("Cheers", s.cheerNotify, "Get a notification when a friend cheers you on.") { s.cheerNotify = it }
+        SwitchRow("Cheers", s.cheerNotify, "When a friend cheers you on.") { s.cheerNotify = it }
+        SwitchRow("League", s.leagueNotify, "When someone passes you in your league. Once a day at most.") { s.leagueNotify = it }
     }
     Card("Leave") {
         Hint("Your friend code is ${s.socialCode}. Turn friends off to delete your name, emoji and XP from the server.")

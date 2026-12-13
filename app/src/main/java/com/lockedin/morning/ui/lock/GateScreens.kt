@@ -209,6 +209,9 @@ fun FocusBlock(pkg: String, onClose: () -> Unit, onExit: () -> Unit) {
             Spacer(Modifier.height(12.dp))
             Text(if (sched != null && !Guard.focusActive()) "${sched.name} time" else "You're in focus mode", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
             Text(if (sched != null && !Guard.focusActive()) "${Guard.appName(ctx, pkg)} is blocked until ${Time.hhmm(sched.endMin)}." else "${Guard.appName(ctx, pkg)} is blocked until the timer ends.", color = extra.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+            val task = App.lock.focusTask
+            if (task.isNotBlank() && Guard.focusActive()) Text("You're working on: $task", style = MaterialTheme.typography.titleMedium,
+                textAlign = TextAlign.Center, modifier = Modifier.padding(top = 14.dp))
             Spacer(Modifier.height(24.dp))
             Text(Time.clock(left), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(32.dp))
