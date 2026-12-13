@@ -140,8 +140,7 @@ private fun live(): Settings {
 private enum class Sec(val title: String, val icon: ImageVector, val tint: Color, val group: String) {
     DAILY("Daily lesson", Icons.Rounded.School, Brand.Iris, "Learning"),
     REVIEW("Review", Icons.Rounded.Style, Brand.Mint, "Learning"),
-    WORK("Work & school", Icons.Rounded.Work, Brand.Sky, "Focus"),
-    SCHED("Focus schedules", Icons.Rounded.EventAvailable, Brand.Iris, "Focus"),
+    SCHED("Schedules", Icons.Rounded.EventAvailable, Brand.Iris, "Focus"),
     GATE("Mindful gate", Icons.Rounded.SelfImprovement, Brand.Flame, "Focus"),
     LIMITS("Daily limits", Icons.Rounded.HourglassBottom, Brand.Rose, "Focus"),
     BANK("Screen-time bank", Icons.Rounded.Savings, Brand.Gold, "Focus"),
@@ -149,13 +148,10 @@ private enum class Sec(val title: String, val icon: ImageVector, val tint: Color
     STRICT("Strict mode", Icons.Rounded.Lock, Brand.Flame, "Focus"),
     LOOK("Appearance", Icons.Rounded.Palette, Brand.Iris, "Personal"),
     FRIENDS("Friends", Icons.Rounded.Group, Brand.Mint, "Personal"),
-    AI("AI keys", Icons.Rounded.AutoAwesome, Brand.Sky, "Personal"),
     PAUSE("Pause", Icons.Rounded.PauseCircle, Brand.Gold, "App"),
     PERMS("Permissions", Icons.Rounded.Shield, Brand.Mint, "App"),
     NOTIFS("Reminders", Icons.Rounded.Notifications, Brand.Gold, "App"),
-    BACKUP("Backup", Icons.Rounded.Backup, Brand.Iris, "App"),
-    UPDATES("Updates", Icons.Rounded.SystemUpdate, Brand.Sky, "App"),
-    ABOUT("About", Icons.Rounded.Info, Brand.Flame, "App"),
+    ABOUT("Backup & about", Icons.Rounded.Info, Brand.Flame, "App"),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -281,32 +277,26 @@ private fun summary(sec: Sec): Pair<String, Boolean?> {
     return when (sec) {
         Sec.DAILY -> (if (s.lessonLock) "${Time.hhmm(s.windowStartHour * 60)}–${Time.hhmm(s.windowEndHour * 60)}" else "Lock is off") to s.lessonLock
         Sec.REVIEW -> "${s.newCardsPerDay} new a day · ${s.dailyXpGoal} XP goal" to null
-        Sec.WORK -> (if (s.workEnabled) "${Time.hhmm(s.workStartMin)}–${Time.hhmm(s.workEndMin)} · ${daysLabel(s.workDayMask())}" else "Off") to s.workEnabled
         Sec.SCHED -> {
             val list = Schedules.all().filter { it.on }
-            (if (list.isEmpty()) "None set" else list.joinToString(", ") { it.name }) to list.isNotEmpty()
+            val parts = list.map { it.name } + listOfNotNull("Quiet hours".takeIf { s.workEnabled })
+            (parts.joinToString(" · ").ifEmpty { "None set" }) to parts.isNotEmpty()
         }
         Sec.STRICT -> when (s.exitMode) { "type" -> "Type to exit"; "wait" -> "${s.exitWaitMin}-min wait"; else -> "Hold to exit" } to (s.exitMode != "hold")
         Sec.NOTIFS -> listOfNotNull("Evening".takeIf { s.eveningReminder }, "Recap".takeIf { s.dailyRecap }, "Weekly".takeIf { s.weeklyReport }).joinToString(" + ").ifEmpty { "Off" } to (s.eveningReminder || s.weeklyReport)
-        Sec.BACKUP -> "Save or restore" to null
         Sec.LIMITS -> Guard.limits().size.let { n -> (if (n == 0) "None set" else "$n app${if (n == 1) "" else "s"}") to (n > 0) }
         Sec.FRIENDS -> (if (s.socialOn) "On · code ${s.socialCode}" else "Off") to s.socialOn
         Sec.GATE -> (if (s.gateEnabled) "${s.gatedApps.size} apps · ${if (s.siteBlocking) s.gatedSites.size else 0} sites" else "Off") to s.gateEnabled
         Sec.BANK -> (if (s.bankEnabled) "${s.bankFreeMin} free min a day" else "Off") to s.bankEnabled
         Sec.BLOCK -> (listOfNotNull("Shorts".takeIf { s.blockShorts }, "Reels".takeIf { s.blockReels }).joinToString(" + ").ifEmpty { "Off" }) to (s.blockShorts || s.blockReels)
         Sec.LOOK -> "${Themes.MODES.firstOrNull { it.first == s.themeMode }?.second ?: "System"} · ${if (s.accent == "dynamic") "Wallpaper" else Themes.accent(s.accent).name}" to null
-        Sec.AI -> {
-            val n = listOf(s.geminiKey, s.groqKey, s.openRouterKey, s.claudeKey).count { it.isNotBlank() }
-            (if (n == 0) "Not set up · built-in quiz" else "$n key${if (n > 1) "s" else ""} added") to (n > 0)
-        }
         Sec.PAUSE -> (if (s.isPaused()) "Paused" else "Running") to !s.isPaused()
         Sec.PERMS -> {
             val list = permStates(ctx)
             val ok = list.count { it }
             (if (ok == list.size) "All on" else "$ok of ${list.size} on") to (ok == list.size)
         }
-        Sec.UPDATES -> "Build ${Updater.currentBuild(ctx)}" to null
-        Sec.ABOUT -> "Privacy and source" to null
+        Sec.ABOUT -> "Backup · build ${Updater.currentBuild(ctx)}" to null
     }
 }
 
@@ -334,24 +324,20 @@ private fun Detail(sec: Sec) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp)) {
         item {
             when (sec) {
-                Sec.DAILY -> DailyPage()
+                Sec.DAILY -> { DailyPage(); SectionTitle("AI quiz (optional)", Modifier.padding(top = 8.dp, start = 4.dp)); AiPage() }
                 Sec.REVIEW -> ReviewPage()
-                Sec.WORK -> WorkPage()
-                Sec.SCHED -> SchedulesPage()
+                Sec.SCHED -> { SchedulesPage(); SectionTitle("Quiet hours", Modifier.padding(top = 8.dp, start = 4.dp)); WorkPage() }
                 Sec.STRICT -> StrictPage()
                 Sec.NOTIFS -> NotifsPage()
-                Sec.BACKUP -> BackupPage()
                 Sec.LIMITS -> LimitsPage()
                 Sec.FRIENDS -> FriendsPage()
                 Sec.GATE -> GatePage()
                 Sec.BANK -> BankPage()
                 Sec.BLOCK -> BlockPage()
                 Sec.LOOK -> { Card(null) { ThemePicker() }; WidgetCard() }
-                Sec.AI -> AiPage()
                 Sec.PAUSE -> PausePage()
                 Sec.PERMS -> Permissions()
-                Sec.UPDATES -> Updates()
-                Sec.ABOUT -> AboutPage()
+                Sec.ABOUT -> { BackupPage(); Updates(); AboutPage() }
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -625,7 +611,7 @@ private fun AboutPage() {
     val ctx = LocalContext.current
     Card(null) {
         Text("Locked In · build ${Updater.currentBuild(ctx)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
-        Hint("Spaced review uses FSRS-6. Your data stays on this phone. AI requests go straight from your phone to the provider whose key you added.")
+        Hint("Spaced review uses FSRS-6. Your data stays on this phone. If you turn on Friends, only your name, emoji, XP, streak and level go to the server. AI requests go straight from your phone to the provider whose key you added.")
         Spacer(Modifier.height(4.dp))
         GhostButton("Source code on GitHub") { openUrl(ctx, "https://github.com/Crayzewastaken/Lockedin") }
         Spacer(Modifier.height(8.dp))
@@ -869,6 +855,13 @@ private fun NotifsPage() {
         SwitchRow("Evening reminder", s.eveningReminder, "After 7pm, if your streak is at risk or cards are due.") { s.eveningReminder = it }
         SwitchRow("Daily recap", s.dailyRecap, "9pm: minutes learning, minutes distracting and pickups.") { s.dailyRecap = it }
         SwitchRow("Weekly report", s.weeklyReport, "Sunday evening: your week in learning and screen time.") { s.weeklyReport = it }
+        SwitchRow("Schedule heads-up", s.scheduleHeadsUp, "15 min before a schedule starts.") { s.scheduleHeadsUp = it }
+        val ctx = LocalContext.current
+        SwitchRow("Silence during focus", s.focusDnd, "Turns on Do Not Disturb while a focus session runs.") {
+            s.focusDnd = it
+            if (it && !com.lockedin.morning.guard.Dnd.allowed()) com.lockedin.morning.guard.Dnd.ask(ctx)
+        }
+        if (s.focusDnd && !com.lockedin.morning.guard.Dnd.allowed()) Hint("Allow Do Not Disturb access for Locked In.")
         Hint("No reminders in quiet hours or while paused.")
     }
 }

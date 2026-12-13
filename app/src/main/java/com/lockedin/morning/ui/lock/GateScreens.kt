@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lockedin.morning.App
+import com.lockedin.morning.core.Haptics
 import com.lockedin.morning.core.Time
 import com.lockedin.morning.guard.Guard
 import com.lockedin.morning.learn.Progress
@@ -71,6 +72,7 @@ fun GateScreen(pkg: String, timesUp: Boolean, onClose: () -> Unit, onExit: () ->
     val today by App.db.days().watch(Time.today()).collectAsState(initial = null)
     val bank = Progress.bankLeft(today)
     var opensToday by remember { mutableIntStateOf(-1) }
+    var minToday by remember { mutableIntStateOf(0) }
     var left by remember { mutableIntStateOf(99) }
     var intent by remember { mutableStateOf<String?>(null) }
     var reviewing by remember { mutableStateOf(false) }
@@ -78,12 +80,14 @@ fun GateScreen(pkg: String, timesUp: Boolean, onClose: () -> Unit, onExit: () ->
     LaunchedEffect(pkg, timesUp) {
         val d = App.db.days().get(Time.today())
         opensToday = d?.gateOpens ?: 0
+        minToday = (App.db.appTime().get(Time.today(), pkg)?.sec ?: 0) / 60
         if (!timesUp) Progress.bump { it.copy(gateOpens = it.gateOpens + 1) }
         left = if (timesUp) 0 else Guard.pauseSeconds(opensToday)
         while (left > 0) { delay(1000); left-- }
     }
 
     fun backOut() {
+        Haptics.tick(ctx)
         Progress.bump { it.copy(backOuts = it.backOuts + 1, xp = it.xp + 2) }
         Guard.goHome(ctx)
         onClose()
@@ -116,7 +120,11 @@ fun GateScreen(pkg: String, timesUp: Boolean, onClose: () -> Unit, onExit: () ->
                 Breath(left)
                 Spacer(Modifier.height(28.dp))
                 Text("Opening $app", style = MaterialTheme.typography.headlineSmall)
-                Text(if (opensToday > 0) "Open #${opensToday + 1} today. The pause grows each time." else "Take one slow breath first.",
+                Text(when {
+                    minToday > 0 -> "$minToday min here today · open #${opensToday + 1}"
+                    opensToday > 0 -> "Open #${opensToday + 1} today. The pause grows each time."
+                    else -> "Take one slow breath first."
+                },
                     color = extra.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
                 Spacer(Modifier.height(32.dp))
                 BigButton("Back out  (+2 XP)", color = Brand.Mint, textColor = Color(0xFF00281A)) { backOut() }

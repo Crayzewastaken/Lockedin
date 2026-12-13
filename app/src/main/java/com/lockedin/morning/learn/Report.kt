@@ -62,6 +62,15 @@ object Report {
     fun change(now: Int, before: Int): Int? = if (before <= 0) null else ((now - before) * 100.0 / before).roundToInt()
 
     /** One-line summary for the Sunday notification. */
+    /** A short text to share with friends. No app names. */
+    fun shareText(w: Week): String = buildString {
+        append("My week in Locked In\n")
+        append("📚 ${Time.hm(w.now.learnSec.toLong())} learning · ${w.now.lessons} lessons\n")
+        append("📱 ${Time.hm(w.now.distractSec.toLong())} distracting")
+        change(w.now.distractSec, w.before.distractSec)?.let { if (it <= -5) append(" (${-it}% less)") }
+        append("\n🙅 ${w.now.backOuts} back-outs · ⚡ ${w.now.xp} XP · ${w.now.activeDays}/7 good days")
+    }
+
     fun headline(w: Week): String {
         val learn = Time.hm(w.now.learnSec.toLong())
         val scroll = Time.hm(w.now.distractSec.toLong())

@@ -95,6 +95,8 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var leagueNotify by bool(true)
     /** 9pm: a one-line recap of the day. */
     var dailyRecap by bool(true)
+    var scheduleHeadsUp by bool(true)
+    var focusDnd by bool(false)
 
     // ---------- Daily lesson (the lock)
     var lessonLock by bool(true)

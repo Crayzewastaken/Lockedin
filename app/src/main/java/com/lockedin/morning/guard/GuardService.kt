@@ -185,7 +185,19 @@ class GuardService : AccessibilityService() {
             lockAcc = 0.0
         }
         updateTimerNotification()
-        if (now - lastFlush > 15_000) flush()
+        if (now - lastFlush > 15_000) { flush(); headsUp() }
+    }
+
+    /** One notice 15 minutes before a schedule starts, so it does not cut you off mid-thing. */
+    private fun headsUp() {
+        val s = App.settings
+        if (!s.scheduleHeadsUp || s.isPaused()) return
+        val (f, min) = Schedules.startingSoon() ?: return
+        val key = "${Time.today()}:${f.id}"
+        if (s.sp.getString("headsUp", "") == key) return
+        s.sp.edit().putString("headsUp", key).apply()
+        com.lockedin.morning.core.ReminderWorker.notify(this, "⏰ ${f.name} in $min min",
+            "Distracting apps lock at ${Time.hhmm(f.startMin)}. Wrap up what you're doing.", id = 16)
     }
 
     /** Time in gated apps: counts toward stats and spends the screen-time bank. */

@@ -53,6 +53,14 @@ object Schedules {
     /** The schedule that is on right now, if any. */
     fun activeNow(): FocusSchedule? = all().firstOrNull { it.on && inRange(it.startMin, it.endMin, it.days) }
 
+    /** A schedule that starts in 1..[within] minutes today, and how many minutes until it starts. */
+    fun startingSoon(within: Int = 15): Pair<FocusSchedule, Int>? {
+        val m = Time.minuteOfDay()
+        val dow = Time.todayDate().dayOfWeek.value - 1
+        return all().filter { it.on && (it.days and (1 shl dow)) != 0 }
+            .map { it to (it.startMin - m) }.firstOrNull { it.second in 1..within }
+    }
+
     /** When the active schedule ends, as a timestamp. */
     fun endsAt(f: FocusSchedule): Long {
         val now = java.time.ZonedDateTime.now(Time.zone())

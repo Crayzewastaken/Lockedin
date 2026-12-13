@@ -120,6 +120,7 @@ object Guard {
         l.focusMinutes = minutes
         l.focusUntil = Time.now() + minutes * 60_000L
         Progress.log("focus", "Focus started: $minutes min", l.focusTask)
+        Dnd.on()
     }
 
     /** Ends focus. Full minutes count either way; finishing gives a bonus. */
@@ -129,9 +130,15 @@ object Guard {
         val xp = mins / 5 + if (completed) 10 else 0
         Progress.bump { it.copy(focusMin = it.focusMin + mins, xp = it.xp + xp) }
         Progress.log("focus", if (completed) "Focus done: $mins min (+$xp XP)" else "Focus ended early: $mins min")
+        if (completed) {
+            com.lockedin.morning.core.Haptics.tick(App.ctx)
+            com.lockedin.morning.core.ReminderWorker.notify(App.ctx, "✅ Focus done: $mins min",
+                if (l.focusTask.isNotBlank()) "${l.focusTask} · +$xp XP" else "+$xp XP. Take a short break.", id = 17)
+        }
         l.focusUntil = 0L
         l.focusStartedAt = 0L
         l.focusTask = ""
+        Dnd.off()
     }
 
     // ------------------------------------------------------------------ daily limits
