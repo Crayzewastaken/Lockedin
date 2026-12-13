@@ -79,6 +79,8 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         val s = App.settings
         if (!s.onboarded || !s.dailyRecap || s.isPaused() || Time.hour() < 21) return
         if (s.sp.getString("recapDay", "") == Time.today()) return
+        // On Sunday the weekly report already sums up the day: one notice is enough.
+        if (s.sp.getString("reportDay", "") == Time.today()) return
         val d = App.db.days().get(Time.today())
         val learn = ((d?.watchSec ?: 0) + (d?.reviews ?: 0) * 10) / 60
         val distract = (d?.distractSec ?: 0) / 60

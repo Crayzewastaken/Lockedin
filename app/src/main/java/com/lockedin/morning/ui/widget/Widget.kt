@@ -50,9 +50,13 @@ data class WidgetData(
     val xp: Int = 0,
     val goal: Int = 50,
     val lessonDone: Boolean = false,
+    /** Left the lesson today without a pass. */
+    val lessonSkipped: Boolean = false,
     val bankMin: Int = 0,
     val bankOn: Boolean = true,
     val next: String = "",
+    /** Last 7 days, oldest first: true on a good day. */
+    val week: List<Boolean> = emptyList(),
 )
 
 object Widget {
@@ -63,11 +67,16 @@ object Widget {
         val s = App.settings
         val d = App.db.days().get(Time.today())
         val st = try { Progress.streak().days } catch (_: Exception) { 0 }
+        val good = App.db.days().sinceNow(Time.format(Time.todayDate().minusDays(6)))
+            .filter { Progress.isGood(it) }.map { it.day }.toSet()
+        val week = (6 downTo 0).map { Time.format(Time.todayDate().minusDays(it.toLong())) in good }
         return WidgetData(
             streak = st, xp = d?.xp ?: 0, goal = s.dailyXpGoal,
-            lessonDone = App.lock.completedDay == Time.today() || (d?.lessons ?: 0) > 0,
+            lessonDone = (d?.lessons ?: 0) > 0,
+            lessonSkipped = (d?.lessons ?: 0) == 0 && App.lock.completedDay == Time.today(),
             bankMin = Progress.bankLeft(d) / 60, bankOn = s.bankEnabled,
             next = Paths.currentUnit()?.title ?: "",
+            week = week,
         ).also { state.value = it }
     }
 
@@ -124,7 +133,14 @@ private fun Content(d: WidgetData) {
             Text("⚡ ${d.xp}/${d.goal}", style = TextStyle(color = fg, fontSize = 15.sp, fontWeight = FontWeight.Medium))
             if (wide) {
                 Spacer(GlanceModifier.defaultWeight())
-                Text("Locked In", style = TextStyle(color = muted, fontSize = 12.sp))
+                if (d.week.isEmpty()) Text("Locked In", style = TextStyle(color = muted, fontSize = 12.sp))
+                else Row {
+                    d.week.forEachIndexed { i, on ->
+                        // Glance keeps 10 children per row at most: pad the dots, no spacers.
+                        Text("●", GlanceModifier.padding(start = if (i == 0) 0.dp else 3.dp),
+                            style = TextStyle(color = if (on) mint else if (i == 6) muted else track, fontSize = 11.sp))
+                    }
+                }
             } else {
                 Spacer(GlanceModifier.width(10.dp))
                 Text(if (d.lessonDone) "✓" else "•", style = TextStyle(color = if (d.lessonDone) mint else iris, fontSize = 18.sp, fontWeight = FontWeight.Bold))
@@ -140,7 +156,7 @@ private fun Content(d: WidgetData) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(GlanceModifier.defaultWeight()) {
                 Text("Lesson", style = TextStyle(color = muted, fontSize = 11.sp))
-                Text(if (d.lessonDone) "Done ✓" else "Waiting", style = TextStyle(color = if (d.lessonDone) mint else fg, fontSize = 15.sp, fontWeight = FontWeight.Bold))
+                Text(if (d.lessonDone) "Done ✓" else if (d.lessonSkipped) "Skipped" else "Waiting", style = TextStyle(color = if (d.lessonDone) mint else fg, fontSize = 15.sp, fontWeight = FontWeight.Bold))
             }
             if (d.bankOn) Column(GlanceModifier.defaultWeight()) {
                 Text("Screen-time bank", style = TextStyle(color = muted, fontSize = 11.sp), maxLines = 1)
