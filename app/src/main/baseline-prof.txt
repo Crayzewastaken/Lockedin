@@ -1,0 +1,12 @@
+# Startup profile: ART compiles these ahead of time, so the first screens open fast.
+# Everything in the app itself, plus the Compose, navigation and Room code it uses at start.
+HSPLcom/lockedin/morning/**->**(**)**
+Lcom/lockedin/morning/**;
+HSPLandroidx/compose/runtime/**->**(**)**
+HSPLandroidx/compose/ui/**->**(**)**
+HSPLandroidx/compose/foundation/**->**(**)**
+HSPLandroidx/compose/material3/**->**(**)**
+HSPLandroidx/compose/animation/**->**(**)**
+HSPLandroidx/navigation/**->**(**)**
+HSPLandroidx/room/**->**(**)**
+HSPLandroidx/sqlite/**->**(**)**

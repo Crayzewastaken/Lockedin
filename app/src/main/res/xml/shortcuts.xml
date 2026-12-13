@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="lesson" android:enabled="true" android:icon="@drawable/ic_sc_lesson"
+        android:shortcutShortLabel="@string/sc_lesson" android:shortcutLongLabel="@string/sc_lesson">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.lockedin.morning"
+            android:targetClass="com.lockedin.morning.ui.main.MainActivity">
+            <extra android:name="open" android:value="@lesson" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="focus" android:enabled="true" android:icon="@drawable/ic_sc_focus"
+        android:shortcutShortLabel="@string/sc_focus" android:shortcutLongLabel="@string/sc_focus">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.lockedin.morning"
+            android:targetClass="com.lockedin.morning.ui.main.MainActivity">
+            <extra android:name="open" android:value="@focus" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="review" android:enabled="true" android:icon="@drawable/ic_sc_review"
+        android:shortcutShortLabel="@string/sc_review" android:shortcutLongLabel="@string/sc_review">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.lockedin.morning"
+            android:targetClass="com.lockedin.morning.ui.main.MainActivity">
+            <extra android:name="open" android:value="review" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="friends" android:enabled="true" android:icon="@drawable/ic_sc_friends"
+        android:shortcutShortLabel="@string/sc_friends" android:shortcutLongLabel="@string/sc_friends">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="com.lockedin.morning"
+            android:targetClass="com.lockedin.morning.ui.main.MainActivity">
+            <extra android:name="open" android:value="friends" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -58,6 +58,8 @@ import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PauseCircle
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.HourglassBottom
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material.icons.rounded.Shield
@@ -141,10 +143,12 @@ private enum class Sec(val title: String, val icon: ImageVector, val tint: Color
     WORK("Work & school", Icons.Rounded.Work, Brand.Sky, "Focus"),
     SCHED("Focus schedules", Icons.Rounded.EventAvailable, Brand.Iris, "Focus"),
     GATE("Mindful gate", Icons.Rounded.SelfImprovement, Brand.Flame, "Focus"),
+    LIMITS("Daily limits", Icons.Rounded.HourglassBottom, Brand.Rose, "Focus"),
     BANK("Screen-time bank", Icons.Rounded.Savings, Brand.Gold, "Focus"),
     BLOCK("Shorts & Reels", Icons.Rounded.Block, Brand.Rose, "Focus"),
     STRICT("Strict mode", Icons.Rounded.Lock, Brand.Flame, "Focus"),
     LOOK("Appearance", Icons.Rounded.Palette, Brand.Iris, "Personal"),
+    FRIENDS("Friends", Icons.Rounded.Group, Brand.Mint, "Personal"),
     AI("AI keys", Icons.Rounded.AutoAwesome, Brand.Sky, "Personal"),
     PAUSE("Pause", Icons.Rounded.PauseCircle, Brand.Gold, "App"),
     PERMS("Permissions", Icons.Rounded.Shield, Brand.Mint, "App"),
@@ -285,6 +289,8 @@ private fun summary(sec: Sec): Pair<String, Boolean?> {
         Sec.STRICT -> when (s.exitMode) { "type" -> "Type to exit"; "wait" -> "${s.exitWaitMin}-min wait"; else -> "Hold to exit" } to (s.exitMode != "hold")
         Sec.NOTIFS -> listOfNotNull("Evening".takeIf { s.eveningReminder }, "Weekly".takeIf { s.weeklyReport }).joinToString(" + ").ifEmpty { "Off" } to (s.eveningReminder || s.weeklyReport)
         Sec.BACKUP -> "Save or restore" to null
+        Sec.LIMITS -> Guard.limits().size.let { n -> (if (n == 0) "None set" else "$n app${if (n == 1) "" else "s"}") to (n > 0) }
+        Sec.FRIENDS -> (if (s.socialOn) "On · code ${s.socialCode}" else "Off") to s.socialOn
         Sec.GATE -> (if (s.gateEnabled) "${s.gatedApps.size} apps · ${if (s.siteBlocking) s.gatedSites.size else 0} sites" else "Off") to s.gateEnabled
         Sec.BANK -> (if (s.bankEnabled) "${s.bankFreeMin} free min a day" else "Off") to s.bankEnabled
         Sec.BLOCK -> (listOfNotNull("Shorts".takeIf { s.blockShorts }, "Reels".takeIf { s.blockReels }).joinToString(" + ").ifEmpty { "Off" }) to (s.blockShorts || s.blockReels)
@@ -335,6 +341,8 @@ private fun Detail(sec: Sec) {
                 Sec.STRICT -> StrictPage()
                 Sec.NOTIFS -> NotifsPage()
                 Sec.BACKUP -> BackupPage()
+                Sec.LIMITS -> LimitsPage()
+                Sec.FRIENDS -> FriendsPage()
                 Sec.GATE -> GatePage()
                 Sec.BANK -> BankPage()
                 Sec.BLOCK -> BlockPage()
@@ -862,6 +870,89 @@ private fun NotifsPage() {
         SwitchRow("Weekly report", s.weeklyReport, "Sunday evening: your week in learning and screen time.") { s.weeklyReport = it }
         Hint("No reminders in quiet hours or while paused.")
     }
+}
+
+// ---------- Daily limits
+
+@Composable
+private fun LimitsPage() {
+    val ctx = LocalContext.current
+    val s = live()
+    val limits = Guard.limits()
+    val pm = ctx.packageManager
+    val keys = (s.gatedApps.filter { pm.getLaunchIntentForPackage(it) != null } +
+        (if (s.siteBlocking) s.gatedSites.map { Guard.SITE + it } else emptyList()) + limits.keys).distinct()
+    val used by androidx.compose.runtime.produceState(emptyMap<String, Int>()) {
+        val day = Time.today()
+        value = App.db.appTime().sinceNow(day).filter { it.day == day }.groupBy { it.pkg }.mapValues { (_, l) -> l.sumOf { it.sec } }
+    }
+    Card(null) {
+        Hint("Set a time limit for each day. When you reach it, the app or site is blocked until midnight. " +
+            "The list shows the apps and sites in your mindful gate.")
+    }
+    if (keys.isEmpty()) {
+        Card(null) { Hint("Add apps or sites to the mindful gate first.") }
+        return
+    }
+    Card(null) {
+        keys.forEach { k ->
+            val lim = limits[k] ?: 0
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(Guard.appName(ctx, k), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${(used[k] ?: 0) / 60} min today", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                }
+                IconButton(onClick = { Guard.setLimit(k, lim - 15) }, enabled = lim > 0) { Text("−", style = MaterialTheme.typography.titleLarge) }
+                Text(if (lim == 0) "Off" else Time.hm(lim * 60L), style = MaterialTheme.typography.titleSmall,
+                    color = if (lim == 0) extra.muted else Brand.Rose, modifier = Modifier.width(64.dp), textAlign = TextAlign.Center)
+                IconButton(onClick = { Guard.setLimit(k, (lim + 15).coerceAtMost(600)) }) { Text("+", style = MaterialTheme.typography.titleLarge) }
+            }
+        }
+    }
+}
+
+// ---------- Friends
+
+@Composable
+private fun FriendsPage() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val s = live()
+    if (!s.socialOn) {
+        Card(null) {
+            Hint("Friends is off. Open the Friends tab to turn it on.")
+        }
+        return
+    }
+    var name by remember { mutableStateOf(s.socialName.ifBlank { s.name.ifBlank { "Learner" } }) }
+    var emoji by remember { mutableStateOf(s.socialEmoji) }
+    var leave by remember { mutableStateOf(false) }
+    Card("Profile") {
+        OutlinedTextField(name, { name = it.take(24) }, label = { Text("Name friends see") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        Spacer(Modifier.height(10.dp))
+        EmojiPicker(emoji) { emoji = it }
+        Spacer(Modifier.height(10.dp))
+        GhostButton("Save profile") {
+            scope.launch {
+                val msg = try { com.lockedin.morning.core.Social.setProfile(name.trim(), emoji); "Saved" } catch (e: Exception) { e.message }
+                Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+    Card("Notifications") {
+        SwitchRow("Cheers", s.cheerNotify, "Get a notification when a friend cheers you on.") { s.cheerNotify = it }
+    }
+    Card("Leave") {
+        Hint("Your friend code is ${s.socialCode}. Turn friends off to delete your name, emoji and XP from the server.")
+        GhostButton("Turn off friends", color = Brand.Rose) { leave = true }
+    }
+    if (leave) AlertDialog(
+        onDismissRequest = { leave = false },
+        title = { Text("Turn off friends?") },
+        text = { Text("This deletes your data from the server and removes you from your friends' lists and your league.") },
+        confirmButton = { TextButton(onClick = { leave = false; scope.launch { com.lockedin.morning.core.Social.leave() } }) { Text("Turn off", color = Brand.Rose) } },
+        dismissButton = { TextButton(onClick = { leave = false }) { Text("Cancel") } },
+    )
 }
 
 // ---------- Backup

@@ -218,6 +218,23 @@ fun FocusBlock(pkg: String, onClose: () -> Unit, onExit: () -> Unit) {
 }
 
 @Composable
+fun LimitBlock(pkg: String, onClose: () -> Unit, onExit: () -> Unit) {
+    val ctx = LocalContext.current
+    val lim = remember { Guard.limits()[pkg] ?: 0 }
+    LockScaffold(onExit) {
+        Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("⌛", fontSize = 56.sp)
+            Spacer(Modifier.height(12.dp))
+            Text("Daily limit reached", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            Text("You used ${Guard.appName(ctx, pkg)} for ${Time.hm(lim * 60L)} today. It opens again tomorrow.",
+                color = extra.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+            Spacer(Modifier.height(32.dp))
+            BigButton("Back to my day") { Guard.goHome(ctx); onClose() }
+        }
+    }
+}
+
+@Composable
 fun DoneScreen(info: DoneInfo, onClose: () -> Unit) {
     Box(Modifier.fillMaxSize().padding(24.dp)) {
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {

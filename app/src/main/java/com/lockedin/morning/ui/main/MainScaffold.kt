@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Insights
+import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
@@ -39,6 +40,7 @@ private val TABS = listOf(
     Tab("today", "Today", Icons.Rounded.WbSunny),
     Tab("learn", "Learn", Icons.Rounded.AutoStories),
     Tab("review", "Review", Icons.Rounded.Psychology),
+    Tab("friends", "Friends", Icons.Rounded.Group),
     Tab("you", "You", Icons.Rounded.Insights),
 )
 
@@ -91,6 +93,7 @@ fun MainScaffold() {
             composable("today") { TodayScreen(pad, onSettings = { nav.navigate("settings") }, onReview = { nav.goTab("review") }, onLearn = { nav.goTab("learn") }) }
             composable("learn") { LearnScreen(pad, onVideo = { nav.navigate("video/$it") }) }
             composable("review") { ReviewScreen(pad) }
+            composable("friends") { FriendsScreen(pad, onSettings = { nav.navigate("settings") }) }
             composable("you") { YouScreen(pad, onSettings = { nav.navigate("settings") }, onReport = { nav.navigate("report") }) }
             composable("report") { ReportScreen(onBack = { nav.popBackStack() }) }
             composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }

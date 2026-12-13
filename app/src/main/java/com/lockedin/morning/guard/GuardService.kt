@@ -90,6 +90,19 @@ class GuardService : AccessibilityService() {
     // Distracting-app time is buffered and saved every ~15 s.
     private val pendingSec = HashMap<String, Double>()
     private val pendingOpens = HashMap<String, Int>()
+    /** Seconds used today per app or site (for daily limits). Loaded from the database once a day. */
+    private val usedToday = java.util.concurrent.ConcurrentHashMap<String, Double>()
+    @Volatile private var usedDay = ""
+
+    private fun usedSec(key: String): Double {
+        val day = Time.today()
+        if (usedDay != day) {
+            usedDay = day
+            usedToday.clear()
+            App.scope.launch { App.db.appTime().sinceNow(day).filter { it.day == day }.forEach { usedToday.merge(it.pkg, it.sec.toDouble(), Double::plus) } }
+        }
+        return usedToday[key] ?: 0.0
+    }
     private var lastFlush = 0L
 
     private val unlockReceiver = object : BroadcastReceiver() {
@@ -175,8 +188,9 @@ class GuardService : AccessibilityService() {
     /** Time in gated apps: counts toward stats and spends the screen-time bank. */
     private fun countDistraction(dt: Double) {
         val key = currentSite?.let { Guard.SITE + it } ?: currentPkg
-        if (dt <= 0 || (key == currentPkg && key !in App.settings.gatedApps)) return
+        if (dt <= 0 || (key == currentPkg && key !in App.settings.gatedApps && App.settings.appLimits.indexOf("$key=") < 0)) return
         pendingSec[key] = (pendingSec[key] ?: 0.0) + dt
+        if (usedDay == Time.today()) usedToday.merge(key, dt, Double::plus)
     }
 
     /** Reads the browser's address bar. Skips it while you are typing in it. */
@@ -251,7 +265,18 @@ class GuardService : AccessibilityService() {
             return
         }
 
-        // 3. Mindful gate for distracting apps and sites.
+        // 3. Daily limit used up: blocked until tomorrow.
+        val limits = Guard.limits()
+        if (limits.isNotEmpty()) {
+            val k = if (site != null && site in limits) site else pkg
+            val lim = limits[k]
+            if (lim != null && !(App.lock.limitPass == k && App.lock.limitPassUntil > Time.now()) && usedSec(k) >= lim * 60) {
+                bounce(Guard.SCREEN_LIMIT, k, null)
+                return
+            }
+        }
+
+        // 4. Mindful gate for distracting apps and sites.
         val key = when {
             Guard.isGated(pkg) -> pkg
             site != null && Guard.isGatedSite() -> site

@@ -44,10 +44,67 @@ object Lessons {
             }
         }
         val seen = db.videos().seenIds().toSet()
+        // Picked ahead of time in the background: the lesson starts at once.
+        takeCached(minSec, maxSec, seen)?.let { return@withContext it }
+        fresh(minSec, maxSec, seen)
+    }
+
+    private fun fresh(minSec: Int, maxSec: Int, seen: Set<String>): YouTube.Picked {
         // A learning path: the next unit's video. If none works, fall back to your genres.
-        try { Paths.pick(minSec, maxSec, seen)?.let { (v, tag) -> pathTags[v.id] = tag; return@withContext v } }
+        try { Paths.pick(minSec, maxSec, seen)?.let { (v, tag) -> pathTags[v.id] = tag; return v } }
         catch (e: Exception) { Log.w("LockedIn", "path pick failed: ${e.message}") }
-        YouTube.pick(Genres.channelNames(), minSec, maxSec, seen)
+        return YouTube.pick(Genres.channelNames(), minSec, maxSec, seen)
+    }
+
+    // ------------------------------------------------------------------ picking ahead
+
+    private val nextFile get() = File(ctx.filesDir, "next_lesson.json")
+    private val prefetchLock = Mutex()
+
+    /** What the cached pick depends on. If any of it changes, the cache is stale. */
+    private fun cacheKey(minSec: Int, maxSec: Int) =
+        "$minSec-$maxSec|${Paths.current()?.id ?: ""}:${s.pathUnit}|${Genres.channelNames().sorted().joinToString(",").hashCode()}"
+
+    private fun takeCached(minSec: Int, maxSec: Int, seen: Set<String>): YouTube.Picked? = try {
+        val f = nextFile
+        if (!f.exists()) null else {
+            val o = org.json.JSONObject(f.readText())
+            f.delete()
+            val fresh = Time.now() - o.optLong("at") < 3 * 24 * 3600_000L
+            val id = o.getString("id")
+            if (!fresh || o.optString("key") != cacheKey(minSec, maxSec) || id in seen) null
+            else {
+                o.optString("tag").takeIf { it.isNotEmpty() }?.let { pathTags[id] = it }
+                YouTube.Picked(id, o.optString("title"), o.optString("channel"), o.optInt("len"), o.optString("transcript"))
+            }
+        }
+    } catch (_: Exception) { null }
+
+    /** Pick tomorrow's video now, while nobody waits. Safe to call often. */
+    fun prefetchAsync() {
+        App.scope.launch {
+            if (!prefetchLock.tryLock()) return@launch
+            try {
+                if (!s.onboarded || db.videos().nextQueued() != null) return@launch
+                val minSec = s.minMinutes * 60
+                val maxSec = s.maxMinutes * 60
+                val key = cacheKey(minSec, maxSec)
+                val seen = db.videos().seenIds().toSet()
+                if (nextFile.exists()) {
+                    val o = try { org.json.JSONObject(nextFile.readText()) } catch (_: Exception) { null }
+                    if (o != null && o.optString("key") == key && o.optString("id") !in seen && Time.now() - o.optLong("at") < 2 * 24 * 3600_000L) return@launch
+                }
+                val p = fresh(minSec, maxSec, seen)
+                nextFile.writeText(org.json.JSONObject()
+                    .put("id", p.id).put("title", p.title).put("channel", p.channel).put("len", p.lengthSec)
+                    .put("transcript", p.transcript).put("tag", pathTags[p.id] ?: "").put("key", key).put("at", Time.now())
+                    .toString())
+            } catch (e: Exception) {
+                Log.w("LockedIn", "prefetch failed: ${e.message}")
+            } finally {
+                prefetchLock.unlock()
+            }
+        }
     }
 
     /** Video id → learning path unit tag, for videos picked from a path. */
@@ -64,6 +121,7 @@ object Lessons {
             )
         )
         prepareAsync(p.id)
+        prefetchAsync()
     }
 
     /** Add a link to your queue (e.g. shared from the YouTube app). Returns how many were added. */
@@ -76,6 +134,12 @@ object Lessons {
             else db.videos().get(id)?.let { if (it.status == VideoStatus.SKIPPED) { db.videos().update(it.copy(status = VideoStatus.QUEUED, addedAt = Time.now())); n++ } }
         }
         n
+    }
+
+    /** Add a search result to your queue. */
+    suspend fun enqueueFound(c: YouTube.Candidate) = withContext(Dispatchers.IO) {
+        val added = db.videos().insertIgnore(Video(c.id, c.title, c.channel, durationSec = c.lengthSec, status = VideoStatus.QUEUED))
+        if (added == -1L) db.videos().get(c.id)?.let { if (it.status != VideoStatus.QUEUED) db.videos().update(it.copy(status = VideoStatus.QUEUED, addedAt = Time.now())) }
     }
 
     // ------------------------------------------------------------------ lesson material
@@ -185,6 +249,7 @@ object Lessons {
         Progress.bumpNow { it.copy(xp = it.xp + xp, lessons = it.lessons + 1, earnedSec = it.earnedSec + s.earnPerLessonMin * 60) }
         Progress.log("lesson", "Finished: ${v?.title ?: videoId}", "$correct/$total right")
         if (v != null && v.genre.startsWith("path:")) Paths.onVideoDone(v.genre)
+        prefetchAsync()
         xp
     }
 

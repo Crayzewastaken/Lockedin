@@ -2,4 +2,9 @@
     <string name="app_name">Locked In</string>
     <string name="guard_desc">Locked In uses this to start your daily lesson when you unlock your phone, to show a short pause before distracting apps, and to block them during focus sessions. It looks at which app is open and, in web browsers, at the address bar to find websites you chose to gate. It does not read or send what you type or see, and nothing leaves your phone.</string>
     <string name="widget_desc">Your streak, XP for today, lesson and screen-time bank.</string>
+    <string name="sc_lesson">Start a lesson</string>
+    <string name="sc_focus">Focus 25 min</string>
+    <string name="sc_review">Review cards</string>
+    <string name="sc_friends">Friends</string>
+    <string name="tile_focus">Focus</string>
 </resources>

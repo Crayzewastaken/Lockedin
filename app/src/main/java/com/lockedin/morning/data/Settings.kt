@@ -77,6 +77,21 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     /** XP per day for the daily goal (Casual 20, Regular 50, Serious 100, Intense 150). */
     var dailyXpGoal by int(50)
 
+    /** Daily time limits: "key=minutes;key=minutes". A key is an app package or "site:host". */
+    var appLimits by str("")
+    /** Length of a focus session from the Quick Settings tile or the app shortcut. */
+    var tileFocusMin by int(25)
+
+    // ---------- Friends (see core/Social.kt)
+    var socialOn by bool(false)
+    var socialSecret by str("")
+    var socialCode by str("")
+    var socialId by str("")
+    var socialEmoji by str("🙂")
+    var socialName by str("")
+    /** Tell friends with a notification when they cheer you. */
+    var cheerNotify by bool(true)
+
     // ---------- Daily lesson (the lock)
     var lessonLock by bool(true)
     var windowStartHour by int(5)
@@ -203,6 +218,9 @@ class LockState(ctx: Context) : KvStore(ctx, "lock") {
     var exitWaitUntil by long(0L)
     /** You used the emergency exit during a focus schedule: it stays off until this time. */
     var scheduleSkipUntil by long(0L)
+    /** After an emergency exit on the daily-limit screen: that app is allowed until this time. */
+    var limitPass by str("")
+    var limitPassUntil by long(0L)
 
     // Gate: an app you let through, and until when.
     var passApp by str("")

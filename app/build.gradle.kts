@@ -38,8 +38,22 @@ android {
     }
 
     buildTypes {
+        // CI publishes the "debug" APK (the workflow runs assembleDebug), so this type is fully
+        // optimized: no debugger, R8 shrinking and the baseline profile. It starts and scrolls
+        // many times faster than a real debug build.
         debug {
+            isDebuggable = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (ksFile.exists()) signingConfig = signingConfigs.getByName("fixed")
+        }
+        // For local debugging only: ./gradlew assembleDev
+        create("dev") {
+            isDebuggable = true
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("debug")
         }
         release {
             isMinifyEnabled = true
@@ -79,7 +93,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.animation:animation")
-    debugImplementation("androidx.compose.ui:ui-tooling")
+    "devImplementation"("androidx.compose.ui:ui-tooling")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
 
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.activity:activity-compose:1.10.1")

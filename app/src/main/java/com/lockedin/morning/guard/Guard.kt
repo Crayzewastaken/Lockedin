@@ -18,6 +18,7 @@ object Guard {
     const val SCREEN_GATE = "gate"
     const val SCREEN_TIMES_UP = "timesup"
     const val SCREEN_FOCUS = "focus"
+    const val SCREEN_LIMIT = "limit"
 
     const val PHASE_PICKING = "PICKING"
     const val PHASE_VIDEO = "VIDEO"
@@ -130,6 +131,19 @@ object Guard {
         Progress.log("focus", if (completed) "Focus done: $mins min (+$xp XP)" else "Focus ended early: $mins min")
         l.focusUntil = 0L
         l.focusStartedAt = 0L
+    }
+
+    // ------------------------------------------------------------------ daily limits
+
+    /** Minutes a day per app or site key. */
+    fun limits(): Map<String, Int> = s.appLimits.split(";").mapNotNull {
+        val i = it.lastIndexOf('='); if (i <= 0) null else it.substring(0, i) to (it.substring(i + 1).toIntOrNull() ?: return@mapNotNull null)
+    }.filter { it.second > 0 }.toMap()
+
+    fun setLimit(key: String, minutes: Int) {
+        val m = limits().toMutableMap()
+        if (minutes <= 0) m.remove(key) else m[key] = minutes
+        s.appLimits = m.entries.joinToString(";") { "${it.key}=${it.value}" }
     }
 
     // ------------------------------------------------------------------ gate

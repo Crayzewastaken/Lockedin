@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.lockedin.morning.guard.Guard
+import com.lockedin.morning.App
+import com.lockedin.morning.core.Time
 import com.lockedin.morning.ui.theme.ExitDialog
 import com.lockedin.morning.ui.theme.HoldToExit
 import com.lockedin.morning.ui.theme.LockTheme
@@ -93,18 +95,21 @@ class LockActivity : ComponentActivity() {
                         Guard.SCREEN_GATE -> GateScreen(r.pkg, timesUp = false, onClose = { close() }, onExit = onExit)
                         Guard.SCREEN_TIMES_UP -> GateScreen(r.pkg, timesUp = true, onClose = { close() }, onExit = onExit)
                         Guard.SCREEN_FOCUS -> FocusBlock(r.pkg, onClose = { close() }, onExit = onExit)
+                        Guard.SCREEN_LIMIT -> LimitBlock(r.pkg, onClose = { close() }, onExit = onExit)
                     }
                     if (exitAsk) {
                         val what = when (r.screen) {
                             Guard.SCREEN_LESSON -> "today's lesson"
                             Guard.SCREEN_FOCUS -> "focus mode"
+                            Guard.SCREEN_LIMIT -> "your daily limit"
                             else -> "the gate"
                         }
-                        ExitDialog(what, strict = r.screen == Guard.SCREEN_LESSON || r.screen == Guard.SCREEN_FOCUS, onDismiss = { exitAsk = false }) { c ->
+                        ExitDialog(what, strict = r.screen == Guard.SCREEN_LESSON || r.screen == Guard.SCREEN_FOCUS || r.screen == Guard.SCREEN_LIMIT, onDismiss = { exitAsk = false }) { c ->
                             exitAsk = false
                             Guard.emergencyExit(c.reason, c.pauseHours)
                             // On the gate, the exit also lets you into the app for 15 minutes.
-                            if (r.screen == Guard.SCREEN_GATE || r.screen == Guard.SCREEN_TIMES_UP) { Guard.grantPass(r.pkg, 15); close() }
+                            if (r.screen == Guard.SCREEN_LIMIT) { App.lock.limitPass = r.pkg; App.lock.limitPassUntil = Time.now() + 15 * 60_000L }
+                            if (r.screen == Guard.SCREEN_GATE || r.screen == Guard.SCREEN_TIMES_UP || r.screen == Guard.SCREEN_LIMIT) { Guard.grantPass(r.pkg, 15); close() }
                             else done = DoneInfo("🛟", "You're out", "Saved in your history. Look after yourself — see you next time.")
                         }
                     }

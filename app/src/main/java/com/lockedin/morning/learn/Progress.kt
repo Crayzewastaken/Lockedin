@@ -37,6 +37,7 @@ object Progress {
             checkQuests(next)
         }
         com.lockedin.morning.ui.widget.Widget.refreshSoon()
+        com.lockedin.morning.core.Social.syncSoon()
     }
 
     fun award(xp: Int) {

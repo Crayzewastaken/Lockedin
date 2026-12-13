@@ -32,10 +32,17 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        ReminderWorker.schedule(this)
-        Genres.refreshAsync()
-        YouTube.warmUpAsync()
         handleShare(intent)
+        // Chores that are not needed for the first frame: run them after it, off the main thread.
+        window.decorView.post {
+            App.scope.launch {
+                ReminderWorker.schedule(this@MainActivity)
+                Genres.refreshAsync()
+                YouTube.warmUpAsync()
+                Lessons.prefetchAsync()
+                try { com.lockedin.morning.core.Social.syncNow() } catch (_: Exception) {}
+            }
+        }
         setContent {
             LockedInTheme {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -53,12 +60,25 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        Genres.refreshAsync()
+        App.scope.launch { Genres.refreshAsync() }
     }
 
     /** A YouTube link shared from another app: add it to the lesson queue. */
     private fun handleShare(i: Intent?) {
-        i?.getStringExtra(EXTRA_OPEN)?.let { openRoute.value = it; i.removeExtra(EXTRA_OPEN) }
+        i?.getStringExtra(EXTRA_OPEN)?.let { r ->
+            i.removeExtra(EXTRA_OPEN)
+            when (r) {
+                // App shortcuts that do something instead of opening a screen.
+                "@lesson" -> com.lockedin.morning.guard.Guard.startLesson(this, locking = false)
+                "@focus" -> {
+                    val g = com.lockedin.morning.guard.Guard
+                    if (!g.focusActive()) g.startFocus(App.settings.tileFocusMin)
+                    Toast.makeText(this, "Focus on for ${App.settings.tileFocusMin} min", Toast.LENGTH_SHORT).show()
+                    openRoute.value = "today"
+                }
+                else -> openRoute.value = r
+            }
+        }
         if (i?.action != Intent.ACTION_SEND) return
         val text = i.getStringExtra(Intent.EXTRA_TEXT) ?: return
         i.action = null

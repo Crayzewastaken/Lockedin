@@ -95,24 +95,63 @@ private fun UpNext(content: PaddingValues, onVideo: (String) -> Unit) {
     val queue by App.db.videos().queue().collectAsState(emptyList())
     var link by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var results by remember { mutableStateOf<List<com.lockedin.morning.learn.YouTube.Candidate>?>(null) }
+    val isLink = link.contains("youtu", ignoreCase = true) || link.startsWith("http")
+    fun go() {
+        if (link.isBlank() || busy) return
+        busy = true
+        scope.launch {
+            if (isLink) {
+                val n = Lessons.enqueue(link)
+                if (n > 0) link = ""
+                Toast.makeText(ctx, if (n > 0) "Added $n to your queue" else "No new YouTube video in that link", Toast.LENGTH_SHORT).show()
+            } else {
+                val s = App.settings
+                results = try {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        com.lockedin.morning.learn.YouTube.searchTopic(link.trim(), 120, maxOf(s.maxMinutes, 20) * 60).take(15)
+                    }
+                } catch (_: Exception) { emptyList() }
+            }
+            busy = false
+        }
+    }
     LazyColumn(contentPadding = content, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             AppCard(Modifier.fillMaxWidth()) {
                 Text("Add a video", style = MaterialTheme.typography.titleMedium)
-                Text("Paste a YouTube link, or share a video to Locked In from the YouTube app. Queued videos come before your genres.",
+                Text("Search a topic, paste a YouTube link, or share a video to Locked In from the YouTube app. Queued videos come before your genres.",
                     style = MaterialTheme.typography.bodySmall, color = extra.muted)
                 Spacer(Modifier.height(12.dp))
-                OutlinedTextField(link, { link = it }, Modifier.fillMaxWidth(), placeholder = { Text("https://youtu.be/…") }, singleLine = true,
-                    shape = RoundedCornerShape(14.dp))
+                OutlinedTextField(link, { link = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search a topic or paste a link") }, singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { go() }, onDone = { go() }))
                 Spacer(Modifier.height(10.dp))
-                BigButton(if (busy) "Adding…" else "Add to queue", enabled = link.isNotBlank() && !busy, height = 50.dp) {
-                    busy = true
-                    scope.launch {
-                        val n = Lessons.enqueue(link)
-                        busy = false
-                        if (n > 0) link = ""
-                        Toast.makeText(ctx, if (n > 0) "Added $n to your queue" else "No new YouTube video in that link", Toast.LENGTH_SHORT).show()
+                BigButton(when { busy -> if (isLink) "Adding…" else "Searching…"; isLink || link.isBlank() -> "Add to queue"; else -> "Search" },
+                    enabled = link.isNotBlank() && !busy, height = 50.dp) { go() }
+            }
+        }
+        results?.let { list ->
+            item { SectionTitle("Results · ${list.size}", action = "Close") { results = null } }
+            if (list.isEmpty()) item { Text("No videos found. Try other words.", color = extra.muted) }
+            items(list, key = { "r" + it.id }) { c ->
+                val queued = queue.any { it.id == c.id }
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(extra.card).padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Thumb(c.id, Modifier.width(112.dp), corner = 12.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(c.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(c.channel + if (c.lengthSec > 0) " · " + Time.hm(c.lengthSec.toLong()) else "", style = MaterialTheme.typography.bodySmall,
+                            color = extra.muted, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
+                    Spacer(Modifier.width(8.dp))
+                    Pill(if (queued) "Added" else "+ Add", filled = !queued, modifier = Modifier.clip(RoundedCornerShape(50)).clickable(enabled = !queued) {
+                        scope.launch { Lessons.enqueueFound(c) }
+                    })
                 }
             }
         }

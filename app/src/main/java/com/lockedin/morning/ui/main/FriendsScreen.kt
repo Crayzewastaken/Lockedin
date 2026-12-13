@@ -1,0 +1,355 @@
+package com.lockedin.morning.ui.main
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.lockedin.morning.App
+import com.lockedin.morning.core.Social
+import com.lockedin.morning.learn.Progress
+import com.lockedin.morning.ui.theme.AppCard
+import com.lockedin.morning.ui.theme.BigButton
+import com.lockedin.morning.ui.theme.Brand
+import com.lockedin.morning.ui.theme.GhostButton
+import com.lockedin.morning.ui.theme.OneLine
+import com.lockedin.morning.ui.theme.Pill
+import com.lockedin.morning.ui.theme.SectionTitle
+import com.lockedin.morning.ui.theme.SelectChip
+import com.lockedin.morning.ui.theme.extra
+import com.lockedin.morning.ui.theme.watch
+import kotlinx.coroutines.launch
+
+val AVATARS = listOf("🙂", "😎", "🦊", "🐼", "🐯", "🦁", "🐸", "🐙", "🦉", "🐺", "🐲", "🚀", "⚡", "🔥", "🌱", "🎯", "🧠", "📚")
+private val CHEERS = listOf("👏", "🔥", "💪", "🧠", "🚀", "🏆")
+
+@Composable
+fun FriendsScreen(pad: PaddingValues, onSettings: () -> Unit) {
+    val on = watch { Social.on }
+    if (!on) JoinPane(pad) else SocialPane(pad, onSettings)
+}
+
+/** First visit: pick a name and an emoji, then turn friends on. */
+@Composable
+private fun JoinPane(pad: PaddingValues) {
+    val scope = rememberCoroutineScope()
+    val ctx = LocalContext.current
+    var name by remember { mutableStateOf(App.settings.socialName.ifBlank { App.settings.name }.take(24)) }
+    var emoji by remember { mutableStateOf(App.settings.socialEmoji) }
+    var busy by remember { mutableStateOf(false) }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = pad.calculateBottomPadding() + 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item { Text("Friends", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.statusBarsPadding().padding(top = 12.dp)) }
+        item {
+            AppCard(Modifier.fillMaxWidth()) {
+                Text("🏆", fontSize = 44.sp)
+                Spacer(Modifier.height(8.dp))
+                Text("Learn with friends", style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(6.dp))
+                Text("See your friends' streaks and XP, and cheer them on. Each week you also join a league of 20 learners. " +
+                    "The top 5 move up a tier on Monday.", style = MaterialTheme.typography.bodyMedium, color = extra.muted)
+            }
+        }
+        item {
+            AppCard(Modifier.fillMaxWidth()) {
+                Text("Your name", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(name, { name = it.take(24) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    placeholder = { Text("A name friends know") },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
+                Spacer(Modifier.height(14.dp))
+                Text("Your emoji", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(8.dp))
+                EmojiPicker(emoji) { emoji = it }
+            }
+        }
+        item {
+            BigButton(if (busy) "Joining…" else "Turn on friends", enabled = !busy && name.isNotBlank()) {
+                busy = true
+                scope.launch {
+                    try { Social.join(name.trim(), emoji) }
+                    catch (e: Exception) { Toast.makeText(ctx, e.message ?: "Could not join", Toast.LENGTH_LONG).show() }
+                    busy = false
+                }
+            }
+        }
+        item {
+            Text("Only your name, emoji, streak and XP go to the server. Your apps, notes and screen time stay on this phone. " +
+                "You can turn friends off at any time, and that deletes your data from the server.",
+                style = MaterialTheme.typography.bodySmall, color = extra.muted)
+        }
+    }
+}
+
+@Composable
+fun EmojiPicker(selected: String, onPick: (String) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(AVATARS) { e ->
+            Box(
+                Modifier.size(48.dp).clip(CircleShape)
+                    .background(if (e == selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else extra.cardHigh)
+                    .border(2.dp, if (e == selected) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape)
+                    .clickable { onPick(e) },
+                contentAlignment = Alignment.Center,
+            ) { Text(e, fontSize = 24.sp) }
+        }
+    }
+}
+
+@Composable
+private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val friends by Social.friends.collectAsState()
+    val league by Social.league.collectAsState()
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var tab by remember { mutableStateOf(0) }
+    var cheers by remember { mutableStateOf<List<Social.Cheer>>(emptyList()) }
+    var picked by remember { mutableStateOf<Social.Person?>(null) }
+    val code = watch { App.settings.socialCode }
+
+    fun reload() {
+        loading = true
+        scope.launch {
+            error = try { Social.refresh(); null } catch (e: Exception) { e.message }
+            try { cheers = Social.inbox() + cheers } catch (_: Exception) {}
+            loading = false
+        }
+    }
+    LaunchedEffect(Unit) { reload() }
+
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = pad.calculateBottomPadding() + 24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item {
+            Row(Modifier.statusBarsPadding().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Friends", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
+                if (loading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                else IconButton(onClick = { reload() }) { Icon(Icons.Rounded.Refresh, "Refresh") }
+                IconButton(onClick = onSettings) { Icon(Icons.Rounded.Settings, "Settings") }
+            }
+        }
+        error?.let { e ->
+            item { AppCard(Modifier.fillMaxWidth(), color = Brand.Rose.copy(alpha = 0.15f)) { Text(e, color = Brand.Rose) } }
+        }
+        if (cheers.isNotEmpty()) item {
+            AppCard(Modifier.fillMaxWidth(), color = Brand.Gold.copy(alpha = 0.15f)) {
+                Text("New cheers", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.height(6.dp))
+                cheers.takeLast(5).forEach { c -> Text("${c.emoji}  ${c.fromEmoji} ${c.name} cheered you on", style = MaterialTheme.typography.bodyMedium) }
+            }
+        }
+        item { CodeCard(code) { reload() } }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SelectChip("Friends", tab == 0, Modifier.weight(1f)) { tab = 0 }
+                SelectChip("League", tab == 1, Modifier.weight(1f)) { tab = 1 }
+            }
+        }
+        if (tab == 0) {
+            val list = friends
+            if (list == null) item { Loading() }
+            else {
+                if (list.size <= 1) item {
+                    Text("No friends yet. Share your code, or add a friend's code above.",
+                        style = MaterialTheme.typography.bodyMedium, color = extra.muted, modifier = Modifier.padding(vertical = 8.dp))
+                }
+                item { SectionTitle("This week") }
+                itemsIndexed(list, key = { _, p -> p.id }) { i, p -> PersonRow(i + 1, p, zone = null) { if (!p.me) picked = p } }
+            }
+        } else {
+            val lg = league
+            if (lg == null) item { Loading() }
+            else {
+                item { LeagueHeader(lg) }
+                val n = lg.members.size
+                itemsIndexed(lg.members, key = { _, p -> "l" + p.id }) { i, p ->
+                    val zone = when {
+                        i < 5 && p.weekXp > 0 -> Brand.Mint
+                        n >= 10 && i >= n - 5 -> Brand.Rose
+                        else -> null
+                    }
+                    PersonRow(i + 1, p, zone) { if (!p.me && friends?.any { it.id == p.id } == true) picked = p }
+                }
+                item {
+                    Text("Green: moves up on Monday. Red: moves down. Leagues fill as more people join.",
+                        style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                }
+            }
+        }
+    }
+
+    picked?.let { p ->
+        AlertDialog(
+            onDismissRequest = { picked = null },
+            title = { Text("${p.emoji} ${p.name}") },
+            text = {
+                Column {
+                    Text("🔥 ${p.streak} day streak · Level ${p.level} · ${p.totalXp} XP", style = MaterialTheme.typography.bodyMedium)
+                    Text(if (p.lessonToday) "Did today's lesson ✓" else "No lesson yet today", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                    Spacer(Modifier.height(14.dp))
+                    Text("Send a cheer", style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        CHEERS.forEach { e ->
+                            Box(Modifier.size(42.dp).clip(CircleShape).background(extra.cardHigh).clickable {
+                                scope.launch {
+                                    val msg = try { Social.cheer(p.id, e); "Sent $e to ${p.name}" } catch (x: Exception) { x.message }
+                                    Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+                                }
+                                picked = null
+                            }, contentAlignment = Alignment.Center) { Text(e, fontSize = 22.sp) }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { picked = null }) { Text("Close") } },
+            dismissButton = {
+                TextButton(onClick = {
+                    scope.launch { try { Social.removeFriend(p.id) } catch (x: Exception) { Toast.makeText(ctx, x.message, Toast.LENGTH_SHORT).show() } }
+                    picked = null
+                }) { Text("Remove friend", color = Brand.Rose) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun Loading() = Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+
+@Composable
+private fun CodeCard(code: String, onAdded: () -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var add by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    fun submit() {
+        if (add.isBlank() || busy) return
+        busy = true
+        scope.launch {
+            val msg = try { val p = Social.addFriend(add); add = ""; onAdded(); "${p.emoji} ${p.name} is now your friend" } catch (e: Exception) { e.message }
+            Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+            busy = false
+        }
+    }
+    AppCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("YOUR FRIEND CODE", style = MaterialTheme.typography.labelMedium, color = extra.muted)
+                Text(code, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, letterSpacing = 4.sp,
+                    modifier = Modifier.clickable {
+                        ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Friend code", code))
+                        Toast.makeText(ctx, "Code copied", Toast.LENGTH_SHORT).show()
+                    })
+            }
+            Pill("Share", filled = true, modifier = Modifier.clickable {
+                ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_TEXT, Social.inviteText()), "Invite a friend"))
+            })
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(add, { add = it.uppercase().filter { c -> c.isLetterOrDigit() }.take(6) }, singleLine = true,
+                modifier = Modifier.weight(1f), placeholder = { Text("Friend's code") },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submit() }))
+            Spacer(Modifier.width(10.dp))
+            BigButton(if (busy) "…" else "Add", Modifier.width(84.dp), enabled = add.length == 6 && !busy, height = 52.dp) { submit() }
+        }
+    }
+}
+
+@Composable
+private fun LeagueHeader(lg: Social.League) {
+    val endsIn = remember(lg.ends) { Social.minutesAgo(lg.ends)?.let { -it } ?: 0 }
+    AppCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(Progress.TIER_EMOJI[lg.tier.coerceIn(0, 5)], fontSize = 36.sp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("${Progress.TIERS[lg.tier.coerceIn(0, 5)]} league", style = MaterialTheme.typography.titleLarge)
+                Text("${lg.members.size} learners · ends in ${endsIn / 1440}d ${(endsIn % 1440) / 60}h",
+                    style = MaterialTheme.typography.bodySmall, color = extra.muted)
+            }
+        }
+    }
+}
+
+@Composable
+private fun PersonRow(rank: Int, p: Social.Person, zone: Color?, onClick: () -> Unit) {
+    val bg = if (p.me) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else extra.card
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(bg).clickable(onClick = onClick).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("$rank", style = MaterialTheme.typography.titleMedium, color = zone ?: extra.muted,
+            modifier = Modifier.width(28.dp), textAlign = TextAlign.Center)
+        Box(Modifier.size(40.dp).clip(CircleShape).background(extra.cardHigh), contentAlignment = Alignment.Center) { Text(p.emoji, fontSize = 22.sp) }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            OneLine(if (p.me) "${p.name} (you)" else p.name, style = MaterialTheme.typography.titleSmall)
+            OneLine("🔥 ${p.streak} · Lv ${p.level}" + (if (p.lessonToday) " · lesson ✓" else "") + (if (!p.me) " · ${Social.seen(p.lastSeen)}" else ""),
+                style = MaterialTheme.typography.bodySmall, color = extra.muted)
+        }
+        Text("${p.weekXp} XP", style = MaterialTheme.typography.titleSmall, color = Brand.Gold)
+    }
+}

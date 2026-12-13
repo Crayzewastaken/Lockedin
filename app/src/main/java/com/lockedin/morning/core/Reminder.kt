@@ -24,6 +24,8 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
     override suspend fun doWork(): Result {
         val s = App.settings
         weekly()
+        cheers()
+        com.lockedin.morning.learn.Lessons.prefetchAsync()
         if (!s.onboarded || !s.eveningReminder || s.isPaused() || com.lockedin.morning.guard.Guard.inWorkHours() || Time.hour() < 19) return Result.success()
         if (s.sp.getString("remindedDay", "") == Time.today()) return Result.success()
         val streak = Progress.streak()
@@ -36,6 +38,20 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         notify(applicationContext, text.second, text.first)
         s.sp.edit().putString("remindedDay", Time.today()).apply()
         return Result.success()
+    }
+
+    /** New cheers from friends, and keep this phone's numbers on the leaderboard fresh. */
+    private suspend fun cheers() {
+        if (!Social.on) return
+        try {
+            Social.syncNow()
+            val c = Social.inbox()
+            if (c.isNotEmpty() && App.settings.cheerNotify) {
+                val who = c.map { it.name }.distinct()
+                val title = if (c.size == 1) "${c[0].emoji} ${c[0].name} cheered you on" else "${c.last().emoji} ${c.size} cheers from friends"
+                notify(applicationContext, title, "From ${who.joinToString(", ")}. Keep going!", open = "friends", id = 13)
+            }
+        } catch (_: Exception) {}
     }
 
     /** Sunday from 6pm, once a week: the weekly report. */
