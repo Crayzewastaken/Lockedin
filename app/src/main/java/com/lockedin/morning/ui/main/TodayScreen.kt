@@ -339,6 +339,13 @@ private fun FocusCard(focusUntil: Long, now: Long) {
                 Text("Distracting apps are blocked until the timer ends.", style = MaterialTheme.typography.bodySmall, color = extra.muted)
                 Spacer(Modifier.height(14.dp))
                 GhostButton("End early") { Guard.endFocus(false) }
+            } else if (remember(now / 30000) { Guard.scheduleActive() } != null) {
+                val sched = Guard.scheduleActive()
+                val left = ((Guard.blockEndsAt() - now) / 1000).toInt().coerceAtLeast(0)
+                Text(sched?.name ?: "Schedule", style = MaterialTheme.typography.labelMedium, color = Brand.Mint)
+                Text(Time.clock(left), style = MaterialTheme.typography.displaySmall)
+                Text("A focus schedule is on. Distracting apps and sites are blocked until ${sched?.let { Time.hhmm(it.endMin) } ?: "it ends"}.",
+                    style = MaterialTheme.typography.bodySmall, color = extra.muted)
             } else {
                 Text("Block distracting apps while you work or study. Earn 1 XP per 5 minutes, plus 10 for finishing.",
                     style = MaterialTheme.typography.bodyMedium, color = extra.muted)

@@ -23,6 +23,12 @@ import com.lockedin.morning.ui.theme.watch
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        /** Intent extra: a screen to open, for example "report" from the weekly notification or the widget. */
+        const val EXTRA_OPEN = "open"
+        val openRoute = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -52,6 +58,7 @@ class MainActivity : ComponentActivity() {
 
     /** A YouTube link shared from another app: add it to the lesson queue. */
     private fun handleShare(i: Intent?) {
+        i?.getStringExtra(EXTRA_OPEN)?.let { openRoute.value = it; i.removeExtra(EXTRA_OPEN) }
         if (i?.action != Intent.ACTION_SEND) return
         val text = i.getStringExtra(Intent.EXTRA_TEXT) ?: return
         i.action = null

@@ -91,6 +91,7 @@ fun GateScreen(pkg: String, timesUp: Boolean, onClose: () -> Unit, onExit: () ->
 
     fun open(min: Int) {
         Guard.grantPass(pkg, min)
+        if (!timesUp) Progress.log("gate_open", intent ?: "", pkg)
         onClose()
     }
 
@@ -198,14 +199,16 @@ private fun Breath(left: Int) {
 @Composable
 fun FocusBlock(pkg: String, onClose: () -> Unit, onExit: () -> Unit) {
     val ctx = LocalContext.current
-    var left by remember { mutableIntStateOf(Guard.focusLeftSec()) }
-    LaunchedEffect(Unit) { while (left > 0) { delay(1000); left = Guard.focusLeftSec() }; onClose() }
+    fun secsLeft() = ((Guard.blockEndsAt() - Time.now()) / 1000).toInt().coerceAtLeast(0)
+    var left by remember { mutableIntStateOf(secsLeft()) }
+    val sched = remember { Guard.scheduleActive() }
+    LaunchedEffect(Unit) { while (left > 0) { delay(1000); left = secsLeft() }; onClose() }
     LockScaffold(onExit) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text("🎯", fontSize = 56.sp)
             Spacer(Modifier.height(12.dp))
-            Text("You're in focus mode", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-            Text("${Guard.appName(ctx, pkg)} is blocked until the timer ends.", color = extra.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+            Text(if (sched != null && !Guard.focusActive()) "${sched.name} time" else "You're in focus mode", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+            Text(if (sched != null && !Guard.focusActive()) "${Guard.appName(ctx, pkg)} is blocked until ${Time.hhmm(sched.endMin)}." else "${Guard.appName(ctx, pkg)} is blocked until the timer ends.", color = extra.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(24.dp))
             Text(Time.clock(left), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(32.dp))

@@ -102,6 +102,21 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var workDays by int(-1)
     fun workDayMask(): Int = if (workDays >= 0) workDays else if (workWeekdaysOnly) 0b0011111 else 0b1111111
 
+    // ---------- Focus schedules (JSON list, see guard/Schedules.kt)
+    var focusSchedules by str("[]")
+
+    // ---------- Emergency exit strictness: hold | type | wait
+    var exitMode by str("hold")
+    var exitWaitMin by int(10)
+
+    // ---------- Learning path (see learn/Paths.kt): JSON of the chosen path, and the next unit
+    var pathJson by str("")
+    var pathUnit by int(0)
+
+    // ---------- Weekly report notification
+    var weeklyReport by bool(true)
+    var eveningReminder by bool(true)
+
     // ---------- Mindful gate (distracting apps)
     var gateEnabled by bool(true)
     var gatedApps by strSet(DEFAULT_GATED)
@@ -115,6 +130,9 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var bankEnabled by bool(true)
     var earnPerLessonMin by int(30)
     var earnPerCardSec by int(60)
+    /** Gate and focus also apply to these websites in Chrome, Samsung Internet, Firefox, Edge and Brave. */
+    var siteBlocking by bool(true)
+    var gatedSites by strSet(DEFAULT_SITES)
     var blockShorts by bool(false)
     var blockReels by bool(false)
     var grayscaleHint by bool(false)
@@ -144,6 +162,7 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
         const val DEFAULT_GATED =
             "com.instagram.android,com.zhiliaoapp.musically,com.ss.android.ugc.trill,com.twitter.android," +
                 "com.snapchat.android,com.facebook.katana,com.reddit.frontpage"
+        const val DEFAULT_SITES = "instagram.com,tiktok.com,reddit.com,x.com,twitter.com,facebook.com,youtube.com/shorts"
         const val DEFAULT_MESSAGING =
             "com.whatsapp,com.facebook.orca,com.google.android.apps.messaging,com.samsung.android.messaging," +
                 "com.android.mms,org.telegram.messenger,org.thoughtcrime.securesms,com.discord"
@@ -179,6 +198,11 @@ class LockState(ctx: Context) : KvStore(ctx, "lock") {
     var focusUntil by long(0L)
     var focusStartedAt by long(0L)
     var focusMinutes by int(0)
+
+    /** Strict "wait" exit: when the wait ends (0 = not started). */
+    var exitWaitUntil by long(0L)
+    /** You used the emergency exit during a focus schedule: it stays off until this time. */
+    var scheduleSkipUntil by long(0L)
 
     // Gate: an app you let through, and until when.
     var passApp by str("")

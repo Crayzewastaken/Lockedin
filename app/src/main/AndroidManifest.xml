@@ -50,6 +50,27 @@
             android:theme="@style/Theme.LockedIn.Lock"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Home-screen widget: streak, XP, lesson and bank. -->
+        <receiver
+            android:name=".ui.widget.LockedInWidgetReceiver"
+            android:exported="true"
+            android:label="Locked In">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info" />
+        </receiver>
+
+        <!-- Restarts the app after a restore (runs in its own process). -->
+        <activity
+            android:name=".core.RestartActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:process=":restart"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <service
             android:name=".guard.GuardService"
             android:exported="true"

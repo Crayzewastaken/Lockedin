@@ -33,17 +33,7 @@ object Guard {
      * Work or school hours: Locked In stays quiet (no lesson, no gate, no Shorts/Reels blocking, no reminders).
      * The range can run past midnight (for example 10pm to 6am). The day that counts is the day the range started.
      */
-    fun inWorkHours(): Boolean {
-        if (!s.workEnabled) return false
-        val start = s.workStartMin; val end = s.workEndMin
-        if (start == end) return false
-        val m = Time.minuteOfDay()
-        val dow = Time.todayDate().dayOfWeek.value - 1 // Monday = 0
-        val mask = s.workDayMask()
-        fun on(d: Int) = (mask and (1 shl ((d + 7) % 7))) != 0
-        return if (start < end) m in start until end && on(dow)
-        else (m >= start && on(dow)) || (m < end && on(dow - 1))
-    }
+    fun inWorkHours(): Boolean = s.workEnabled && Schedules.inRange(s.workStartMin, s.workEndMin, s.workDayMask())
 
     /** An alarm is due soon: you're probably not up yet, so don't start the lesson. */
     fun alarmSoon(ctx: Context): Boolean {
@@ -88,6 +78,7 @@ object Guard {
         l.phase = ""
         l.breakUntil = 0L
         Progress.log(if (result.startsWith("Passed")) "lesson_end" else "lesson_exit", result, detail)
+        com.lockedin.morning.ui.widget.Widget.refreshSoon()
     }
 
     private fun finishIfStale() {
@@ -112,6 +103,15 @@ object Guard {
     // ------------------------------------------------------------------ focus
 
     fun focusActive(): Boolean = l.focusUntil > Time.now()
+
+    /** A focus schedule that is on now (ignored while paused). You chose it, so it runs in quiet hours too. */
+    fun scheduleActive(): FocusSchedule? = if (s.enabled && !s.isPaused() && l.scheduleSkipUntil <= Time.now()) Schedules.activeNow() else null
+
+    /** Distracting apps and sites are blocked: a focus session or a focus schedule. */
+    fun blockingFocus(): Boolean = focusActive() || scheduleActive() != null
+
+    /** When the current block ends (the later of the session and the schedule). */
+    fun blockEndsAt(): Long = maxOf(if (focusActive()) l.focusUntil else 0L, scheduleActive()?.let { Schedules.endsAt(it) } ?: 0L)
     fun focusLeftSec(): Int = ((l.focusUntil - Time.now()) / 1000).toInt().coerceAtLeast(0)
 
     fun startFocus(minutes: Int) {
@@ -135,6 +135,26 @@ object Guard {
     // ------------------------------------------------------------------ gate
 
     fun isGated(pkg: String): Boolean = s.enabled && s.gateEnabled && !s.isPaused() && pkg in s.gatedApps && !inWorkHours()
+
+    /** Websites use keys like "site:reddit.com" in place of a package name. */
+    const val SITE = "site:"
+    fun isSite(key: String) = key.startsWith(SITE)
+
+    /** The gated site entry that [url] belongs to, or null. [url] is what the browser's address bar shows. */
+    fun siteFor(url: String): String? {
+        if (!s.siteBlocking) return null
+        val u = url.trim().lowercase().substringAfter("://").removePrefix("www.").removePrefix("m.").removePrefix("mobile.")
+        if (u.isEmpty() || u.contains(' ')) return null
+        val host = u.substringBefore('/').substringBefore('?').substringBefore(':')
+        if (!host.contains('.')) return null
+        return s.gatedSites.firstOrNull { site ->
+            val sHost = site.substringBefore('/')
+            val hostOk = host == sHost || host.endsWith(".$sHost")
+            if (!site.contains('/')) hostOk else hostOk && u.substringAfter(host).startsWith("/" + site.substringAfter('/'))
+        }
+    }
+
+    fun isGatedSite(): Boolean = s.enabled && s.gateEnabled && !s.isPaused() && !inWorkHours()
 
     fun hasPass(pkg: String): Boolean = l.passApp == pkg && l.passUntil > Time.now()
 
@@ -160,6 +180,8 @@ object Guard {
         if (pauseHours > 0) pause(pauseHours)
         if (l.active) finishLesson("Emergency exit", reason)
         if (focusActive()) endFocus(false)
+        scheduleActive()?.let { l.scheduleSkipUntil = Schedules.endsAt(it) }
+        l.exitWaitUntil = 0L
         Progress.log("exit", "Emergency exit", reason + if (pauseHours > 0) " · paused ${pauseHours}h" else "")
     }
 
@@ -187,7 +209,7 @@ object Guard {
         } catch (_: Exception) {}
     }
 
-    fun appName(ctx: Context, pkg: String): String = when (pkg) {
+    fun appName(ctx: Context, pkg: String): String = if (isSite(pkg)) pkg.removePrefix(SITE) else when (pkg) {
         "com.instagram.android" -> "Instagram"
         "com.zhiliaoapp.musically", "com.ss.android.ugc.trill" -> "TikTok"
         "com.twitter.android" -> "X"

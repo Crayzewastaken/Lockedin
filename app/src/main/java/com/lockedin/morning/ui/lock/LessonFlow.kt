@@ -288,7 +288,15 @@ private fun Intro(onExit: () -> Unit, onStart: () -> Unit) {
     LockScaffold(onExit) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
             Spacer(Modifier.height(72.dp))
-            Text(if (l.videosDone > 0) "NEXT VIDEO · ${l.videosDone + 1} OF ${s.videosPerSession}" else "TODAY'S LESSON",
+            // A video from your learning path shows its unit.
+            val genre by androidx.compose.runtime.produceState("", l.videoId) { value = App.db.videos().get(l.videoId)?.genre ?: "" }
+            val unit = remember(genre) {
+                com.lockedin.morning.learn.Paths.current()?.takeIf { genre.startsWith("path:${it.id}:") }?.let { p ->
+                    val i = genre.substringAfterLast(':').toIntOrNull() ?: 0
+                    "${p.title.uppercase()} · UNIT ${i + 1} OF ${p.units.size}"
+                }
+            }
+            Text(unit ?: if (l.videosDone > 0) "NEXT VIDEO · ${l.videosDone + 1} OF ${s.videosPerSession}" else "TODAY'S LESSON",
                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(14.dp))
             Thumb(l.videoId, Modifier.fillMaxWidth(), corner = 22.dp)

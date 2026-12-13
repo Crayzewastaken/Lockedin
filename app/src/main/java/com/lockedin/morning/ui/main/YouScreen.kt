@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,7 +55,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-fun YouScreen(pad: PaddingValues, onSettings: () -> Unit) {
+fun YouScreen(pad: PaddingValues, onSettings: () -> Unit, onReport: () -> Unit = {}) {
     val ctx = LocalContext.current
     val days = App.db.days()
     val totalXp by days.totalXp().collectAsState(0)
@@ -117,6 +118,19 @@ fun YouScreen(pad: PaddingValues, onSettings: () -> Unit) {
                     Stat(Time.hm(focus * 60L), "focus", Modifier.weight(1f), emoji = "🎯")
                     Stat("$backOuts", "back-outs", Modifier.weight(1f), emoji = "🚪")
                     Stat("${streak?.freezes ?: 0}", "freezes", Modifier.weight(1f), emoji = "🧊")
+                }
+            }
+        }
+        item {
+            AppCard(Modifier.fillMaxWidth(), onClick = onReport) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("📊", fontSize = 28.sp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Weekly report", style = MaterialTheme.typography.titleMedium)
+                        Text("Learning vs screen time, top apps and your reasons", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                    }
+                    Icon(Icons.Rounded.ChevronRight, null, tint = extra.muted)
                 }
             }
         }

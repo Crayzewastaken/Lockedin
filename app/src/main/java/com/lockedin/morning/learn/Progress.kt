@@ -36,6 +36,7 @@ object Progress {
             dao.upsert(next)
             checkQuests(next)
         }
+        com.lockedin.morning.ui.widget.Widget.refreshSoon()
     }
 
     fun award(xp: Int) {

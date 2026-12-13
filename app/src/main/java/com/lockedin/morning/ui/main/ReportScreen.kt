@@ -1,0 +1,221 @@
+package com.lockedin.morning.ui.main
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.lockedin.morning.core.Time
+import com.lockedin.morning.learn.Report
+import com.lockedin.morning.ui.theme.AppCard
+import com.lockedin.morning.ui.theme.Brand
+import com.lockedin.morning.ui.theme.SectionTitle
+import com.lockedin.morning.ui.theme.extra
+import java.time.format.TextStyle
+import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReportScreen(onBack: () -> Unit) {
+    val week by produceState<Report.Week?>(null) { value = Report.build() }
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = { Text("Weekly report") },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { pad ->
+        val w = week
+        if (w == null) {
+            Box(Modifier.fillMaxSize().padding(pad), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            return@Scaffold
+        }
+        LazyColumn(
+            Modifier.fillMaxSize().padding(pad),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item { Headline(w) }
+            item {
+                // Two tiles a row, the same height.
+                val tiles = listOf(
+                    Triple("Learning", Time.hm(w.now.learnSec.toLong()), Report.change(w.now.learnSec, w.before.learnSec) to true),
+                    Triple("Distracting apps", Time.hm(w.now.distractSec.toLong()), Report.change(w.now.distractSec, w.before.distractSec) to false),
+                    Triple("Lessons", "${w.now.lessons}", Report.change(w.now.lessons, w.before.lessons) to true),
+                    Triple("Reviews", "${w.now.reviews}", Report.change(w.now.reviews, w.before.reviews) to true),
+                    Triple("Focus", Time.hm(w.now.focusMin * 60L), Report.change(w.now.focusMin, w.before.focusMin) to true),
+                    Triple("Back-outs", "${w.now.backOuts}", Report.change(w.now.backOuts, w.before.backOuts) to true),
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    tiles.chunked(2).forEach { row ->
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            row.forEach { (label, value, ch) -> StatTile(label, value, ch.first, ch.second, Modifier.weight(1f).fillMaxHeight()) }
+                        }
+                    }
+                }
+            }
+            item {
+                SectionTitle("Day by day", Modifier.padding(top = 8.dp, start = 4.dp))
+                AppCard(Modifier.fillMaxWidth()) {
+                    PairBars(w.days)
+                    Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Legend(Brand.Mint, "Learning"); Spacer(Modifier.width(16.dp)); Legend(Brand.Rose, "Distracting apps")
+                    }
+                }
+            }
+            if (w.apps.isNotEmpty()) item {
+                SectionTitle("Where the time went", Modifier.padding(top = 8.dp, start = 4.dp))
+                AppCard(Modifier.fillMaxWidth()) {
+                    val max = w.apps.maxOf { it.sec }.coerceAtLeast(1)
+                    w.apps.forEach { a ->
+                        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(a.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${Time.hm(a.sec.toLong())} · ${a.opens} opens", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                        }
+                        Box(Modifier.padding(top = 4.dp, bottom = 4.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(extra.stroke)) {
+                            Box(Modifier.fillMaxWidth(a.sec.toFloat() / max).height(6.dp).clip(CircleShape).background(Brand.Rose))
+                        }
+                    }
+                }
+            }
+            if (w.reasons.isNotEmpty()) item { Reasons(w.reasons) }
+            item { Notes(w) }
+        }
+    }
+}
+
+@Composable
+private fun Headline(w: Report.Week) {
+    val c = Report.change(w.now.distractSec, w.before.distractSec)
+    val (title, color) = when {
+        c == null -> "Your first week" to MaterialTheme.colorScheme.primary
+        c <= -5 -> "${-c}% less screen time" to Brand.Mint
+        c >= 5 -> "$c% more screen time" to Brand.Rose
+        else -> "Steady week" to MaterialTheme.colorScheme.primary
+    }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(color.copy(alpha = 0.13f)).padding(18.dp)) {
+        Text("LAST 7 DAYS", style = MaterialTheme.typography.labelMedium, color = extra.muted)
+        Text(title, style = MaterialTheme.typography.headlineSmall, color = color, fontWeight = FontWeight.Bold)
+        Text(Report.headline(w), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
+        Text("${w.now.activeDays} of 7 days with a lesson or 10+ reviews · ${w.now.xp} XP", style = MaterialTheme.typography.bodySmall,
+            color = extra.muted, modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+/** [higherIsBetter] picks the colour of the change: green when it moved the good way. */
+@Composable
+private fun StatTile(label: String, value: String, change: Int?, higherIsBetter: Boolean, modifier: Modifier) {
+    AppCard(modifier, padding = PaddingValues(14.dp)) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = extra.muted, maxLines = 2)
+        Spacer(Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+        if (change != null) {
+            val good = if (higherIsBetter) change >= 0 else change <= 0
+            Text("${if (change >= 0) "▲" else "▼"} ${kotlin.math.abs(change)}% vs last week", style = MaterialTheme.typography.labelSmall,
+                color = if (change == 0) extra.muted else if (good) Brand.Mint else Brand.Rose)
+        } else Text("No data last week", style = MaterialTheme.typography.labelSmall, color = extra.muted)
+    }
+}
+
+/** Learning (green) and distracting time (red) side by side for each day. */
+@Composable
+private fun PairBars(days: List<Report.Day>) {
+    val max = days.maxOf { maxOf(it.learnSec, it.distractSec) }.coerceAtLeast(60)
+    Row(Modifier.fillMaxWidth().height(130.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+        days.forEach { d ->
+            Row(Modifier.weight(1f).fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
+                Box(Modifier.weight(1f).fillMaxHeight((d.learnSec.toFloat() / max).coerceAtLeast(0.02f)).clip(RoundedCornerShape(4.dp)).background(Brand.Mint))
+                Box(Modifier.weight(1f).fillMaxHeight((d.distractSec.toFloat() / max).coerceAtLeast(0.02f)).clip(RoundedCornerShape(4.dp)).background(Brand.Rose))
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        days.forEach { d ->
+            Text(d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), Modifier.weight(1f),
+                style = MaterialTheme.typography.labelSmall, color = extra.muted, textAlign = TextAlign.Center, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun Legend(c: Color, text: String) {
+    Box(Modifier.size(10.dp).clip(CircleShape).background(c))
+    Text(text, style = MaterialTheme.typography.labelMedium, color = extra.muted, modifier = Modifier.padding(start = 6.dp))
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Reasons(reasons: List<Pair<String, Int>>) {
+    SectionTitle("Why you opened them", Modifier.padding(top = 8.dp, start = 4.dp))
+    AppCard(Modifier.fillMaxWidth()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            reasons.forEach { (r, n) ->
+                Text("$r · $n", style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(extra.cardHigh).padding(horizontal = 12.dp, vertical = 8.dp))
+            }
+        }
+        val bored = reasons.firstOrNull { it.first == "Just bored" }?.second ?: 0
+        val total = reasons.sumOf { it.second }
+        if (total > 0 && bored * 3 >= total) {
+            Text("Boredom was a top reason. Next time, try 5 review cards from the gate instead.", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 10.dp))
+        }
+    }
+}
+
+/** Short, plain highlights. */
+@Composable
+private fun Notes(w: Report.Week) {
+    val lines = buildList {
+        w.best?.let { add("Best day: ${it.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())} with ${it.xp} XP.") }
+        if (w.now.gateOpens > 0) add("You backed out ${w.now.backOuts} of ${w.now.gateOpens} times the gate opened.")
+        val most = w.days.maxByOrNull { it.distractSec }
+        if (most != null && most.distractSec >= 600) add("Most screen time: ${most.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())} (${Time.hm(most.distractSec.toLong())}).")
+        if (w.now.activeDays == 7) add("A lesson or reviews on all 7 days. Great week.")
+    }
+    if (lines.isEmpty()) return
+    SectionTitle("Highlights", Modifier.padding(top = 8.dp, start = 4.dp))
+    AppCard(Modifier.fillMaxWidth()) {
+        lines.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 3.dp)) }
+    }
+}

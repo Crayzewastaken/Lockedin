@@ -23,7 +23,8 @@ import java.util.concurrent.TimeUnit
 class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
         val s = App.settings
-        if (!s.onboarded || s.isPaused() || com.lockedin.morning.guard.Guard.inWorkHours() || Time.hour() < 19) return Result.success()
+        weekly()
+        if (!s.onboarded || !s.eveningReminder || s.isPaused() || com.lockedin.morning.guard.Guard.inWorkHours() || Time.hour() < 19) return Result.success()
         if (s.sp.getString("remindedDay", "") == Time.today()) return Result.success()
         val streak = Progress.streak()
         val due = App.db.cards().dueReviews(Time.now(), 50).size
@@ -37,6 +38,17 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         return Result.success()
     }
 
+    /** Sunday from 6pm, once a week: the weekly report. */
+    private suspend fun weekly() {
+        val s = App.settings
+        if (!s.onboarded || !s.weeklyReport || s.isPaused()) return
+        if (Time.todayDate().dayOfWeek != java.time.DayOfWeek.SUNDAY || Time.hour() < 18) return
+        if (s.sp.getString("reportDay", "") == Time.today()) return
+        val w = com.lockedin.morning.learn.Report.build()
+        notify(applicationContext, "📊 Your week in Locked In", com.lockedin.morning.learn.Report.headline(w), open = "report", id = 12)
+        s.sp.edit().putString("reportDay", Time.today()).apply()
+    }
+
     companion object {
         private const val CHANNEL = "reminders"
 
@@ -45,13 +57,14 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.HOURS).build())
         }
 
-        fun notify(ctx: Context, title: String, text: String) {
+        fun notify(ctx: Context, title: String, text: String, open: String? = null, id: Int = 11) {
             if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
             val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_DEFAULT))
-            val pi = PendingIntent.getActivity(ctx, 1, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                PendingIntent.FLAG_IMMUTABLE)
-            nm.notify(11, NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(com.lockedin.morning.R.drawable.ic_stat)
+            val pi = PendingIntent.getActivity(ctx, id, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .apply { if (open != null) putExtra(MainActivity.EXTRA_OPEN, open) },
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            nm.notify(id, NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(com.lockedin.morning.R.drawable.ic_stat)
                 .setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setContentIntent(pi).setAutoCancel(true).build())
         }

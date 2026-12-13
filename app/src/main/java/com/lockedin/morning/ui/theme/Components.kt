@@ -17,6 +17,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -325,15 +326,37 @@ fun HoldToExit(modifier: Modifier = Modifier, onHeld: () -> Unit) {
 
 data class ExitChoice(val reason: String, val pauseHours: Int)
 
+/** The phrase to type in strict "type" mode. */
+const val EXIT_PHRASE = "I choose to skip this today"
+
+/**
+ * Leaving a lesson or focus early. [strict] turns on the extra step from Settings
+ * (type a sentence, or wait a few minutes). Calls and alarms always work, and the
+ * safety time limit still lets go by itself.
+ */
 @Composable
-fun ExitDialog(what: String, onDismiss: () -> Unit, onExit: (ExitChoice) -> Unit) {
+fun ExitDialog(what: String, strict: Boolean = false, onDismiss: () -> Unit, onExit: (ExitChoice) -> Unit) {
+    val s = com.lockedin.morning.App.settings
+    val l = com.lockedin.morning.App.lock
+    val mode = if (strict) s.exitMode else "hold"
     var chosen by remember { mutableIntStateOf(-1) }
     var pause by remember { mutableStateOf(false) }
+    var typed by remember { mutableStateOf("") }
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(mode) { while (mode == "wait") { now = System.currentTimeMillis(); kotlinx.coroutines.delay(1000) } }
+    // A wait older than 30 minutes past its end has expired: start again.
+    val waitUntil = l.exitWaitUntil.takeIf { it > 0 && now - it < 30 * 60_000L } ?: 0L
+    val waitLeft = ((waitUntil - now) / 1000).coerceAtLeast(0)
+    val extraOk = when (mode) {
+        "type" -> typed.trim().trimEnd('.').equals(EXIT_PHRASE, ignoreCase = true)
+        "wait" -> waitUntil > 0 && waitLeft == 0L
+        else -> true
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Leave $what?") },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                 Text("This unlocks your phone now. It's saved in your history, and your streak uses a freeze if you have one.",
                     style = MaterialTheme.typography.bodyMedium, color = extra.muted)
                 Spacer(Modifier.height(12.dp))
@@ -348,10 +371,31 @@ fun ExitDialog(what: String, onDismiss: () -> Unit, onExit: (ExitChoice) -> Unit
                     Checkbox(checked = pause, onCheckedChange = { pause = it })
                     Text("Also pause Locked In for 24 hours", style = MaterialTheme.typography.bodyMedium)
                 }
+                when (mode) {
+                    "type" -> {
+                        Spacer(Modifier.height(10.dp))
+                        Text("Strict mode: type \"$EXIT_PHRASE\"", style = MaterialTheme.typography.labelLarge)
+                        androidx.compose.material3.OutlinedTextField(typed, { typed = it }, Modifier.fillMaxWidth().padding(top = 6.dp),
+                            singleLine = true, placeholder = { Text(EXIT_PHRASE) })
+                    }
+                    "wait" -> {
+                        Spacer(Modifier.height(10.dp))
+                        if (waitUntil == 0L) {
+                            Text("Strict mode: wait ${s.exitWaitMin} minutes before you can leave.", style = MaterialTheme.typography.labelLarge)
+                            TextButton(onClick = { l.exitWaitUntil = System.currentTimeMillis() + s.exitWaitMin * 60_000L; now = System.currentTimeMillis() }) {
+                                Text("Start the ${s.exitWaitMin}-minute wait")
+                            }
+                        } else if (waitLeft > 0) {
+                            Text("You can leave in ${waitLeft / 60}:${"%02d".format(waitLeft % 60)}. You can close this and keep going.",
+                                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        } else Text("The wait is over.", style = MaterialTheme.typography.labelLarge, color = Brand.Mint)
+                    }
+                }
+                Text("Emergency? Calls and alarms always work.", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 10.dp))
             }
         },
         confirmButton = {
-            TextButton(enabled = chosen >= 0, onClick = { onExit(ExitChoice(REASONS[chosen], if (pause) 24 else 0)) }) { Text("Unlock") }
+            TextButton(enabled = chosen >= 0 && extraOk, onClick = { onExit(ExitChoice(REASONS[chosen], if (pause) 24 else 0)) }) { Text("Unlock") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Stay") } },
     )

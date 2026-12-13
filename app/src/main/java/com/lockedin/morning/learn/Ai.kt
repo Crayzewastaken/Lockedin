@@ -276,7 +276,7 @@ object Ai {
             val answer = clean(seg.words[i])
             val sentence = ((i - 12).coerceAtLeast(0)..(i + 12).coerceAtMost(seg.words.size - 1)).joinToString(" ") { if (it == i) "_____" else seg.words[it] }
             val isNum = answer.any(Char::isDigit)
-            val wrong = pool.filter { it != answer && it.any(Char::isDigit) == isNum }.sortedBy { kotlin.math.abs(it.length - answer.length) + Math.random() * 3 }.take(3)
+            val wrong = pool.filter { it != answer && it.any(Char::isDigit) == isNum }.map { it to kotlin.math.abs(it.length - answer.length) + Math.random() * 3 }.sortedBy { it.second }.map { it.first }.take(3)
             if (wrong.size < 3) continue
             qs.add(shuffle(Mcq("Fill in the blank:\n\"…$sentence…\"", listOf(answer) + wrong, 0, "The word was \"$answer\" (at ${seg.at}).", seg.at)))
             cards.add(Flash("…$sentence…", answer, seg.at))

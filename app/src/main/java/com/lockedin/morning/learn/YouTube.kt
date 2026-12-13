@@ -250,6 +250,33 @@ object YouTube {
         return out
     }
 
+    /** Any videos for a topic search (learning paths). Known educational channels come first. */
+    fun searchTopic(query: String, minSec: Int, maxSec: Int): List<Candidate> {
+        val filters = buildList {
+            if (minSec < 20 * 60) add("EgQQARgD") // 4–20 minutes
+            if (maxSec > 20 * 60) add("EgQQARgC") // over 20 minutes
+        }.ifEmpty { listOf("EgQQARgD") }
+        val known = Genres.all().flatMap { g -> g.channels.map { it.name } }
+        val out = LinkedHashMap<String, Candidate>()
+        for (f in filters) {
+            val body = JSONObject()
+                .put("context", JSONObject().put("client", JSONObject().put("clientName", "WEB").put("clientVersion", WEB_VERSION).put("hl", "en").put("gl", "US")))
+                .put("query", query).put("params", f)
+            val resp = try { Http.post("https://www.youtube.com/youtubei/v1/search?prettyPrint=false", body.toString(), webHeaders()) } catch (_: Exception) { continue }
+            val renderers = mutableListOf<JSONObject>()
+            collect(JSONObject(resp), "videoRenderer", renderers)
+            for (r in renderers) {
+                val id = r.optString("videoId")
+                if (id.length != 11 || id in out) continue
+                val owner = text(r.optJSONObject("ownerText")).ifEmpty { text(r.optJSONObject("longBylineText")) }
+                val len = parseClock(text(r.optJSONObject("lengthText")))
+                if (len > 0 && len !in minSec..maxSec) continue
+                out[id] = Candidate(id, text(r.optJSONObject("title")), owner, len)
+            }
+        }
+        return out.values.sortedBy { c -> if (known.any { Genres.matches(c.channel, it) }) 0 else 1 }
+    }
+
     /** Optional official YouTube Data API (if you add a key): the channel's last 200 uploads. */
     private fun dataApiVideos(name: String): List<Candidate> {
         val key = App.settings.youtubeKey.trim()

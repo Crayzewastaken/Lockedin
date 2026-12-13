@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -54,6 +56,12 @@ fun MainScaffold() {
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route ?: "today"
     val showBar = TABS.any { it.route == route }
+    val pending by MainActivity.openRoute.collectAsState()
+    LaunchedEffect(pending) {
+        val r = pending ?: return@LaunchedEffect
+        MainActivity.openRoute.value = null
+        if (TABS.any { it.route == r }) nav.goTab(r) else nav.navigate(r) { launchSingleTop = true }
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
@@ -83,7 +91,8 @@ fun MainScaffold() {
             composable("today") { TodayScreen(pad, onSettings = { nav.navigate("settings") }, onReview = { nav.goTab("review") }, onLearn = { nav.goTab("learn") }) }
             composable("learn") { LearnScreen(pad, onVideo = { nav.navigate("video/$it") }) }
             composable("review") { ReviewScreen(pad) }
-            composable("you") { YouScreen(pad, onSettings = { nav.navigate("settings") }) }
+            composable("you") { YouScreen(pad, onSettings = { nav.navigate("settings") }, onReport = { nav.navigate("report") }) }
+            composable("report") { ReportScreen(onBack = { nav.popBackStack() }) }
             composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
             composable("video/{id}") { e -> VideoScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) }
         }

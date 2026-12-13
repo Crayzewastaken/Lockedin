@@ -16,6 +16,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -42,6 +43,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Info
@@ -101,9 +109,13 @@ import com.lockedin.morning.core.Time
 import com.lockedin.morning.core.Updater
 import com.lockedin.morning.data.Settings
 import com.lockedin.morning.guard.Guard
+import com.lockedin.morning.guard.FocusSchedule
+import com.lockedin.morning.guard.Schedules
+import com.lockedin.morning.core.Backup
 import com.lockedin.morning.guard.GuardService
 import com.lockedin.morning.learn.Ai
 import com.lockedin.morning.ui.theme.AppCard
+import com.lockedin.morning.ui.theme.EXIT_PHRASE
 import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.SectionTitle
@@ -127,13 +139,17 @@ private enum class Sec(val title: String, val icon: ImageVector, val tint: Color
     DAILY("Daily lesson", Icons.Rounded.School, Brand.Iris, "Learning"),
     REVIEW("Review", Icons.Rounded.Style, Brand.Mint, "Learning"),
     WORK("Work & school", Icons.Rounded.Work, Brand.Sky, "Focus"),
+    SCHED("Focus schedules", Icons.Rounded.EventAvailable, Brand.Iris, "Focus"),
     GATE("Mindful gate", Icons.Rounded.SelfImprovement, Brand.Flame, "Focus"),
     BANK("Screen-time bank", Icons.Rounded.Savings, Brand.Gold, "Focus"),
     BLOCK("Shorts & Reels", Icons.Rounded.Block, Brand.Rose, "Focus"),
+    STRICT("Strict mode", Icons.Rounded.Lock, Brand.Flame, "Focus"),
     LOOK("Appearance", Icons.Rounded.Palette, Brand.Iris, "Personal"),
     AI("AI keys", Icons.Rounded.AutoAwesome, Brand.Sky, "Personal"),
     PAUSE("Pause", Icons.Rounded.PauseCircle, Brand.Gold, "App"),
     PERMS("Permissions", Icons.Rounded.Shield, Brand.Mint, "App"),
+    NOTIFS("Reminders", Icons.Rounded.Notifications, Brand.Gold, "App"),
+    BACKUP("Backup", Icons.Rounded.Backup, Brand.Iris, "App"),
     UPDATES("Updates", Icons.Rounded.SystemUpdate, Brand.Sky, "App"),
     ABOUT("About", Icons.Rounded.Info, Brand.Flame, "App"),
 }
@@ -262,7 +278,14 @@ private fun summary(sec: Sec): Pair<String, Boolean?> {
         Sec.DAILY -> (if (s.lessonLock) "${Time.hhmm(s.windowStartHour * 60)}–${Time.hhmm(s.windowEndHour * 60)}" else "Lock is off") to s.lessonLock
         Sec.REVIEW -> "${s.newCardsPerDay} new a day · ${s.dailyXpGoal} XP goal" to null
         Sec.WORK -> (if (s.workEnabled) "${Time.hhmm(s.workStartMin)}–${Time.hhmm(s.workEndMin)} · ${daysLabel(s.workDayMask())}" else "Off") to s.workEnabled
-        Sec.GATE -> (if (s.gateEnabled) "${s.gatedApps.size} apps · ${s.gateBaseSec}s pause" else "Off") to s.gateEnabled
+        Sec.SCHED -> {
+            val list = Schedules.all().filter { it.on }
+            (if (list.isEmpty()) "None set" else list.joinToString(", ") { it.name }) to list.isNotEmpty()
+        }
+        Sec.STRICT -> when (s.exitMode) { "type" -> "Type to exit"; "wait" -> "${s.exitWaitMin}-min wait"; else -> "Hold to exit" } to (s.exitMode != "hold")
+        Sec.NOTIFS -> listOfNotNull("Evening".takeIf { s.eveningReminder }, "Weekly".takeIf { s.weeklyReport }).joinToString(" + ").ifEmpty { "Off" } to (s.eveningReminder || s.weeklyReport)
+        Sec.BACKUP -> "Save or restore" to null
+        Sec.GATE -> (if (s.gateEnabled) "${s.gatedApps.size} apps · ${if (s.siteBlocking) s.gatedSites.size else 0} sites" else "Off") to s.gateEnabled
         Sec.BANK -> (if (s.bankEnabled) "${s.bankFreeMin} free min a day" else "Off") to s.bankEnabled
         Sec.BLOCK -> (listOfNotNull("Shorts".takeIf { s.blockShorts }, "Reels".takeIf { s.blockReels }).joinToString(" + ").ifEmpty { "Off" }) to (s.blockShorts || s.blockReels)
         Sec.LOOK -> "${Themes.MODES.firstOrNull { it.first == s.themeMode }?.second ?: "System"} · ${if (s.accent == "dynamic") "Wallpaper" else Themes.accent(s.accent).name}" to null
@@ -308,10 +331,14 @@ private fun Detail(sec: Sec) {
                 Sec.DAILY -> DailyPage()
                 Sec.REVIEW -> ReviewPage()
                 Sec.WORK -> WorkPage()
+                Sec.SCHED -> SchedulesPage()
+                Sec.STRICT -> StrictPage()
+                Sec.NOTIFS -> NotifsPage()
+                Sec.BACKUP -> BackupPage()
                 Sec.GATE -> GatePage()
                 Sec.BANK -> BankPage()
                 Sec.BLOCK -> BlockPage()
-                Sec.LOOK -> Card(null) { ThemePicker() }
+                Sec.LOOK -> { Card(null) { ThemePicker() }; WidgetCard() }
                 Sec.AI -> AiPage()
                 Sec.PAUSE -> PausePage()
                 Sec.PERMS -> Permissions()
@@ -403,25 +430,9 @@ private fun WorkPage() {
     Card("Days") {
         val s = live()
         val mask = s.workDayMask()
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            DAY_LETTERS.forEachIndexed { i, letter ->
-                val on = mask and (1 shl i) != 0
-                Box(
-                    Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
-                        .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
-                        .border(1.5.dp, if (on) MaterialTheme.colorScheme.primary else extra.stroke, RoundedCornerShape(12.dp))
-                        .clickable { s.workDays = mask xor (1 shl i) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(letter, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
-                        color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
-                }
-            }
-        }
+        DayPicker(mask) { s.workDays = it }
         FlowRow(Modifier.padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Mon–Fri" to 0x1F, "Every day" to 0x7F, "Weekends" to 0x60).forEach { (label, m) ->
-                SelectChip(label, mask == m) { s.workDays = m }
-            }
+            DAY_PRESETS.forEach { (label, m) -> SelectChip(label, mask == m) { s.workDays = m } }
         }
     }
     Card(null) {
@@ -438,6 +449,28 @@ private fun WorkPage() {
         TimeDialog(if (which == "start") "Quiet hours start" else "Quiet hours end",
             if (which == "start") s.workStartMin else s.workEndMin,
             onDismiss = { picking = null }) { if (which == "start") s.workStartMin = it else s.workEndMin = it }
+    }
+}
+
+private val DAY_PRESETS = listOf("Mon–Fri" to 0x1F, "Every day" to 0x7F, "Weekends" to 0x60)
+
+/** Seven day toggles, Monday first. */
+@Composable
+private fun DayPicker(mask: Int, onChange: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        DAY_LETTERS.forEachIndexed { i, letter ->
+            val on = (mask and (1 shl i)) != 0
+            Box(
+                Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
+                    .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .border(1.5.dp, if (on) MaterialTheme.colorScheme.primary else extra.stroke, RoundedCornerShape(12.dp))
+                    .clickable { onChange(mask xor (1 shl i)) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(letter, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+                    color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
+            }
+        }
     }
 }
 
@@ -504,6 +537,7 @@ private fun GatePage() {
             Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.primary)
         }
     }
+    SitesCard()
     Card("Pause length") {
         val s = live()
         IntSlider("Pause on the first open", s.gateBaseSec, 3..20, format = { "$it s" }) { s.gateBaseSec = it }
@@ -719,4 +753,214 @@ fun AppPicker(onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = { s.gatedApps = chosen; onDismiss() }) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+// ---------- Focus schedules
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SchedulesPage() {
+    var editing by remember { mutableStateOf<FocusSchedule?>(null) }
+    Card(null) {
+        Hint("Recurring focus blocks. While one is on, your distracting apps and sites are blocked, the same as a focus session. A schedule runs in quiet hours too.")
+    }
+    Card("Your schedules") {
+        live()
+        val list = Schedules.all()
+        if (list.isEmpty()) Hint("No schedules yet. Add one below.")
+        list.forEach { f ->
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).clickable { editing = f }.padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(f.name, style = MaterialTheme.typography.titleSmall)
+                    Text("${Time.hhmm(f.startMin)}–${Time.hhmm(f.endMin)} · ${Schedules.daysLabel(f.days)}",
+                        style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                }
+                androidx.compose.material3.Switch(checked = f.on, onCheckedChange = { Schedules.upsert(f.copy(on = it)) })
+            }
+        }
+        Text("Tap a schedule to change or delete it.", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(bottom = 6.dp))
+    }
+    Card("Add") {
+        FlowRow(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Schedules.PRESETS.forEach { p -> SelectChip("+ ${p.name}", false) { editing = p } }
+            SelectChip("+ Custom", false) { editing = FocusSchedule("", "Focus", 9 * 60, 12 * 60, 0x1F) }
+        }
+    }
+    editing?.let { e -> ScheduleDialog(e, onDismiss = { editing = null }) }
+}
+
+@Composable
+private fun ScheduleDialog(start: FocusSchedule, onDismiss: () -> Unit) {
+    var f by remember { mutableStateOf(start) }
+    var picking by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (start.id.isEmpty()) "New schedule" else "Edit schedule") },
+        text = {
+            Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                OutlinedTextField(f.name, { f = f.copy(name = it.take(24)) }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true,
+                    shape = RoundedCornerShape(14.dp))
+                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TimeBox("Starts", f.startMin, Modifier.weight(1f).fillMaxHeight()) { picking = "start" }
+                    TimeBox("Ends", f.endMin, Modifier.weight(1f).fillMaxHeight()) { picking = "end" }
+                }
+                if (f.endMin < f.startMin) Hint("Runs overnight. It ends at ${Time.hhmm(f.endMin)} the next day.")
+                DayPicker(f.days) { f = f.copy(days = it) }
+                if (start.id.isNotEmpty()) TextButton(onClick = { Schedules.delete(start.id); onDismiss() }) { Text("Delete schedule", color = Brand.Rose) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = f.name.isNotBlank() && f.startMin != f.endMin && f.days != 0,
+                onClick = { Schedules.upsert(f.copy(name = f.name.trim())); onDismiss() }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+    picking?.let { which ->
+        TimeDialog(if (which == "start") "Starts" else "Ends", if (which == "start") f.startMin else f.endMin, onDismiss = { picking = null }) {
+            f = if (which == "start") f.copy(startMin = it) else f.copy(endMin = it)
+        }
+    }
+}
+
+// ---------- Strict mode
+
+@Composable
+private fun StrictPage() {
+    Card(null) {
+        Hint("Makes the emergency exit harder during a lesson or a focus block. Calls and alarms always work, and the safety time limit still unlocks the phone by itself.")
+    }
+    Card("Exit") {
+        val s = live()
+        listOf(
+            Triple("hold", "Hold to exit", "Hold the button for 2 seconds and pick a reason."),
+            Triple("type", "Type to exit", "Also type \"$EXIT_PHRASE\"."),
+            Triple("wait", "Wait to exit", "Also wait a few minutes before the phone unlocks."),
+        ).forEach { (id, title, desc) ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).clickable { s.exitMode = id }.padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.RadioButton(selected = s.exitMode == id, onClick = { s.exitMode = id })
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = MaterialTheme.typography.titleSmall)
+                    Text(desc, style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                }
+            }
+        }
+        if (s.exitMode == "wait") IntSlider("Wait time", s.exitWaitMin, 2..30, format = { "$it min" }) { s.exitWaitMin = it }
+    }
+}
+
+// ---------- Reminders
+
+@Composable
+private fun NotifsPage() {
+    Card(null) {
+        val s = live()
+        SwitchRow("Evening reminder", s.eveningReminder, "After 7pm, if your streak is at risk or cards are due.") { s.eveningReminder = it }
+        SwitchRow("Weekly report", s.weeklyReport, "Sunday evening: your week in learning and screen time.") { s.weeklyReport = it }
+        Hint("No reminders in quiet hours or while paused.")
+    }
+}
+
+// ---------- Backup
+
+@Composable
+private fun BackupPage() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var status by remember { mutableStateOf<String?>(null) }
+    var confirm by remember { mutableStateOf<android.net.Uri?>(null) }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        status = "Saving…"
+        scope.launch {
+            status = try { withContext(Dispatchers.IO) { Backup.export(ctx, uri) }; "Backup saved." } catch (e: Exception) { "Couldn't save: ${e.message}" }
+        }
+    }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) confirm = uri }
+    Card(null) {
+        Hint("One file with everything: your videos, notes, cards, stats, streak, history and settings. Use it to move to a new phone.")
+        Hint("The file also has your AI keys. Keep it private.")
+        Spacer(Modifier.height(6.dp))
+        GhostButton("Save a backup") { save.launch(Backup.fileName()) }
+        Spacer(Modifier.height(8.dp))
+        GhostButton("Restore from a backup") { open.launch(arrayOf("application/zip", "application/octet-stream")) }
+        status?.let { Hint(it) }
+        Spacer(Modifier.height(8.dp))
+    }
+    confirm?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { confirm = null },
+            title = { Text("Restore this backup?") },
+            text = { Text("This replaces everything in Locked In with the backup. The app then restarts.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirm = null; status = "Restoring…"
+                    scope.launch {
+                        try { withContext(Dispatchers.IO) { Backup.restore(ctx, uri) } } catch (e: Exception) { status = "Couldn't restore: ${e.message}" }
+                    }
+                }) { Text("Restore", color = Brand.Rose) }
+            },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
+        )
+    }
+}
+
+// ---------- Websites (part of the Mindful gate page)
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SitesCard() {
+    var text by remember { mutableStateOf("") }
+    Card("Websites") {
+        val s = live()
+        SwitchRow("Gate websites too", s.siteBlocking, "Works in Chrome, Samsung Internet, Firefox, Edge, Brave, Opera and DuckDuckGo.") { s.siteBlocking = it }
+        if (s.siteBlocking) {
+            FlowRow(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                s.gatedSites.sorted().forEach { site ->
+                    Row(
+                        Modifier.clip(RoundedCornerShape(14.dp)).background(extra.cardHigh).clickable { s.gatedSites = s.gatedSites - site }
+                            .padding(start = 12.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(site, style = MaterialTheme.typography.labelLarge)
+                        Icon(Icons.Rounded.Close, "Remove $site", Modifier.padding(start = 4.dp).size(16.dp), tint = extra.muted)
+                    }
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(text, { text = it.trim() }, Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("example.com") })
+                IconButton(onClick = {
+                    val site = text.lowercase().substringAfter("://").removePrefix("www.").trimEnd('/')
+                    if (site.contains('.')) { s.gatedSites = s.gatedSites + site; text = "" }
+                }) { Icon(Icons.Rounded.Add, "Add website") }
+            }
+            Hint("Tap a site to remove it. Add a path to gate only part of a site, for example youtube.com/shorts.")
+        }
+    }
+}
+
+// ---------- Home-screen widget (part of the Appearance page)
+
+@Composable
+private fun WidgetCard() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    Card("Home-screen widget") {
+        Hint("Shows your streak, XP for today, the lesson and your screen-time bank on the home screen.")
+        Spacer(Modifier.height(6.dp))
+        GhostButton("Add widget to home screen") {
+            scope.launch {
+                val ok = try {
+                    androidx.glance.appwidget.GlanceAppWidgetManager(ctx)
+                        .requestPinGlanceAppWidget(com.lockedin.morning.ui.widget.LockedInWidgetReceiver::class.java)
+                } catch (_: Exception) { false }
+                if (!ok) Toast.makeText(ctx, "Long-press your home screen, tap Widgets, then find Locked In.", Toast.LENGTH_LONG).show()
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+    }
 }

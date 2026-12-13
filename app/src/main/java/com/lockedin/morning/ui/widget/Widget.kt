@@ -1,0 +1,155 @@
+package com.lockedin.morning.ui.widget
+
+import android.content.Context
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.LocalSize
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.LinearProgressIndicator
+import androidx.glance.appwidget.SizeMode
+import androidx.glance.action.actionStartActivity
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.updateAll
+import androidx.glance.background
+import androidx.glance.color.ColorProvider
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
+import androidx.glance.layout.width
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import com.lockedin.morning.App
+import com.lockedin.morning.core.Time
+import com.lockedin.morning.learn.Paths
+import com.lockedin.morning.learn.Progress
+import com.lockedin.morning.ui.main.MainActivity
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+
+/** What the widget shows. */
+data class WidgetData(
+    val streak: Int = 0,
+    val xp: Int = 0,
+    val goal: Int = 50,
+    val lessonDone: Boolean = false,
+    val bankMin: Int = 0,
+    val bankOn: Boolean = true,
+    val next: String = "",
+)
+
+object Widget {
+    val state = MutableStateFlow(WidgetData())
+    private var job: Job? = null
+
+    suspend fun load(): WidgetData {
+        val s = App.settings
+        val d = App.db.days().get(Time.today())
+        val st = try { Progress.streak().days } catch (_: Exception) { 0 }
+        return WidgetData(
+            streak = st, xp = d?.xp ?: 0, goal = s.dailyXpGoal,
+            lessonDone = App.lock.completedDay == Time.today() || (d?.lessons ?: 0) > 0,
+            bankMin = Progress.bankLeft(d) / 60, bankOn = s.bankEnabled,
+            next = Paths.currentUnit()?.title ?: "",
+        ).also { state.value = it }
+    }
+
+    /** Reload and redraw, a moment after the last change (many changes come in a row). */
+    fun refreshSoon() {
+        job?.cancel()
+        job = App.scope.launch {
+            delay(2000)
+            try { load(); LockedInWidget().updateAll(App.ctx) } catch (_: Exception) {}
+        }
+    }
+}
+
+class LockedInWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget = LockedInWidget()
+}
+
+class LockedInWidget : GlanceAppWidget() {
+    override val sizeMode = SizeMode.Responsive(setOf(SMALL, WIDE))
+
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        Widget.load()
+        provideContent {
+            val d by Widget.state.collectAsState()
+            Content(d)
+        }
+    }
+
+    companion object {
+        val SMALL = DpSize(110.dp, 48.dp)
+        val WIDE = DpSize(250.dp, 110.dp)
+    }
+}
+
+private val bg = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF181A22))
+private val fg = ColorProvider(day = Color(0xFF14151B), night = Color(0xFFECECF2))
+private val muted = ColorProvider(day = Color(0xFF6B6F80), night = Color(0xFFA6A8B8))
+private val flame = ColorProvider(day = Color(0xFFE0681A), night = Color(0xFFFF8A3D))
+private val mint = ColorProvider(day = Color(0xFF119A62), night = Color(0xFF3DDC97))
+private val iris = ColorProvider(day = Color(0xFF5A3CE8), night = Color(0xFF7C5CFF))
+private val track = ColorProvider(day = Color(0x225A3CE8), night = Color(0x337C5CFF))
+
+@Composable
+private fun Content(d: WidgetData) {
+    val open = GlanceModifier.clickable(actionStartActivity<MainActivity>())
+    val wide = LocalSize.current.width >= 200.dp && LocalSize.current.height >= 100.dp
+    Column(
+        GlanceModifier.fillMaxSize().background(bg).cornerRadius(22.dp).padding(horizontal = 14.dp, vertical = 10.dp).then(open),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("🔥 ${d.streak}", style = TextStyle(color = flame, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+            Spacer(GlanceModifier.width(10.dp))
+            Text("⚡ ${d.xp}/${d.goal}", style = TextStyle(color = fg, fontSize = 15.sp, fontWeight = FontWeight.Medium))
+            if (wide) {
+                Spacer(GlanceModifier.defaultWeight())
+                Text("Locked In", style = TextStyle(color = muted, fontSize = 12.sp))
+            } else {
+                Spacer(GlanceModifier.width(10.dp))
+                Text(if (d.lessonDone) "✓" else "•", style = TextStyle(color = if (d.lessonDone) mint else iris, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+            }
+        }
+        if (!wide) return@Column
+        Spacer(GlanceModifier.height(8.dp))
+        LinearProgressIndicator(
+            progress = (d.xp.toFloat() / d.goal.coerceAtLeast(1)).coerceIn(0f, 1f),
+            modifier = GlanceModifier.fillMaxWidth().height(6.dp), color = iris, backgroundColor = track,
+        )
+        Spacer(GlanceModifier.height(10.dp))
+        Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(GlanceModifier.defaultWeight()) {
+                Text("Lesson", style = TextStyle(color = muted, fontSize = 11.sp))
+                Text(if (d.lessonDone) "Done ✓" else "Waiting", style = TextStyle(color = if (d.lessonDone) mint else fg, fontSize = 15.sp, fontWeight = FontWeight.Bold))
+            }
+            if (d.bankOn) Column(GlanceModifier.defaultWeight()) {
+                Text("Screen-time bank", style = TextStyle(color = muted, fontSize = 11.sp), maxLines = 1)
+                Text("${d.bankMin} min", style = TextStyle(color = fg, fontSize = 15.sp, fontWeight = FontWeight.Bold))
+            }
+        }
+        if (d.next.isNotEmpty()) {
+            Spacer(GlanceModifier.height(6.dp))
+            Text("Next: ${d.next}", style = TextStyle(color = muted, fontSize = 12.sp), maxLines = 1)
+        }
+    }
+}

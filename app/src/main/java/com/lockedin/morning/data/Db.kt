@@ -144,6 +144,7 @@ interface VideoDao {
     @Update suspend fun update(v: Video)
     @Query("DELETE FROM videos WHERE id = :id") suspend fun delete(id: String)
     @Query("SELECT * FROM videos WHERE status = 2 ORDER BY completedAt DESC") fun done(): Flow<List<Video>>
+    @Query("SELECT * FROM videos WHERE status = 2 ORDER BY completedAt DESC") suspend fun doneNow(): List<Video>
     @Query("SELECT * FROM videos WHERE status = 0 ORDER BY addedAt ASC") fun queue(): Flow<List<Video>>
     @Query("SELECT * FROM videos WHERE status = 0 ORDER BY addedAt ASC LIMIT 1") suspend fun nextQueued(): Video?
     @Query("SELECT id FROM videos WHERE status IN (2,3)") suspend fun seenIds(): List<String>
@@ -156,6 +157,7 @@ interface CardDao {
     @Update suspend fun update(c: Card)
     @Query("DELETE FROM cards WHERE id = :id") suspend fun delete(id: Long)
     @Query("SELECT * FROM cards WHERE videoId = :videoId ORDER BY id") fun forVideo(videoId: String): Flow<List<Card>>
+    @Query("SELECT * FROM cards ORDER BY videoId, id") suspend fun all(): List<Card>
     @Query("SELECT COUNT(*) FROM cards WHERE videoId = :videoId") suspend fun countForVideo(videoId: String): Int
     @Query("SELECT * FROM cards WHERE suspended = 0 AND state != 0 AND due <= :now ORDER BY due ASC LIMIT :limit")
     suspend fun dueReviews(now: Long, limit: Int): List<Card>
@@ -193,7 +195,8 @@ interface DayDao {
 @Dao
 interface EventDao {
     @Insert suspend fun insert(e: Event)
-    @Query("SELECT * FROM events ORDER BY t DESC LIMIT :limit") fun recent(limit: Int): Flow<List<Event>>
+    @Query("SELECT * FROM events WHERE kind != 'gate_open' ORDER BY t DESC LIMIT :limit") fun recent(limit: Int): Flow<List<Event>>
+    @Query("SELECT * FROM events WHERE kind = :kind AND t >= :from") suspend fun since(kind: String, from: Long): List<Event>
     @Query("SELECT COUNT(*) FROM events WHERE kind = :kind") suspend fun count(kind: String): Int
 }
 
@@ -202,6 +205,7 @@ interface AppTimeDao {
     @Query("SELECT * FROM app_time WHERE day = :day AND pkg = :pkg") suspend fun get(day: String, pkg: String): AppTime?
     @Upsert suspend fun upsert(a: AppTime)
     @Query("SELECT * FROM app_time WHERE day >= :from") fun since(from: String): Flow<List<AppTime>>
+    @Query("SELECT * FROM app_time WHERE day >= :from") suspend fun sinceNow(from: String): List<AppTime>
 }
 
 // ====================================================================== database

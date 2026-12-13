@@ -1,6 +1,7 @@
 package com.lockedin.morning.ui.main
 
 import android.widget.Toast
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,6 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.size
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lockedin.morning.App
@@ -63,7 +66,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun LearnScreen(pad: PaddingValues, onVideo: (String) -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val tabs = listOf("Up next", "Library", "Genres")
+    val tabs = listOf("Path", "Queue", "Notes", "Genres")
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.statusBarsPadding().padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
             Text("Learn", style = MaterialTheme.typography.headlineLarge)
@@ -77,8 +80,9 @@ fun LearnScreen(pad: PaddingValues, onVideo: (String) -> Unit) {
         }
         val content = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = pad.calculateBottomPadding() + 24.dp)
         when (tab) {
-            0 -> UpNext(content, onVideo)
-            1 -> Library(content, onVideo)
+            0 -> PathPane(content)
+            1 -> UpNext(content, onVideo)
+            2 -> Library(content, onVideo)
             else -> GenresPane(content)
         }
     }
@@ -120,20 +124,57 @@ private fun UpNext(content: PaddingValues, onVideo: (String) -> Unit) {
     }
 }
 
+/** Your notes library: every finished lesson, searchable, with export to Markdown and Anki. */
 @Composable
 private fun Library(content: PaddingValues, onVideo: (String) -> Unit) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val done by App.db.videos().done().collectAsState(emptyList())
+    var q by rememberSaveable { mutableStateOf("") }
+    fun say(s: String) = Toast.makeText(ctx, s, Toast.LENGTH_LONG).show()
+    val md = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
+        if (uri != null) scope.launch {
+            try { say("Saved ${kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.lockedin.morning.core.Export.markdown(ctx, uri) }} lessons") }
+            catch (e: Exception) { say("Couldn't save: ${e.message}") }
+        }
+    }
+    val anki = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri != null) scope.launch {
+            try { say("Saved ${kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.lockedin.morning.core.Export.anki(ctx, uri) }} cards. In Anki: File → Import.") }
+            catch (e: Exception) { say("Couldn't save: ${e.message}") }
+        }
+    }
+    val words = q.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val shown = if (words.isEmpty()) done else done.filter { v ->
+        val hay = "${v.title} ${v.channel} ${v.summary} ${v.takeaways} ${v.notes}".lowercase()
+        words.all { it in hay }
+    }
     LazyColumn(contentPadding = content, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (done.isEmpty()) item {
             Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("📚", fontSize = 48.sp)
-                Text("No lessons yet", style = MaterialTheme.typography.titleLarge)
-                Text("Finished videos land here with AI notes and flashcards.", style = MaterialTheme.typography.bodyMedium, color = extra.muted)
+                Text("No notes yet", style = MaterialTheme.typography.titleLarge)
+                Text("Finished lessons land here with notes and flashcards.", style = MaterialTheme.typography.bodyMedium, color = extra.muted,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
-        } else item { SectionTitle("${done.size} lessons finished") }
-        items(done, key = { it.id }) { v ->
+        } else {
+            item {
+                OutlinedTextField(q, { q = it }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("Search your notes") },
+                    leadingIcon = { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Search, null) })
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.lockedin.morning.ui.theme.GhostButton("Export notes", Modifier.weight(1f)) { md.launch("LockedIn-notes-${Time.today()}.md") }
+                    com.lockedin.morning.ui.theme.GhostButton("Cards for Anki", Modifier.weight(1f)) { anki.launch("LockedIn-cards-${Time.today()}.txt") }
+                }
+            }
+            item { SectionTitle(if (words.isEmpty()) "${done.size} lessons" else "${shown.size} of ${done.size} match") }
+        }
+        items(shown, key = { it.id }) { v ->
             val score = if (v.quizTotal > 0) "${v.quizScore}/${v.quizTotal} right" else "no quiz"
-            VideoRow(v, sub = "${v.channel} · $score · ${Time.dayOf(v.completedAt)}") { onVideo(v.id) }
+            val snippet = v.summary.ifBlank { v.takeaways.lineSequence().firstOrNull { it.isNotBlank() } ?: "" }.trim()
+            VideoRow(v, sub = if (snippet.isNotEmpty()) snippet else "${v.channel} · $score · ${Time.dayOf(v.completedAt)}") { onVideo(v.id) }
         }
     }
 }
@@ -147,9 +188,9 @@ fun VideoRow(v: Video, sub: String, onClick: () -> Unit) {
         Thumb(v.id, Modifier.width(128.dp), corner = 12.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(v.title, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+            Text(v.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
-            Text(sub, style = MaterialTheme.typography.bodySmall, color = extra.muted, maxLines = 2)
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = extra.muted, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             if (v.durationSec > 0) Text(Time.hm(v.durationSec.toLong()), style = MaterialTheme.typography.labelSmall, color = extra.muted)
         }
     }
@@ -224,5 +265,142 @@ fun ScoreLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = extra.muted, modifier = Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Brand.Mint)
+    }
+}
+
+// ---------------------------------------------------------------------- learning path
+
+/** Choose a learning path, or follow your current one on a map of units. */
+@Composable
+private fun PathPane(content: PaddingValues) {
+    val ctx = LocalContext.current
+    val path = watch { com.lockedin.morning.learn.Paths.current() }
+    val unit = watch { App.settings.pathUnit }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    var jumpTo by remember { mutableStateOf<Int?>(null) }
+    if (path == null || choosing) {
+        PathPicker(content, hasPath = path != null) { choosing = false }
+        return
+    }
+    val done = unit >= path.units.size
+    LazyColumn(contentPadding = content, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            AppCard(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(path.emoji, fontSize = 34.sp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(path.title, style = MaterialTheme.typography.titleLarge)
+                        Text(if (done) "Finished · ${path.units.size} units" else "Unit ${unit + 1} of ${path.units.size}",
+                            style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                com.lockedin.morning.ui.theme.Bar(unit.toFloat() / path.units.size.coerceAtLeast(1), color = Brand.Mint)
+                Spacer(Modifier.height(12.dp))
+                if (done) {
+                    Text("🎓 You finished this path. Pick a new one to keep going.", style = MaterialTheme.typography.bodyMedium)
+                } else {
+                    Text("Next lesson: ${path.units[unit].title}", style = MaterialTheme.typography.titleSmall)
+                    Text("Your daily lesson uses this unit. If no video fits, it uses your genres that day.",
+                        style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 2.dp))
+                    Spacer(Modifier.height(12.dp))
+                    BigButton("Learn this unit now", height = 50.dp) { com.lockedin.morning.guard.Guard.startLesson(ctx, locking = false) }
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.lockedin.morning.ui.theme.GhostButton("Change path", Modifier.weight(1f)) { choosing = true }
+                    com.lockedin.morning.ui.theme.GhostButton("Stop path", Modifier.weight(1f), color = Brand.Rose) { com.lockedin.morning.learn.Paths.stop() }
+                }
+            }
+        }
+        item { SectionTitle("Units · tap one to jump to it") }
+        items(path.units.size) { i -> UnitNode(i, path.units[i].title, unit) { jumpTo = i } }
+    }
+    jumpTo?.let { i ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { jumpTo = null },
+            title = { Text("Go to unit ${i + 1}?") },
+            text = { Text("\"${path.units[i].title}\" becomes your next lesson.") },
+            confirmButton = { TextButton(onClick = { com.lockedin.morning.learn.Paths.goTo(i); jumpTo = null }) { Text("Go") } },
+            dismissButton = { TextButton(onClick = { jumpTo = null }) { Text("Cancel") } },
+        )
+    }
+}
+
+/** One stop on the map. The nodes zigzag down the screen. */
+@Composable
+private fun UnitNode(i: Int, title: String, current: Int, onClick: () -> Unit) {
+    val offsets = listOf(0, 44, 70, 44, 0, -44, -70, -44)
+    val state = when { i < current -> 0; i == current -> 1; else -> 2 }
+    val color = when (state) { 0 -> Brand.Mint; 1 -> MaterialTheme.colorScheme.primary; else -> extra.stroke }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.padding(start = (offsets[i % offsets.size] + 70).dp, end = (70 - offsets[i % offsets.size]).dp)
+                .size(if (state == 1) 76.dp else 64.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(if (state == 2) extra.card else color.copy(alpha = if (state == 1) 1f else 0.9f))
+                .border(3.dp, color, androidx.compose.foundation.shape.CircleShape)
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(when (state) { 0 -> "✓"; 1 -> "▶"; else -> "${i + 1}" }, fontSize = if (state == 1) 26.sp else 22.sp,
+                color = if (state == 2) extra.muted else Color.White, fontWeight = FontWeight.Bold)
+        }
+        Text(title, style = MaterialTheme.typography.labelLarge, color = if (state == 2) extra.muted else MaterialTheme.colorScheme.onSurface,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2,
+            modifier = Modifier.padding(top = 4.dp, bottom = 6.dp, start = (offsets[i % offsets.size] + 40).coerceAtLeast(0).dp,
+                end = (40 - offsets[i % offsets.size]).coerceAtLeast(0).dp))
+    }
+}
+
+@Composable
+private fun PathPicker(content: PaddingValues, hasPath: Boolean, onDone: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var topic by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val hasAi = remember { com.lockedin.morning.learn.Ai.configured() }
+    LazyColumn(contentPadding = content, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Text("Pick a learning path", style = MaterialTheme.typography.titleLarge)
+            Text("Your daily lessons follow the path in order, one unit a day. You can stop or change it at any time.",
+                style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 4.dp))
+            if (hasPath) TextButton(onClick = onDone) { Text("Keep my current path") }
+        }
+        items(com.lockedin.morning.learn.Paths.BUILT_IN, key = { it.id }) { p ->
+            AppCard(Modifier.fillMaxWidth(), onClick = { com.lockedin.morning.learn.Paths.choose(p); onDone() }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(p.emoji, fontSize = 28.sp)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(p.title, style = MaterialTheme.typography.titleMedium)
+                        Text("${p.about} ${p.units.size} units.", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                    }
+                }
+            }
+        }
+        item {
+            SectionTitle("Make your own")
+            AppCard(Modifier.fillMaxWidth()) {
+                Text("Any topic: Spanish, chess, photography, Roman history…", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(topic, { topic = it.take(60) }, Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("What do you want to learn?") })
+                Spacer(Modifier.height(10.dp))
+                BigButton(if (busy) "Writing your path…" else "Create with AI", enabled = hasAi && topic.isNotBlank() && !busy, height = 50.dp) {
+                    busy = true; error = null
+                    scope.launch {
+                        try {
+                            val p = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.lockedin.morning.learn.Paths.generate(topic.trim()) }
+                            com.lockedin.morning.learn.Paths.choose(p); onDone()
+                        } catch (e: Exception) { error = e.message ?: "Something went wrong" }
+                        busy = false
+                    }
+                }
+                if (!hasAi) Text("Needs a free AI key. Add one in Settings → AI keys.", style = MaterialTheme.typography.bodySmall,
+                    color = extra.muted, modifier = Modifier.padding(top = 8.dp))
+                error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Brand.Rose, modifier = Modifier.padding(top = 8.dp)) }
+            }
+        }
     }
 }

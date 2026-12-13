@@ -100,7 +100,7 @@ class LockActivity : ComponentActivity() {
                             Guard.SCREEN_FOCUS -> "focus mode"
                             else -> "the gate"
                         }
-                        ExitDialog(what, onDismiss = { exitAsk = false }) { c ->
+                        ExitDialog(what, strict = r.screen == Guard.SCREEN_LESSON || r.screen == Guard.SCREEN_FOCUS, onDismiss = { exitAsk = false }) { c ->
                             exitAsk = false
                             Guard.emergencyExit(c.reason, c.pauseHours)
                             // On the gate, the exit also lets you into the app for 15 minutes.

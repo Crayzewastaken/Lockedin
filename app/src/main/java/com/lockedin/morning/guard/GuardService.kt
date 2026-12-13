@@ -56,12 +56,26 @@ class GuardService : AccessibilityService() {
             "com.samsung.android.lool", "com.android.vending",
         )
 
+        /** Address-bar view IDs, so the gate and focus also work for websites. */
+        private val BROWSERS = mapOf(
+            "com.android.chrome" to listOf("com.android.chrome:id/url_bar"),
+            "com.chrome.beta" to listOf("com.chrome.beta:id/url_bar"),
+            "com.brave.browser" to listOf("com.brave.browser:id/url_bar"),
+            "com.microsoft.emmx" to listOf("com.microsoft.emmx:id/url_bar"),
+            "com.sec.android.app.sbrowser" to listOf("com.sec.android.app.sbrowser:id/location_bar_edit_text", "com.sec.android.app.sbrowser:id/custom_tab_toolbar_url_bar_text"),
+            "org.mozilla.firefox" to listOf("org.mozilla.firefox:id/mozac_browser_toolbar_url_view", "org.mozilla.firefox:id/url_bar_title"),
+            "com.opera.browser" to listOf("com.opera.browser:id/url_field"),
+            "com.duckduckgo.mobile.android" to listOf("com.duckduckgo.mobile.android:id/omnibarTextInput"),
+        )
+
         private val SHORTS_IDS = listOf("com.google.android.youtube:id/reel_recycler", "com.google.android.youtube:id/reel_player_page_container")
         private val REELS_IDS = listOf("com.instagram.android:id/clips_viewer_view_pager", "com.instagram.android:id/clips_viewer_container")
     }
 
     private val ui = Handler(Looper.getMainLooper())
     private var currentPkg = ""
+    /** The gated site open in the browser right now ("reddit.com"), or null. */
+    private var currentSite: String? = null
     private var imePkgs: Set<String> = emptySet()
     private var registered = false
     private var lastTick = 0L
@@ -146,6 +160,7 @@ class GuardService : AccessibilityService() {
         if (on) {
             val root = try { rootInActiveWindow } catch (_: Exception) { null }
             root?.packageName?.toString()?.let { if (!ignorable(it)) currentPkg = it }
+            readSite()
             countDistraction(dt)
             if (Guard.lessonHolding()) countLockTime(dt)
             checkShorts()
@@ -159,9 +174,26 @@ class GuardService : AccessibilityService() {
 
     /** Time in gated apps: counts toward stats and spends the screen-time bank. */
     private fun countDistraction(dt: Double) {
-        val pkg = currentPkg
-        if (dt <= 0 || pkg !in App.settings.gatedApps) return
-        pendingSec[pkg] = (pendingSec[pkg] ?: 0.0) + dt
+        val key = currentSite?.let { Guard.SITE + it } ?: currentPkg
+        if (dt <= 0 || (key == currentPkg && key !in App.settings.gatedApps)) return
+        pendingSec[key] = (pendingSec[key] ?: 0.0) + dt
+    }
+
+    /** Reads the browser's address bar. Skips it while you are typing in it. */
+    private fun readSite() {
+        val ids = BROWSERS[currentPkg]
+        if (ids == null || !App.settings.siteBlocking) { currentSite = null; return }
+        val root = try { rootInActiveWindow } catch (_: Exception) { null } ?: return
+        var url: String? = null
+        for (id in ids) {
+            val n = try { root.findAccessibilityNodeInfosByViewId(id).firstOrNull() } catch (_: Exception) { null } ?: continue
+            if (n.isFocused) return
+            url = n.text?.toString()
+            if (!url.isNullOrBlank()) break
+        }
+        val site = url?.let { Guard.siteFor(it) }
+        if (site != null && site != currentSite) pendingOpens[Guard.SITE + site] = (pendingOpens[Guard.SITE + site] ?: 0) + 1
+        currentSite = site
     }
 
     private fun flush(force: Boolean = false) {
@@ -210,22 +242,28 @@ class GuardService : AccessibilityService() {
             return
         }
 
-        // 2. Focus session: distracting apps are off-limits.
-        if (Guard.focusActive()) {
+        val site = if (pkg in BROWSERS) currentSite?.let { Guard.SITE + it } else null
+
+        // 2. Focus session or focus schedule: distracting apps and sites are off-limits.
+        if (Guard.blockingFocus()) {
             if (pkg in s.gatedApps) bounce(Guard.SCREEN_FOCUS, pkg, null)
+            else if (site != null) bounce(Guard.SCREEN_FOCUS, site, null)
             return
         }
 
-        // 3. Mindful gate for distracting apps.
-        if (Guard.isGated(pkg)) {
-            if (Guard.hasPass(pkg)) return
-            if (App.lock.passApp == pkg && App.lock.passUntil in 1..Time.now()) {
-                // The time you chose ran out while you were in the app.
-                Guard.endPass()
-                showGate(Guard.SCREEN_TIMES_UP, pkg)
-            } else {
-                showGate(Guard.SCREEN_GATE, pkg)
-            }
+        // 3. Mindful gate for distracting apps and sites.
+        val key = when {
+            Guard.isGated(pkg) -> pkg
+            site != null && Guard.isGatedSite() -> site
+            else -> return
+        }
+        if (Guard.hasPass(key)) return
+        if (App.lock.passApp == key && App.lock.passUntil in 1..Time.now()) {
+            // The time you chose ran out while you were in the app.
+            Guard.endPass()
+            showGate(Guard.SCREEN_TIMES_UP, key)
+        } else {
+            showGate(Guard.SCREEN_GATE, key)
         }
     }
 
@@ -296,7 +334,7 @@ class GuardService : AccessibilityService() {
         val l = App.lock
         val until = when {
             Guard.onBreak() && l.active -> l.breakUntil
-            Guard.focusActive() -> l.focusUntil
+            Guard.blockingFocus() -> Guard.blockEndsAt()
             else -> 0L
         }
         val nm = getSystemService(NotificationManager::class.java) ?: return
@@ -306,7 +344,9 @@ class GuardService : AccessibilityService() {
             return
         }
         if (notifShown == until) return
-        val title = if (Guard.focusActive()) "Focus — distracting apps are blocked" else "Break — the lesson comes back when this hits zero"
+        val sched = Guard.scheduleActive()
+        val title = if (sched != null && !Guard.focusActive()) "${sched.name} — distracting apps are blocked"
+            else if (Guard.focusActive()) "Focus — distracting apps are blocked" else "Break — the lesson comes back when this hits zero"
         val pi = PendingIntent.getActivity(this, 0,
             Intent(this, com.lockedin.morning.ui.main.MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

@@ -44,8 +44,14 @@ object Lessons {
             }
         }
         val seen = db.videos().seenIds().toSet()
+        // A learning path: the next unit's video. If none works, fall back to your genres.
+        try { Paths.pick(minSec, maxSec, seen)?.let { (v, tag) -> pathTags[v.id] = tag; return@withContext v } }
+        catch (e: Exception) { Log.w("LockedIn", "path pick failed: ${e.message}") }
         YouTube.pick(Genres.channelNames(), minSec, maxSec, seen)
     }
+
+    /** Video id → learning path unit tag, for videos picked from a path. */
+    private val pathTags = java.util.concurrent.ConcurrentHashMap<String, String>()
 
     /** Saves the video and starts writing the lesson material in the background. */
     suspend fun start(p: YouTube.Picked) = withContext(Dispatchers.IO) {
@@ -54,7 +60,7 @@ object Lessons {
         db.videos().upsert(
             (old ?: Video(p.id, p.title, p.channel)).copy(
                 title = p.title.ifEmpty { old?.title ?: "" }, channel = p.channel.ifEmpty { old?.channel ?: "" },
-                durationSec = p.lengthSec, genre = Genres.genreOf(p.channel)?.id ?: "", status = VideoStatus.WATCHING,
+                durationSec = p.lengthSec, genre = pathTags[p.id] ?: Genres.genreOf(p.channel)?.id ?: "", status = VideoStatus.WATCHING,
             )
         )
         prepareAsync(p.id)
@@ -178,6 +184,7 @@ object Lessons {
         if (correct == total && total > 0) Progress.notePerfect()
         Progress.bumpNow { it.copy(xp = it.xp + xp, lessons = it.lessons + 1, earnedSec = it.earnedSec + s.earnPerLessonMin * 60) }
         Progress.log("lesson", "Finished: ${v?.title ?: videoId}", "$correct/$total right")
+        if (v != null && v.genre.startsWith("path:")) Paths.onVideoDone(v.genre)
         xp
     }
 
