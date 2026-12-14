@@ -158,6 +158,7 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
     val scope = rememberCoroutineScope()
     val friends by Social.friends.collectAsState()
     val league by Social.league.collectAsState()
+    val groups by Social.groups.collectAsState()
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var tab by remember { mutableStateOf(0) }
@@ -193,9 +194,12 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
         }
         if (cheers.isNotEmpty()) item {
             AppCard(Modifier.fillMaxWidth(), color = Brand.Gold.copy(alpha = 0.15f)) {
-                Text("New cheers", style = MaterialTheme.typography.titleMedium)
+                Text(if (cheers.any { it.note != null }) "News from friends" else "New cheers", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
-                cheers.takeLast(5).forEach { c -> Text("${c.emoji}  ${c.fromEmoji} ${c.name} cheered you on", style = MaterialTheme.typography.bodyMedium) }
+                cheers.takeLast(5).forEach { c ->
+                    Text(if (c.note != null) "🚨  ${c.fromEmoji} ${c.name} ${c.note}" else "${c.emoji}  ${c.fromEmoji} ${c.name} cheered you on",
+                        style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
         item { CodeCard(code) { reload() } }
@@ -203,6 +207,7 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SelectChip("Friends", tab == 0, Modifier.weight(1f)) { tab = 0 }
                 SelectChip("League", tab == 1, Modifier.weight(1f)) { tab = 1 }
+                SelectChip("Groups", tab == 2, Modifier.weight(1f)) { tab = 2 }
             }
         }
         if (tab == 0) {
@@ -215,6 +220,20 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
                 }
                 item { SectionTitle("This week") }
                 itemsIndexed(list, key = { _, p -> p.id }) { i, p -> PersonRow(i + 1, p, zone = null) { if (!p.me) picked = p } }
+            }
+        } else if (tab == 2) {
+            item { GroupForms() }
+            val gs = groups
+            if (gs == null) item { Loading() }
+            else if (gs.isEmpty()) item {
+                Text("No groups yet. Join one with a code, or make one with Pro.",
+                    style = MaterialTheme.typography.bodyMedium, color = extra.muted, modifier = Modifier.padding(vertical = 8.dp))
+            }
+            else gs.forEach { g ->
+                item(key = "g${g.id}") { GroupHeader(g) }
+                itemsIndexed(g.members, key = { _, p -> "g${g.id}-${p.id}" }) { i, p ->
+                    PersonRow(i + 1, p, zone = null) { if (!p.me && friends?.any { it.id == p.id } == true) picked = p }
+                }
             }
         } else {
             val lg = league
@@ -246,6 +265,22 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
                 Column {
                     Text("🔥 ${p.streak} day streak · Level ${p.level} · ${p.totalXp} XP", style = MaterialTheme.typography.bodyMedium)
                     Text(if (p.lessonToday) "Did today's lesson ✓" else "No lesson yet today", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                    val isPartner = friends?.firstOrNull { it.id == p.id }?.partner == true
+                    Spacer(Modifier.height(10.dp))
+                    Text(if (isPartner) "🤝 Your accountability partner. They get a notice when you give up early."
+                        else "An accountability partner gets a notice when you use the emergency exit or end focus early.",
+                        style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                    TextButton(onClick = {
+                        if (!isPartner && !com.lockedin.morning.core.Pro.active) { picked = null; openPro() }
+                        else scope.launch {
+                            val msg = try { Social.setPartner(if (isPartner) null else p.id); if (isPartner) "Partner removed" else "${p.name} is your partner now" } catch (x: Exception) { x.message }
+                            Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+                            picked = null
+                        }
+                    }) {
+                        Text(if (isPartner) "Stop being partners" else "Make accountability partner")
+                        if (!isPartner && !com.lockedin.morning.core.Pro.active) { Spacer(Modifier.width(6.dp)); ProBadge() }
+                    }
                     Spacer(Modifier.height(14.dp))
                     Text("Send a cheer", style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(8.dp))
@@ -352,4 +387,69 @@ private fun PersonRow(rank: Int, p: Social.Person, zone: Color?, onClick: () -> 
         }
         Text("${p.weekXp} XP", style = MaterialTheme.typography.titleSmall, color = Brand.Gold)
     }
+}
+
+/** Join a group with a code, or (Pro) make one. */
+@Composable
+private fun GroupForms() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var code by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    fun go(block: suspend () -> String) {
+        busy = true
+        scope.launch {
+            val msg = try { block() } catch (e: Exception) { e.message }
+            Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+            busy = false
+        }
+    }
+    AppCard(Modifier.fillMaxWidth()) {
+        Text("Study groups are private weekly boards with people you pick.", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(code, { code = it.uppercase().take(6) }, Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(14.dp),
+                placeholder = { Text("Group code") }, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters))
+            Spacer(Modifier.width(8.dp))
+            TextButton(enabled = code.length == 6 && !busy, onClick = { go { Social.joinGroup(code); code = ""; "You joined the group" } }) { Text("Join") }
+        }
+        Spacer(Modifier.height(8.dp))
+        if (com.lockedin.morning.core.Pro.active) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(name, { name = it.take(30) }, Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("New group name") })
+                Spacer(Modifier.width(8.dp))
+                TextButton(enabled = name.isNotBlank() && !busy, onClick = { go { val c = Social.createGroup(name.trim()); name = ""; "Group made. The code is $c" } }) { Text("Make") }
+            }
+        } else ProHint("Pro lets you make your own groups. Anyone can join one.")
+    }
+}
+
+@Composable
+private fun GroupHeader(g: Social.Group) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var leaving by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(g.name, style = MaterialTheme.typography.titleMedium)
+            Text("Code ${g.code} · ${g.members.size} ${if (g.members.size == 1) "person" else "people"} · this week", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+        }
+        TextButton(onClick = {
+            ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, Social.groupInviteText(g)), "Invite to ${g.name}"))
+        }) { Text("Invite") }
+        TextButton(onClick = { leaving = true }) { Text("Leave", color = Brand.Rose) }
+    }
+    if (leaving) AlertDialog(
+        onDismissRequest = { leaving = false },
+        title = { Text("Leave ${g.name}?") },
+        text = { Text("You can join again later with the code ${g.code}.") },
+        confirmButton = { TextButton(onClick = {
+            leaving = false
+            scope.launch { try { Social.leaveGroup(g.id) } catch (e: Exception) { Toast.makeText(ctx, e.message, Toast.LENGTH_SHORT).show() } }
+        }) { Text("Leave", color = Brand.Rose) } },
+        dismissButton = { TextButton(onClick = { leaving = false }) { Text("Cancel") } },
+    )
 }

@@ -67,6 +67,17 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var onboarded by bool(false)
     /** The build whose "What's new" popup was last closed. 0 = never. */
     var seenBuild by int(0)
+
+    // Pro (see core/Pro.kt). proUntil: 0 = none, Long.MAX_VALUE = lifetime.
+    var proKey by str("")
+    var proKind by str("")
+    var proUntil by long(0L)
+    var proChecked by long(0L)
+    var cloudBackupAt by long(0L)
+    /** "solid" or "clear" (Pro). */
+    var widgetStyle by str("solid")
+    /** Saved learning paths (Pro): JSON list of {path, unit}. */
+    var pathLibrary by str("[]")
     /** system | light | dark | black */
     var themeMode by str("system")
     /** iris | ocean | forest | sunset | rose | teal | gold | dynamic */

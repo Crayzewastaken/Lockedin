@@ -21,13 +21,16 @@ object Backup {
     fun fileName(): String = "LockedIn-backup-${Time.today()}.zip"
 
     /** Writes the backup to [uri]. Returns the size in KB. */
-    fun export(ctx: Context, uri: Uri): Int {
+    fun export(ctx: Context, uri: Uri): Int =
+        ctx.contentResolver.openOutputStream(uri)?.use { export(ctx, it) } ?: throw Exception("Couldn't open the file")
+
+    fun export(ctx: Context, out: java.io.OutputStream): Int {
         // Move everything from the write-ahead log into the main database file first.
         App.db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").use { it.moveToFirst() }
         App.settings.sp.edit().commit(); App.lock.sp.edit().commit()
         var bytes = 0L
-        ctx.contentResolver.openOutputStream(uri)?.use { raw ->
-            ZipOutputStream(raw.buffered()).use { zip ->
+        run {
+            ZipOutputStream(out.buffered()).use { zip ->
                 fun add(name: String, f: File) {
                     if (!f.isFile) return
                     zip.putNextEntry(ZipEntry(name)); f.inputStream().use { it.copyTo(zip) }; zip.closeEntry()
@@ -38,16 +41,19 @@ object Backup {
                 File(ctx.dataDir, "shared_prefs").listFiles()?.forEach { add("prefs/${it.name}", it) }
                 ctx.filesDir.walkTopDown().filter { it.isFile }.forEach { add("files/" + it.relativeTo(ctx.filesDir).path, it) }
             }
-        } ?: throw Exception("Couldn't open the file")
+        }
         return (bytes / 1024).toInt()
     }
 
     /** Replaces all data with the backup at [uri], then restarts the app. */
-    fun restore(ctx: Context, uri: Uri) {
+    fun restore(ctx: Context, uri: Uri) =
+        ctx.contentResolver.openInputStream(uri)?.use { restore(ctx, it) } ?: throw Exception("Couldn't open the file")
+
+    fun restore(ctx: Context, input: java.io.InputStream) {
         val tmp = File(ctx.cacheDir, "restore").apply { deleteRecursively(); mkdirs() }
         var marked = false
-        ctx.contentResolver.openInputStream(uri)?.use { raw ->
-            ZipInputStream(raw.buffered()).use { zip ->
+        run {
+            ZipInputStream(input.buffered()).use { zip ->
                 while (true) {
                     val e = zip.nextEntry ?: break
                     if (e.isDirectory) continue
@@ -59,7 +65,7 @@ object Backup {
                     out.outputStream().use { zip.copyTo(it) }
                 }
             }
-        } ?: throw Exception("Couldn't open the file")
+        }
         val db = File(tmp, "db/$DB")
         if (!marked || !db.isFile) { tmp.deleteRecursively(); throw Exception("This is not a Locked In backup") }
 

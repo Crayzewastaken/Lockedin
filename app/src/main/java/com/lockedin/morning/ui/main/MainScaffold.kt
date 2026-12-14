@@ -105,6 +105,7 @@ fun MainScaffold() {
             composable("friends") { FriendsScreen(pad, onSettings = { nav.navigate("settings") }) }
             composable("you") { YouScreen(pad, onSettings = { nav.navigate("settings") }, onReport = { nav.navigate("report") }) }
             composable("report") { ReportScreen(onBack = { nav.popBackStack() }) }
+            composable("pro") { ProScreen(onBack = { nav.popBackStack() }) }
             composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
             composable("video/{id}") { e -> VideoScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) }
         }

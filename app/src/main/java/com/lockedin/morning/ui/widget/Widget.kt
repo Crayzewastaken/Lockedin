@@ -57,6 +57,8 @@ data class WidgetData(
     val next: String = "",
     /** Last 7 days, oldest first: true on a good day. */
     val week: List<Boolean> = emptyList(),
+    /** Pro see-through style. */
+    val clear: Boolean = false,
 )
 
 object Widget {
@@ -77,6 +79,7 @@ object Widget {
             bankMin = Progress.bankLeft(d) / 60, bankOn = s.bankEnabled,
             next = Paths.currentUnit()?.title ?: "",
             week = week,
+            clear = s.widgetStyle == "clear" && com.lockedin.morning.core.Pro.active,
         ).also { state.value = it }
     }
 
@@ -117,6 +120,7 @@ private val muted = ColorProvider(day = Color(0xFF6B6F80), night = Color(0xFFA6A
 private val flame = ColorProvider(day = Color(0xFFE0681A), night = Color(0xFFFF8A3D))
 private val mint = ColorProvider(day = Color(0xFF119A62), night = Color(0xFF3DDC97))
 private val iris = ColorProvider(day = Color(0xFF5A3CE8), night = Color(0xFF7C5CFF))
+private val clearBg = ColorProvider(day = Color(0x66FFFFFF), night = Color(0x66000000))
 private val track = ColorProvider(day = Color(0x225A3CE8), night = Color(0x337C5CFF))
 
 @Composable
@@ -124,7 +128,7 @@ private fun Content(d: WidgetData) {
     val open = GlanceModifier.clickable(actionStartActivity<MainActivity>())
     val wide = LocalSize.current.width >= 200.dp && LocalSize.current.height >= 100.dp
     Column(
-        GlanceModifier.fillMaxSize().background(bg).cornerRadius(22.dp).padding(horizontal = 14.dp, vertical = 10.dp).then(open),
+        GlanceModifier.fillMaxSize().background(if (d.clear) clearBg else bg).cornerRadius(22.dp).padding(horizontal = 14.dp, vertical = 10.dp).then(open),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

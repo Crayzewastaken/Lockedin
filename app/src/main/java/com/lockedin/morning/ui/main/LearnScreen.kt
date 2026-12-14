@@ -406,6 +406,27 @@ private fun PathPicker(content: PaddingValues, hasPath: Boolean, onDone: () -> U
                 style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 4.dp))
             if (hasPath) TextButton(onClick = onDone) { Text("Keep my current path") }
         }
+        item {
+            val saved = remember { com.lockedin.morning.learn.Paths.library() }
+            if (saved.isNotEmpty()) {
+                SectionTitle("Your saved paths")
+                saved.forEach { (p, u) ->
+                    AppCard(Modifier.fillMaxWidth().padding(bottom = 8.dp), onClick = { com.lockedin.morning.learn.Paths.resume(p.id); onDone() }) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(p.emoji, fontSize = 28.sp)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(p.title, style = MaterialTheme.typography.titleMedium)
+                                Text(if (u >= p.units.size) "Finished" else "Go on at unit ${u + 1} of ${p.units.size}",
+                                    style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                            }
+                        }
+                    }
+                }
+            } else if (!com.lockedin.morning.core.Pro.active) {
+                ProHint("Pro saves every path you start, with your place in each one.")
+            }
+        }
         items(com.lockedin.morning.learn.Paths.BUILT_IN, key = { it.id }) { p ->
             AppCard(Modifier.fillMaxWidth(), onClick = { com.lockedin.morning.learn.Paths.choose(p); onDone() }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -436,7 +457,7 @@ private fun PathPicker(content: PaddingValues, hasPath: Boolean, onDone: () -> U
                         busy = false
                     }
                 }
-                if (!hasAi) Text("Needs a free AI key. Add one in Settings → Daily lesson.", style = MaterialTheme.typography.bodySmall,
+                if (!hasAi) Text("Needs a free AI key (Settings → Daily lesson) or Pro.", style = MaterialTheme.typography.bodySmall,
                     color = extra.muted, modifier = Modifier.padding(top = 8.dp))
                 error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Brand.Rose, modifier = Modifier.padding(top = 8.dp)) }
             }

@@ -43,6 +43,16 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(55, listOf(
+            Item("⭐", "Locked In Pro", "Try it free for 7 days. Settings → Locked In Pro."),
+            Item("🤖", "AI with no key", "With Pro, lessons, quizzes and paths work without your own AI key."),
+            Item("☁️", "Cloud backup", "An encrypted backup every day. Restore it on a new phone with your key."),
+            Item("🤝", "Accountability partner", "Tap a friend → Make accountability partner. They hear about it when you give up early."),
+            Item("👥", "Study groups", "Friends → Groups. Join with a code. Pro makes new groups."),
+            Item("📈", "Insights", "The You tab shows 6 months of trends with Pro."),
+            Item("🗺️", "Saved paths", "With Pro, every path you start is kept, with your place in it."),
+            Item("🎨", "Colours and widget", "4 new colours and a see-through widget with Pro."),
+        )),
         Note(54, listOf(
             Item("📖", "Full guide in the app", "All features now has the whole guide: setup, the lesson, every focus tool, reminders and backup. Settings → Backup & about → All features."),
         )),
@@ -119,6 +129,16 @@ object WhatsNew {
             Item("📊", "Weekly report", "Sunday after 6 pm."),
             Item("👏", "Cheers and league", "When a friend cheers you on, or someone passes you in your league."),
             Item("⚙️", "Turn them off", "Settings → Reminders. Each one has its own switch. No reminders in quiet hours or while paused."),
+        )),
+        Section("Locked In Pro", listOf(
+            Item("⭐", "Free trial", "Settings → Locked In Pro → Start the free trial. 7 days, no card."),
+            Item("🔑", "Your key", "A Pro key looks like LI-XXXX-XXXX-XXXX. Keep it. Type it on a new phone to get Pro back."),
+            Item("🤖", "AI with no key", "Pro uses Locked In AI when you have no Gemini key. Your own key comes first."),
+            Item("☁️", "Cloud backup", "Once a day, locked with your key. Restore it from the Pro screen."),
+            Item("🤝", "Accountability partner", "Tap a friend → Make accountability partner."),
+            Item("👥", "Study groups", "Friends → Groups. Anyone can join with a code. Pro makes groups."),
+            Item("📈", "Insights", "6 months of trends in the You tab."),
+            Item("📅", "Limits on free", "Free has 2 schedules and Hold to exit. Pro has more."),
         )),
         Section("Home screen and backup", listOf(
             Item("📱", "Widget", "Long-press the home screen → Widgets → Locked In. Drag it to the home screen. The large size shows the most."),

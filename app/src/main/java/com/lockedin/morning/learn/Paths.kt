@@ -108,12 +108,45 @@ object Paths {
     fun currentUnit(): PathUnit? = current()?.units?.getOrNull(s.pathUnit)
 
     fun choose(p: LearningPath) {
+        if (library().any { it.first.id == p.id }) { resume(p.id); return }
+        shelveCurrent()
         s.pathJson = toJson(p).toString()
         s.pathUnit = 0
         Progress.log("path", "Started a learning path: ${p.title}")
     }
 
-    fun stop() { s.pathJson = ""; s.pathUnit = 0 }
+    fun stop() { shelveCurrent(); s.pathJson = ""; s.pathUnit = 0 }
+
+    // ------------------------------------------------------------------ library (Pro)
+
+    /** Saved paths with the unit you reached in each. Newest first. */
+    fun library(): List<Pair<LearningPath, Int>> = try {
+        val a = org.json.JSONArray(s.pathLibrary)
+        (0 until a.length()).map { val o = a.getJSONObject(it); fromJson(o.getJSONObject("path")) to o.optInt("unit") }
+    } catch (_: Exception) { emptyList() }
+
+    private fun saveLibrary(list: List<Pair<LearningPath, Int>>) {
+        s.pathLibrary = org.json.JSONArray(list.take(30).map { JSONObject().put("path", toJson(it.first)).put("unit", it.second) }).toString()
+    }
+
+    /** Pro: keep the current path and your place in it before it is replaced. */
+    private fun shelveCurrent() {
+        val c = current() ?: return
+        if (!com.lockedin.morning.core.Pro.active) return
+        saveLibrary(listOf(c to s.pathUnit) + library().filter { it.first.id != c.id })
+    }
+
+    /** Switch to a saved path, at the unit where you stopped. */
+    fun resume(id: String) {
+        val e = library().firstOrNull { it.first.id == id } ?: return
+        shelveCurrent()
+        saveLibrary(library().filter { it.first.id != id })
+        s.pathJson = toJson(e.first).toString()
+        s.pathUnit = e.second
+        Progress.log("path", "Back to a learning path: ${e.first.title}")
+    }
+
+    fun forget(id: String) = saveLibrary(library().filter { it.first.id != id })
 
     fun goTo(unit: Int) { current()?.let { s.pathUnit = unit.coerceIn(0, it.units.size) } }
 

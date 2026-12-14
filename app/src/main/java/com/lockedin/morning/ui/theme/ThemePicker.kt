@@ -73,6 +73,11 @@ fun ThemePicker() {
     Spacer(Modifier.height(10.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Themes.ACCENTS.forEach { a -> Swatch(a.name, Brush.linearGradient(listOf(a.heroA, a.heroB)), accent == a.id) { s.accent = a.id } }
+        Themes.PRO_ACCENTS.forEach { a ->
+            Swatch(a.name, Brush.linearGradient(listOf(a.heroA, a.heroB)), accent == a.id, pro = !com.lockedin.morning.core.Pro.active) {
+                if (com.lockedin.morning.core.Pro.active) s.accent = a.id else com.lockedin.morning.ui.main.openPro()
+            }
+        }
         if (Build.VERSION.SDK_INT >= 31) {
             val dyn = Brush.sweepGradient(listOf(Color(0xFFFF6B9A), Color(0xFFFFC53D), Color(0xFF3DD68C), Color(0xFF5B9BFF), Color(0xFF8B6CFF), Color(0xFFFF6B9A)))
             Swatch("Wallpaper", dyn, accent == Themes.DYNAMIC) { s.accent = Themes.DYNAMIC }
@@ -81,7 +86,7 @@ fun ThemePicker() {
 }
 
 @Composable
-private fun Swatch(name: String, brush: Brush, selected: Boolean, onClick: () -> Unit) {
+private fun Swatch(name: String, brush: Brush, selected: Boolean, pro: Boolean = false, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(58.dp).clickable(onClick = onClick)) {
         Box(
             Modifier.size(50.dp)
@@ -91,6 +96,7 @@ private fun Swatch(name: String, brush: Brush, selected: Boolean, onClick: () ->
             contentAlignment = Alignment.Center,
         ) {
             if (selected) Icon(Icons.Rounded.Check, null, tint = Color.White)
+            else if (pro) Text("PRO", style = MaterialTheme.typography.labelSmall, color = Color.White)
         }
         Text(name, style = MaterialTheme.typography.labelSmall, color = extra.muted, modifier = Modifier.padding(top = 4.dp), maxLines = 1)
     }

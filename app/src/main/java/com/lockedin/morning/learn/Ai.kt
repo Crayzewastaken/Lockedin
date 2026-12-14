@@ -32,10 +32,15 @@ object Ai {
     fun hasGroq() = s.groqKey.isNotBlank()
     fun hasOpenRouter() = s.openRouterKey.isNotBlank()
     fun hasClaude() = s.claudeKey.isNotBlank()
-    fun configured() = hasGemini() || hasGroq() || hasOpenRouter() || hasClaude()
+    /** Pro with no own Gemini key: Gemini through the Locked In server. */
+    fun hasCloud() = !hasGemini() && com.lockedin.morning.core.Pro.active
+    private fun geminiReady() = hasGemini() || hasCloud()
+    private fun geminiName() = if (hasGemini()) "Gemini" else "Locked In AI"
+    fun configured() = geminiReady() || hasGroq() || hasOpenRouter() || hasClaude()
 
     fun providerNames(): List<String> = buildList {
         if (hasGemini()) add("Gemini")
+        if (hasCloud()) add("Locked In AI")
         if (hasGroq()) add("Groq")
         if (hasOpenRouter()) add("OpenRouter")
         if (hasClaude()) add("Claude")
@@ -47,12 +52,12 @@ object Ai {
     fun makePack(title: String, channel: String, videoId: String, transcript: String, questions: Int): Pack {
         val errors = mutableListOf<String>()
         val hasT = transcript.length >= 400
-        if (hasGemini() && (hasT || videoId.isNotEmpty())) {
+        if (geminiReady() && (hasT || videoId.isNotEmpty())) {
             try {
                 val raw = gemini(packPrompt(title, channel, if (hasT) transcript else "", questions, watch = !hasT),
                     if (hasT) null else "https://www.youtube.com/watch?v=$videoId")
-                return parsePack(raw, "Gemini")
-            } catch (e: Exception) { errors.add("Gemini: ${e.message}") }
+                return parsePack(raw, geminiName())
+            } catch (e: Exception) { errors.add("${geminiName()}: ${e.message}") }
         }
         if (hasT) {
             if (hasGroq()) try {
@@ -67,7 +72,7 @@ object Ai {
             builtIn(transcript, questions)?.let { return it }
             errors.add("Built-in quiz: transcript too short")
         } else {
-            errors.add("No transcript for this video" + if (!hasGemini()) " (add a free Gemini key so the AI can watch it)" else "")
+            errors.add("No transcript for this video" + if (!geminiReady()) " (add a free Gemini key, or get Pro, so the AI can watch it)" else "")
         }
         throw Exception(errors.joinToString("\n"))
     }
@@ -140,7 +145,7 @@ object Ai {
     /** Text-only request through the first provider that works. */
     fun ask(prompt: String): String {
         val errors = mutableListOf<String>()
-        if (hasGemini()) try { return gemini(prompt, null) } catch (e: Exception) { errors.add("Gemini: ${e.message}") }
+        if (geminiReady()) try { return gemini(prompt, null) } catch (e: Exception) { errors.add("${geminiName()}: ${e.message}") }
         if (hasGroq()) try { return openAi(GROQ, s.groqKey, s.groqModel, prompt) } catch (e: Exception) { errors.add("Groq: ${e.message}") }
         if (hasOpenRouter()) try { return openAi(OPENROUTER, s.openRouterKey, s.openRouterModel, prompt) } catch (e: Exception) { errors.add("OpenRouter: ${e.message}") }
         if (hasClaude()) try { return claude(prompt) } catch (e: Exception) { errors.add("Claude: ${e.message}") }
@@ -151,7 +156,7 @@ object Ai {
     fun test(provider: String): String {
         val p = "Reply with just the word OK."
         val r = when (provider) {
-            "Gemini" -> gemini(p, null)
+            "Gemini", "Locked In AI" -> gemini(p, null)
             "Groq" -> openAi(GROQ, s.groqKey, s.groqModel, p)
             "OpenRouter" -> openAi(OPENROUTER, s.openRouterKey, s.openRouterModel, p)
             "Claude" -> claude(p)
@@ -225,7 +230,11 @@ object Ai {
             val left = ((giveUpAt - System.currentTimeMillis()) / 1000).toInt()
             if (left < 10) break
             try {
-                val resp = Http.post("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent", body,
+                val cloud = !hasGemini()
+                val resp = if (cloud) Http.post("${com.lockedin.morning.core.Pro.AI_URL}?model=$model", body,
+                    mapOf("apikey" to com.lockedin.morning.core.Social.KEY, "x-li-key" to s.proKey, "Content-Type" to "application/json"),
+                    timeoutSec = minOf(150, left))
+                else Http.post("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent", body,
                     mapOf("x-goog-api-key" to s.geminiKey.trim(), "Content-Type" to "application/json"), timeoutSec = minOf(150, left))
                 val j = JSONObject(resp)
                 val cand = j.optJSONArray("candidates")?.optJSONObject(0)
@@ -235,6 +244,7 @@ object Ai {
                 if (out.isNotBlank()) { sp.edit().putString("geminiWorking", model).apply(); return out }
                 last = Exception("$model: empty reply (${cand?.optString("finishReason") ?: "no text"})")
             } catch (e: Http.HttpError) {
+                if (!hasGemini() && e.code in listOf(401, 403, 503)) throw Exception(friendly(e))
                 if (e.code == 401 || (e.code == 403 && e.message?.contains("model", true) != true)) throw Exception("key rejected — copy it again from aistudio.google.com/apikey")
                 if (e.code == 400 && e.message?.contains("token", true) == true) throw Exception("video too long for the free tier")
                 last = Exception("$model: ${friendly(e)}")

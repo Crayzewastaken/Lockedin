@@ -25,7 +25,7 @@ import java.security.SecureRandom
 object Social {
     private const val URL = "https://hxoxivbfxzrkszwevjin.supabase.co/rest/v1/rpc/"
     // Publishable key: safe to ship. It can only call the li_* functions.
-    private const val KEY = "sb_publishable_ZwFMJsLW-qd_Xy5GEfB3YQ_wGksAlmf"
+    const val KEY = "sb_publishable_ZwFMJsLW-qd_Xy5GEfB3YQ_wGksAlmf"
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
 
     @Serializable
@@ -42,22 +42,30 @@ object Social {
         @SerialName("week_xp") val weekXp: Int = 0,
         @SerialName("last_seen") val lastSeen: String = "",
         val me: Boolean = false,
+        /** My accountability partner (only in the friends list). */
+        val partner: Boolean = false,
     )
 
     @Serializable
     data class League(val tier: Int, val week: String, val ends: String, val members: List<Person>)
 
     @Serializable
-    data class Cheer(val name: String, val emoji: String, @SerialName("from_emoji") val fromEmoji: String, val at: String)
+    data class Cheer(val name: String, val emoji: String, @SerialName("from_emoji") val fromEmoji: String, val at: String,
+                     /** Set for partner alerts, for example "used the emergency exit". */
+                     val note: String? = null)
+
+    @Serializable
+    data class Group(val id: Long, val name: String, val code: String, val owner: Boolean = false, val members: List<Person> = emptyList())
 
     class SocialError(msg: String) : Exception(msg)
 
     val friends = MutableStateFlow<List<Person>?>(null)
     val league = MutableStateFlow<League?>(null)
+    val groups = MutableStateFlow<List<Group>?>(null)
 
     val on get() = App.settings.socialOn && App.settings.socialSecret.isNotEmpty()
 
-    private fun call(fn: String, args: JsonObject): String {
+    fun call(fn: String, args: JsonObject): String {
         try {
             return Http.post(URL + fn, args.toString(), mapOf("apikey" to KEY, "Content-Type" to "application/json"), timeoutSec = 20)
         } catch (e: Http.HttpError) {
@@ -105,7 +113,7 @@ object Social {
         try { call("li_delete", args()) } catch (_: SocialError) {}
         val s = App.settings
         s.socialOn = false; s.socialSecret = ""; s.socialCode = ""; s.socialId = ""
-        friends.value = null; league.value = null
+        friends.value = null; league.value = null; groups.value = null
     }
 
     private var lastSync = 0L
@@ -142,10 +150,54 @@ object Social {
     /** Sync, then load friends and the league. */
     suspend fun refresh() = withContext(Dispatchers.IO) {
         if (!on) return@withContext
-        syncNow(force = true)
+        try { syncNow(force = true) } catch (e: SocialError) {
+            // The server lost this phone (for example, the data was deleted). Register again with the same secret.
+            if (e.message != "not registered") throw e
+            join(App.settings.socialName.ifBlank { App.settings.name.ifBlank { "Learner" } }, App.settings.socialEmoji)
+        }
         friends.value = json.decodeFromString<List<Person>>(call("li_friends", args()))
         league.value = json.decodeFromString<League>(call("li_league", args()))
+        try { loadGroups() } catch (_: SocialError) {}
     }
+
+    // ------------------------------------------------------------------ Pro: partner and groups
+
+    /** Pick [id] as accountability partner, or null to stop. Needs Pro to pick. */
+    suspend fun setPartner(id: String?) = withContext(Dispatchers.IO) {
+        call("li_set_partner", args("p_key" to App.settings.proKey, "p_id" to id))
+        friends.value = friends.value?.map { it.copy(partner = it.id == id) }
+    }
+
+    /** Tell my partner that I gave up early. Never throws, never blocks. */
+    fun alertPartner(note: String) {
+        if (!on) return
+        App.scope.launch(Dispatchers.IO) { try { call("li_alert", args("p_note" to note)) } catch (_: Exception) {} }
+    }
+
+    suspend fun loadGroups(): List<Group> = withContext(Dispatchers.IO) {
+        json.decodeFromString<List<Group>>(call("li_groups", args())).also { groups.value = it }
+    }
+
+    /** Needs Pro. Returns the join code. */
+    suspend fun createGroup(name: String): String = withContext(Dispatchers.IO) {
+        val r = json.parseToJsonElement(call("li_group_create", args("p_key" to App.settings.proKey, "p_name" to name))).jsonObject
+        loadGroups()
+        r["code"]!!.jsonPrimitive.content
+    }
+
+    suspend fun joinGroup(code: String) = withContext(Dispatchers.IO) {
+        call("li_group_join", args("p_code" to code.trim().uppercase()))
+        loadGroups()
+    }
+
+    suspend fun leaveGroup(id: Long) = withContext(Dispatchers.IO) {
+        call("li_group_leave", args("p_id" to id))
+        groups.value = groups.value?.filterNot { it.id == id }
+    }
+
+    fun groupInviteText(g: Group): String =
+        "Join my study group \"${g.name}\" on Locked In. The code is ${g.code}.\n" +
+            "Get the app: https://github.com/Crayzewastaken/Lockedin/releases/latest/download/LockedIn.apk"
 
     /** Just the league (no sync). */
     suspend fun loadLeague(): League = withContext(Dispatchers.IO) {

@@ -201,6 +201,7 @@ private fun Home(onOpen: (Sec) -> Unit) {
         val groups = Sec.entries.groupBy { it.group }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp)) {
             item { StatusCard() }
+            item { ProBanner() }
             groups.forEach { (name, list) ->
                 item(key = "h-$name") { SectionTitle(name, Modifier.padding(top = 14.dp, start = 4.dp)) }
                 list.chunked(cols).forEachIndexed { i, row ->
@@ -217,6 +218,26 @@ private fun Home(onOpen: (Sec) -> Unit) {
             }
             item { Spacer(Modifier.height(16.dp)) }
         }
+    }
+}
+
+/** Opens the Pro screen. Shows the trial or the days left. */
+@Composable
+private fun ProBanner() {
+    live()
+    Row(
+        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(20.dp)).background(Brand.Gold.copy(alpha = 0.13f))
+            .clickable { openPro() }.padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ProBadge()
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Locked In Pro", style = MaterialTheme.typography.titleSmall)
+            Text(if (com.lockedin.morning.core.Pro.active) com.lockedin.morning.core.Pro.status() else "AI with no key, cloud backup, study groups and more. Try it free.",
+                style = MaterialTheme.typography.bodySmall, color = extra.muted)
+        }
+        Icon(Icons.Rounded.ChevronRight, null, tint = extra.muted)
     }
 }
 
@@ -569,6 +590,8 @@ private fun BlockPage() {
 private fun AiPage() {
     Card(null) {
         Hint("AI writes your notes, quiz and flashcards, and grades \"explain it back\". Without a key, a simpler built-in quiz is used.")
+        if (com.lockedin.morning.core.Pro.active) Hint("Pro: with no Gemini key, Locked In AI is used. Your own key comes first.")
+        else ProHint("Pro gives you AI with no key.")
     }
     Card("Keys") {
         val s = live()
@@ -788,9 +811,12 @@ private fun SchedulesPage() {
     }
     Card("Add") {
         FlowRow(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Schedules.PRESETS.forEach { p -> SelectChip("+ ${p.name}", false) { editing = p } }
-            SelectChip("+ Custom", false) { editing = FocusSchedule("", "Focus", 9 * 60, 12 * 60, 0x1F) }
+            val full = !com.lockedin.morning.core.Pro.active && Schedules.all().size >= com.lockedin.morning.core.Pro.FREE_SCHEDULES
+            fun add(f: FocusSchedule) { if (full) openPro() else editing = f }
+            Schedules.PRESETS.forEach { p -> SelectChip("+ ${p.name}", false) { add(p) } }
+            SelectChip("+ Custom", false) { add(FocusSchedule("", "Focus", 9 * 60, 12 * 60, 0x1F)) }
         }
+        if (!com.lockedin.morning.core.Pro.active) ProHint("Free has ${com.lockedin.morning.core.Pro.FREE_SCHEDULES} schedules. Pro has no limit.")
     }
     editing?.let { e -> ScheduleDialog(e, onDismiss = { editing = null }) }
 }
@@ -842,11 +868,16 @@ private fun StrictPage() {
             Triple("type", "Type to exit", "Also type \"$EXIT_PHRASE\"."),
             Triple("wait", "Wait to exit", "Also wait a few minutes before the phone unlocks."),
         ).forEach { (id, title, desc) ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).clickable { s.exitMode = id }.padding(vertical = 6.dp),
+            val locked = id != "hold" && !com.lockedin.morning.core.Pro.active
+            val pick = { if (locked) openPro() else s.exitMode = id }
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).clickable { pick() }.padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                androidx.compose.material3.RadioButton(selected = s.exitMode == id, onClick = { s.exitMode = id })
+                androidx.compose.material3.RadioButton(selected = s.exitMode == id, onClick = { pick() })
                 Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleSmall)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(title, style = MaterialTheme.typography.titleSmall)
+                        if (locked) { Spacer(Modifier.width(6.dp)); ProBadge() }
+                    }
                     Text(desc, style = MaterialTheme.typography.bodySmall, color = extra.muted)
                 }
             }
@@ -1047,6 +1078,13 @@ private fun WidgetCard() {
     Card("Home-screen widget") {
         Hint("Shows your streak, XP for today, the lesson and your screen-time bank on the home screen.")
         Spacer(Modifier.height(6.dp))
+        val s = live()
+        if (com.lockedin.morning.core.Pro.active) {
+            SwitchRow("See-through background", s.widgetStyle == "clear", "Shows your wallpaper behind the widget.") {
+                s.widgetStyle = if (it) "clear" else "solid"
+                com.lockedin.morning.ui.widget.Widget.refreshSoon()
+            }
+        } else ProHint("Pro adds a see-through widget.")
         GhostButton("Add widget to home screen") {
             scope.launch {
                 val ok = try {

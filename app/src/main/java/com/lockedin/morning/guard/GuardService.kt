@@ -340,7 +340,7 @@ class GuardService : AccessibilityService() {
         if (bounceTimes.size >= 25 && LockActivity.current == null) {
             bounceTimes.clear()
             if (Guard.lessonActive()) Guard.finishLesson("Auto-unlocked (lock screen wouldn't open)")
-            if (Guard.focusActive()) Guard.endFocus(false)
+            if (Guard.focusActive()) Guard.endFocus(false, alert = false)
             return
         }
         Guard.open(this, screen, pkg, msg)

@@ -177,6 +177,7 @@ fun YouScreen(pad: PaddingValues, onSettings: () -> Unit, onReport: () -> Unit =
                     color = extra.muted, modifier = Modifier.padding(top = 10.dp))
             }
         }
+        item { Insights() }
         item {
             SectionTitle("Distracting apps · last 7 days")
             AppCard(Modifier.fillMaxWidth()) {
@@ -228,5 +229,53 @@ fun YouScreen(pad: PaddingValues, onSettings: () -> Unit, onReport: () -> Unit =
                 Text(java.time.Instant.ofEpochMilli(e.t).atZone(Time.zone()).format(fmt), style = MaterialTheme.typography.labelSmall, color = extra.muted)
             }
         }
+    }
+}
+
+/** Pro: 6 months of learning against distracting time, and your best day of the week. */
+@Composable
+private fun Insights() {
+    SectionTitle("Insights · 6 months")
+    AppCard(Modifier.fillMaxWidth()) {
+        if (!com.lockedin.morning.core.Pro.active) {
+            Text("See your trend month by month: learning against distracting time, your best month and your best day of the week.",
+                style = MaterialTheme.typography.bodySmall, color = extra.muted)
+            ProHint("Unlock Insights with Pro.")
+            return@AppCard
+        }
+        val start = Time.todayDate().withDayOfMonth(1).minusMonths(5)
+        val days by produceState(emptyList<com.lockedin.morning.data.DayStat>()) { value = App.db.days().sinceNow(Time.format(start)) }
+        val months = (0..5).map { start.plusMonths(it.toLong()) }
+        val byMonth = days.groupBy { it.day.take(7) }
+        fun learn(l: List<com.lockedin.morning.data.DayStat>) = l.sumOf { it.watchSec + it.reviews * 10 } / 60
+        fun distract(l: List<com.lockedin.morning.data.DayStat>) = l.sumOf { it.distractSec } / 60
+        val rows = months.map { m -> val l = byMonth[m.toString().take(7)].orEmpty(); Triple(m, learn(l), distract(l)) }
+        val top = rows.maxOf { maxOf(it.second, it.third) }.coerceAtLeast(1)
+        Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("■ ", color = Brand.Mint); Text("learning   ", style = MaterialTheme.typography.labelSmall, color = extra.muted)
+            Text("■ ", color = Brand.Rose); Text("distracting", style = MaterialTheme.typography.labelSmall, color = extra.muted)
+        }
+        rows.forEach { (m, l, d) ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(m.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()), style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.width(40.dp))
+                Column(Modifier.weight(1f)) {
+                    Bar(l.toFloat() / top, color = Brand.Mint)
+                    Spacer(Modifier.height(3.dp))
+                    Bar(d.toFloat() / top, color = Brand.Rose)
+                }
+                Text("${l}m · ${d}m", style = MaterialTheme.typography.labelSmall, color = extra.muted,
+                    modifier = Modifier.width(84.dp), textAlign = TextAlign.End)
+            }
+        }
+        val best = rows.filter { it.second > 0 }.maxByOrNull { it.second }
+        val byDow = days.groupBy { java.time.LocalDate.parse(it.day).dayOfWeek }.mapValues { (_, l) -> l.sumOf { it.xp } / l.size.coerceAtLeast(1) }
+        val bestDow = byDow.maxByOrNull { it.value }
+        Spacer(Modifier.height(8.dp))
+        if (best != null) Text("Best month: ${best.first.month.getDisplayName(TextStyle.FULL, Locale.getDefault())}, ${best.second} min learning.",
+            style = MaterialTheme.typography.bodyMedium)
+        if (bestDow != null && bestDow.value > 0) Text("Best day: ${bestDow.key.getDisplayName(TextStyle.FULL, Locale.getDefault())}s, ${bestDow.value} XP on average.",
+            style = MaterialTheme.typography.bodyMedium)
+        if (best == null) Text("Not enough data yet. Check back after a few lessons.", style = MaterialTheme.typography.bodySmall, color = extra.muted)
     }
 }

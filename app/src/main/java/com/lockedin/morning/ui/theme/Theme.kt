@@ -101,8 +101,15 @@ object Themes {
         Accent("gold", "Gold", Color(0xFFFFC53D), Color(0xFFB7791F), Color(0xFFF5B82E), Color(0xFF9A4A0B)),
     )
     const val DYNAMIC = "dynamic"
+    /** Pro colours. */
+    val PRO_ACCENTS = listOf(
+        Accent("midnight", "Midnight", Color(0xFF8FA8FF), Color(0xFF2F3F9E), Color(0xFF3B4BB8), Color(0xFF0F1640)),
+        Accent("cherry", "Cherry", Color(0xFFFF5C6C), Color(0xFFC0182B), Color(0xFFE5323F), Color(0xFF6E0A1E)),
+        Accent("lavender", "Lavender", Color(0xFFC6A8FF), Color(0xFF7C4DDB), Color(0xFFB08CFF), Color(0xFF5B2DB3)),
+        Accent("aurora", "Aurora", Color(0xFF5EEAD4), Color(0xFF0E7490), Color(0xFF22D3EE), Color(0xFF7C3AED)),
+    )
     val MODES = listOf("system" to "System", "light" to "Light", "dark" to "Dark", "black" to "Pure black")
-    fun accent(id: String) = ACCENTS.firstOrNull { it.id == id } ?: ACCENTS[0]
+    fun accent(id: String) = (ACCENTS + PRO_ACCENTS).firstOrNull { it.id == id } ?: ACCENTS[0]
 }
 
 /** Gradient for hero cards, matching the current theme. */

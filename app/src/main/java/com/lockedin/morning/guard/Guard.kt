@@ -124,8 +124,9 @@ object Guard {
     }
 
     /** Ends focus. Full minutes count either way; finishing gives a bonus. */
-    fun endFocus(completed: Boolean) {
+    fun endFocus(completed: Boolean, alert: Boolean = true) {
         if (l.focusStartedAt == 0L) return
+        if (!completed && alert) com.lockedin.morning.core.Social.alertPartner("ended a focus session early")
         val mins = ((minOf(Time.now(), l.focusUntil) - l.focusStartedAt) / 60_000L).toInt().coerceAtLeast(0)
         val xp = mins / 5 + if (completed) 10 else 0
         Progress.bump { it.copy(focusMin = it.focusMin + mins, xp = it.xp + xp) }
@@ -200,8 +201,9 @@ object Guard {
     fun emergencyExit(reason: String, pauseHours: Int) {
         Progress.bump { it.copy(exits = it.exits + 1) }
         if (pauseHours > 0) pause(pauseHours)
+        com.lockedin.morning.core.Social.alertPartner("used the emergency exit")
         if (l.active) finishLesson("Emergency exit", reason)
-        if (focusActive()) endFocus(false)
+        if (focusActive()) endFocus(false, alert = false)
         scheduleActive()?.let { l.scheduleSkipUntil = Schedules.endsAt(it) }
         l.exitWaitUntil = 0L
         Progress.log("exit", "Emergency exit", reason + if (pauseHours > 0) " · paused ${pauseHours}h" else "")

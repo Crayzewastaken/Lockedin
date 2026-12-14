@@ -26,6 +26,8 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         weekly()
         cheers()
         recap()
+        Pro.refresh()
+        Pro.autoBackup()
         com.lockedin.morning.learn.Lessons.prefetchAsync()
         if (!s.onboarded || !s.eveningReminder || s.isPaused() || com.lockedin.morning.guard.Guard.inWorkHours() || Time.hour() < 19) return Result.success()
         if (s.sp.getString("remindedDay", "") == Time.today()) return Result.success()
@@ -46,7 +48,12 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         if (!Social.on) return
         try {
             Social.syncNow()
-            val c = Social.inbox()
+            val all = Social.inbox()
+            all.filter { it.note != null }.lastOrNull()?.let { a ->
+                notify(applicationContext, "🚨 ${a.fromEmoji} ${a.name} ${a.note}", "You are their accountability partner. Send a cheer to help them get back on track.",
+                    open = "friends", id = 18)
+            }
+            val c = all.filter { it.note == null }
             if (c.isNotEmpty() && App.settings.cheerNotify) {
                 val who = c.map { it.name }.distinct()
                 val title = if (c.size == 1) "${c[0].emoji} ${c[0].name} cheered you on" else "${c.last().emoji} ${c.size} cheers from friends"
