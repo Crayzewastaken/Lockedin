@@ -91,7 +91,7 @@ private const val STEPS = 9
 fun Onboarding() {
     var step by remember { mutableIntStateOf(0) }
     BackHandler(enabled = step > 0) { step-- }
-    val next: () -> Unit = { if (step < STEPS - 1) step++ else App.settings.onboarded = true }
+    val next: () -> Unit = { if (step < STEPS - 1) step++ else { App.settings.seenBuild = com.lockedin.morning.core.Updater.currentBuild(App.ctx); App.settings.onboarded = true } }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         if (step > 0) {

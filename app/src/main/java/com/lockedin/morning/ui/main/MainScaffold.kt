@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -59,6 +60,14 @@ fun MainScaffold() {
     val route = entry?.destination?.route ?: "today"
     val showBar = TABS.any { it.route == route }
     val pending by MainActivity.openRoute.collectAsState()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var news by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(WhatsNew.pending(com.lockedin.morning.core.Updater.currentBuild(ctx))) }
+    news?.let { (notes, tour) ->
+        WhatsNewDialog(notes, tour) {
+            com.lockedin.morning.App.settings.seenBuild = com.lockedin.morning.core.Updater.currentBuild(ctx)
+            news = null
+        }
+    }
     LaunchedEffect(pending) {
         val r = pending ?: return@LaunchedEffect
         MainActivity.openRoute.value = null

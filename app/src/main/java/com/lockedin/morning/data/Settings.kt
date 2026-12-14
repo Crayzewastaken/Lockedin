@@ -65,6 +65,8 @@ abstract class KvStore(ctx: Context, file: String) {
 class Settings(ctx: Context) : KvStore(ctx, "settings") {
     // ---------- General
     var onboarded by bool(false)
+    /** The build whose "What's new" popup was last closed. 0 = never. */
+    var seenBuild by int(0)
     /** system | light | dark | black */
     var themeMode by str("system")
     /** iris | ocean | forest | sunset | rose | teal | gold | dynamic */

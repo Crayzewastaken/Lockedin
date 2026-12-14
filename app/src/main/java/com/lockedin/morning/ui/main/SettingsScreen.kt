@@ -613,6 +613,15 @@ private fun AboutPage() {
         Text("Locked In · build ${Updater.currentBuild(ctx)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
         Hint("Spaced review uses FSRS-6. Your data stays on this phone. If you turn on Friends, only your name, emoji, XP, streak and level go to the server. AI requests go straight from your phone to the provider whose key you added.")
         Spacer(Modifier.height(4.dp))
+        var show by remember { mutableStateOf<Boolean?>(null) }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            GhostButton("What's new", Modifier.weight(1f)) { show = false }
+            GhostButton("All features", Modifier.weight(1f)) { show = true }
+        }
+        show?.let { tour ->
+            WhatsNewDialog(if (tour) emptyList() else WhatsNew.NOTES.filter { it.build <= Updater.currentBuild(ctx) }.take(3), tour) { show = null }
+        }
+        Spacer(Modifier.height(8.dp))
         GhostButton("Source code on GitHub") { openUrl(ctx, "https://github.com/Crayzewastaken/Lockedin") }
         Spacer(Modifier.height(8.dp))
     }
