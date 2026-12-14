@@ -73,6 +73,10 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var proKind by str("")
     var proUntil by long(0L)
     var proChecked by long(0L)
+    /** Signed licence token from li-license (LIP1.payload.signature). Pro is on only with a valid one. */
+    var proToken by str("")
+    /** When the user last opened a Stripe checkout; the app looks for the purchase for 3 days. */
+    var proBuyAt by long(0L)
     var cloudBackupAt by long(0L)
     /** "solid" or "clear" (Pro). */
     var widgetStyle by str("solid")

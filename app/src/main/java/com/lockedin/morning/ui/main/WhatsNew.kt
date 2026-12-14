@@ -43,6 +43,12 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(56, listOf(
+            Item("💳", "Buy Pro in the app", "Settings → Locked In Pro. Pick monthly, yearly or lifetime and pay on a secure Stripe page. Pro turns on by itself."),
+            Item("🔑", "Your key by email", "After you pay, we email your key. One key works on up to 3 phones."),
+            Item("📧", "Lost your key?", "On the Pro screen, tap \"Lost your key? Email it to me\"."),
+            Item("🛡️", "Safer licence", "Pro now uses a signed licence. It works offline for up to 3 weeks."),
+        )),
         Note(55, listOf(
             Item("⭐", "Locked In Pro", "Try it free for 7 days. Settings → Locked In Pro."),
             Item("🤖", "AI with no key", "With Pro, lessons, quizzes and paths work without your own AI key."),
@@ -132,7 +138,9 @@ object WhatsNew {
         )),
         Section("Locked In Pro", listOf(
             Item("⭐", "Free trial", "Settings → Locked In Pro → Start the free trial. 7 days, no card."),
-            Item("🔑", "Your key", "A Pro key looks like LI-XXXX-XXXX-XXXX. Keep it. Type it on a new phone to get Pro back."),
+            Item("💳", "Buy Pro", "Settings → Locked In Pro → pick a plan. You pay on a Stripe page. Pro turns on by itself on that phone."),
+            Item("🔑", "Your key", "A Pro key looks like LI-XXXX-XXXX-XXXX. We email it to you. Type it on another phone to get Pro there. One key works on up to 3 phones."),
+            Item("📧", "Lost key", "Pro screen → \"Lost your key? Email it to me\". Type the email you paid with."),
             Item("🤖", "AI with no key", "Pro uses Locked In AI when you have no Gemini key. Your own key comes first."),
             Item("☁️", "Cloud backup", "Once a day, locked with your key. Restore it from the Pro screen."),
             Item("🤝", "Accountability partner", "Tap a friend → Make accountability partner."),

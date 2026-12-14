@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -91,14 +92,28 @@ private val FEATURES = listOf(
 fun ProScreen(onBack: () -> Unit) {
     val s = App.settings
     val ctx = LocalContext.current
-    val until = watch { s.proUntil }
-    val active = until > System.currentTimeMillis()
+    val token = watch { s.proToken }
+    val buyAt = watch { s.proBuyAt }
+    val active = remember(token) { Pro.active }
+    val waiting = remember(token, buyAt) { Pro.waitingForPurchase }
     val scope = rememberCoroutineScope()
     var key by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     var msg by remember { mutableStateOf<String?>(null) }
     var lastCloud by remember { mutableStateOf<Long?>(null) }
     var confirmRestore by remember { mutableStateOf(false) }
+    var confirmRemove by remember { mutableStateOf(false) }
+    var askEmail by remember { mutableStateOf(false) }
+    var plans by remember { mutableStateOf<List<Pro.Plan>>(emptyList()) }
+    LaunchedEffect(Unit) { try { plans = Pro.plans() } catch (_: Exception) {} }
+    // After checkout: look for the purchase every 5 seconds while this screen is open (10 minutes at most).
+    LaunchedEffect(waiting) {
+        if (!waiting) return@LaunchedEffect
+        repeat(120) {
+            try { if (Pro.checkPurchase()) { msg = "Pro is on. Thank you!"; return@LaunchedEffect } } catch (_: Exception) {}
+            kotlinx.coroutines.delay(5_000)
+        }
+    }
     LaunchedEffect(active) { if (active) try { lastCloud = Pro.cloudInfo() } catch (_: Exception) {} }
 
     fun run(block: suspend () -> String?) {
@@ -126,17 +141,44 @@ fun ProScreen(onBack: () -> Unit) {
                     Spacer(Modifier.width(10.dp))
                     Text(Pro.status(), style = MaterialTheme.typography.titleMedium)
                 }
-                if (!active) {
+                if (waiting) {
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Waiting for your payment. Pro turns on by itself when it is done.", style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    GhostButton("Check now") {
+                        run { if (Pro.checkPurchase()) "Pro is on. Thank you!" else "No payment yet. If you paid, wait a minute and try again." }
+                    }
+                } else if (!active && s.proKind != "trial" && s.proKey.isEmpty()) {
                     Spacer(Modifier.height(12.dp))
                     Text("Try every Pro feature free for 7 days. No card needed.", style = MaterialTheme.typography.bodyMedium, color = extra.muted)
                     Spacer(Modifier.height(12.dp))
                     BigButton(if (busy) "Starting…" else "Start the free trial", enabled = !busy, height = 52.dp) {
                         run { Pro.startTrial(); "Your 7-day trial is on." }
                     }
-                    if (Pro.SHOP_URL.isNotEmpty()) {
-                        Spacer(Modifier.height(8.dp))
-                        GhostButton("Get Pro") { openUrl(ctx, Pro.SHOP_URL) }
+                }
+            }
+
+            if ((!active || Pro.trial) && plans.isNotEmpty()) {
+                SectionTitle(if (Pro.trial) "Keep Pro after the trial" else "Get Pro", Modifier.padding(top = 16.dp, start = 4.dp))
+                AppCard(Modifier.fillMaxWidth()) {
+                    plans.forEachIndexed { i, p ->
+                        if (i > 0) Spacer(Modifier.height(10.dp))
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { openUrl(ctx, Pro.buyUrl(p)) }
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)).padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(p.label, style = MaterialTheme.typography.titleSmall)
+                                p.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = extra.muted) }
+                            }
+                            Text(p.price, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
                     }
+                    Text("You pay on a secure Stripe page. Pro then turns on by itself on this phone, and we email you the key.",
+                        style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 10.dp))
                 }
             }
 
@@ -175,8 +217,12 @@ fun ProScreen(onBack: () -> Unit) {
             AppCard(Modifier.fillMaxWidth()) {
                 if (active && s.proKey.isNotEmpty() && !Pro.trial) {
                     Text(s.proKey, style = MaterialTheme.typography.titleMedium)
-                    Text("Keep this key. Type it on a new phone to get Pro and your cloud backup back.",
+                    Text("Keep this key. Type it on another phone to get Pro and your cloud backup there. One key works on up to 3 phones.",
                         style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 4.dp))
+                    if (Pro.subscription) Text("To cancel, use the link in your Stripe receipt email. Pro stays on until the paid time ends.",
+                        style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 4.dp))
+                    Spacer(Modifier.height(10.dp))
+                    GhostButton("Remove key from this phone") { confirmRemove = true }
                 } else {
                     OutlinedTextField(key, { key = it.uppercase().take(20) }, Modifier.fillMaxWidth(), singleLine = true,
                         placeholder = { Text("LI-XXXX-XXXX-XXXX") }, shape = RoundedCornerShape(14.dp))
@@ -184,6 +230,7 @@ fun ProScreen(onBack: () -> Unit) {
                     BigButton("Use this key", enabled = key.length >= 14 && !busy, height = 50.dp) {
                         run { Pro.redeem(key); key = ""; "Pro is on. Thank you!" }
                     }
+                    TextButton(onClick = { askEmail = true }, modifier = Modifier.padding(top = 4.dp)) { Text("Lost your key? Email it to me") }
                 }
             }
 
@@ -200,4 +247,35 @@ fun ProScreen(onBack: () -> Unit) {
         confirmButton = { TextButton(onClick = { confirmRestore = false; run { Pro.cloudRestore(); null } }) { Text("Restore") } },
         dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text("Cancel") } },
     )
+
+    if (confirmRemove) AlertDialog(
+        onDismissRequest = { confirmRemove = false },
+        title = { Text("Remove the key from this phone?") },
+        text = { Text("Pro turns off on this phone. You can use the key on another phone. Type it again here to turn Pro back on.") },
+        confirmButton = { TextButton(onClick = { confirmRemove = false; run { Pro.release(); "The key is removed from this phone." } }) { Text("Remove") } },
+        dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel") } },
+    )
+
+    if (askEmail) {
+        var email by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { askEmail = false },
+            title = { Text("Email me my key") },
+            text = {
+                Column {
+                    Text("Type the email you used to pay. If it bought Pro, we send the key to it.", style = MaterialTheme.typography.bodyMedium)
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(email, { email = it.take(120) }, Modifier.fillMaxWidth(), singleLine = true,
+                        placeholder = { Text("you@example.com") }, shape = RoundedCornerShape(14.dp))
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = email.contains('@'), onClick = {
+                    askEmail = false
+                    run { Pro.recover(email); "If that email bought Pro, the key is on its way. Look in your inbox and spam folder." }
+                }) { Text("Send") }
+            },
+            dismissButton = { TextButton(onClick = { askEmail = false }) { Text("Cancel") } },
+        )
+    }
 }

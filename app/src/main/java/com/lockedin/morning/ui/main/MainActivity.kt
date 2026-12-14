@@ -61,6 +61,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         App.scope.launch { Genres.refreshAsync() }
+        // Renews the Pro licence once a day, and picks up a purchase made in Stripe checkout.
+        App.scope.launch { com.lockedin.morning.core.Pro.refresh() }
     }
 
     /** A YouTube link shared from another app: add it to the lesson queue. */
