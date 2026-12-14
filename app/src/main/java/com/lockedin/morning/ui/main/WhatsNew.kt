@@ -43,6 +43,9 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(54, listOf(
+            Item("📖", "Full guide in the app", "All features now has the whole guide: setup, the lesson, every focus tool, reminders and backup. Settings → Backup & about → All features."),
+        )),
         Note(53, listOf(
             Item("🎉", "What's new", "After each update, this screen shows what changed. To see it again, open Settings → Backup & about."),
             Item("🧭", "Feature tour", "To see every feature, tap All features in Settings → Backup & about."),
@@ -66,34 +69,63 @@ object WhatsNew {
     )
 
     val TOUR = listOf(
+        Section("Start here", listOf(
+            Item("🛡️", "Accessibility service", "Settings → Accessibility → Locked In → On. The lesson, the gate and focus do not work without it. It only checks which app is open. It never reads your messages."),
+            Item("🔔", "Notifications", "Allow them for reminders and timers."),
+            Item("🔋", "Run in the background", "Allow it, so that Android does not stop the app to save battery. Check all three in Settings → Permissions."),
+            Item("🧭", "The tabs", "Today: lesson, streak and focus. Learn: videos and paths. Review: flashcards. Friends: friends and leagues. You: stats and the weekly report. The gear on Today opens Settings."),
+        )),
         Section("The daily lesson", listOf(
-            Item("🔒", "Morning lesson", "In the morning, your phone locks to a short video and a quiz. Get 70% right to unlock it."),
+            Item("🔒", "Morning lesson", "In the morning, your phone locks to a short video and a quiz. Watch to the end. Get 70% right to unlock the phone."),
+            Item("🔁", "If you fail", "The app shows what you missed. Then try again."),
+            Item("✍️", "No quiz?", "If the app cannot write a quiz, write a summary of 40 words or more instead."),
             Item("☕", "Breaks", "You get 15 minutes of breaks per lesson. The lesson comes back when the timer ends."),
-            Item("🆘", "Emergency exit", "Hold the exit button for 2 seconds. Calls and alarms always work."),
-            Item("🔎", "Pick your video", "In Learn, search a topic or paste a YouTube link. You can also share a video from YouTube."),
-            Item("🗺️", "Paths", "In Learn, type any topic. With an AI key, you get a course with one unit a day."),
+            Item("🆘", "Emergency exit", "Hold the exit button for 2 seconds. Calls and alarms always work. After a safety time limit, the phone unlocks by itself."),
+            Item("⏭️", "Skipped today", "If you leave without a pass, Today says so. Tap Do it now. It still counts."),
+            Item("🔎", "Pick your video", "In Learn, search a topic or paste a YouTube link. You can also share a video from the YouTube app to Locked In. Queued videos come first."),
+            Item("🗺️", "Paths", "In Learn, type any topic, for example chess. With an AI key, you get a course. Each day's lesson is the next unit."),
+            Item("🤖", "AI keys (optional)", "Settings → Daily lesson. A free Gemini key lets the app write notes, quizzes and flashcards, even for videos with no captions."),
+            Item("🎚️", "Lesson settings", "Settings → Daily lesson: video length, videos per lesson, quiz size, pass mark and your topics."),
         )),
         Section("Remember it", listOf(
-            Item("🧠", "Review", "Each lesson makes flashcards. They come back just before you would forget them."),
-            Item("🔥", "Streak", "Do a lesson or 10 reviews each day. Each 7 days in a row earns a freeze."),
-            Item("⚡", "XP and quests", "Get XP for lessons, reviews, focus and back-outs. Do 3 small quests each day."),
+            Item("🧠", "Review", "Each lesson makes flashcards. A card comes back just before you would forget it (FSRS-6). Rate each card."),
+            Item("↩️", "Undo", "Tapped the wrong rating? Tap Undo."),
+            Item("🔥", "Streak", "Do a lesson or 10 reviews each day. Each 7 days in a row earns a freeze. A freeze saves your streak on a missed day."),
+            Item("🟢", "Week dots", "The last 7 days, on Today and on the widget. Green is a good day."),
+            Item("⚡", "XP and quests", "Get XP for lessons, reviews, focus and back-outs. Do 3 small quests each day. Set your daily XP goal in Settings → Review."),
         )),
         Section("Less scrolling", listOf(
-            Item("🌬️", "Mindful gate", "A breathing pause before distracting apps and sites. It grows each time."),
-            Item("🏦", "Screen-time bank", "20 free minutes a day. Earn more with lessons and right cards."),
+            Item("🌬️", "Mindful gate", "A breathing pause before distracting apps and sites. It grows each time you open the app that day. Pick a reason to go in, or tap Back out for XP."),
+            Item("🏦", "Screen-time bank", "You get 20 free minutes a day. A lesson adds 30 minutes. Each right card adds 1 minute. Gated apps use time from the bank."),
             Item("⌛", "Daily limits", "Set a time limit per app or site. At the limit, it locks until midnight."),
-            Item("🚫", "Shorts & Reels", "Block Shorts and Reels, and keep the rest of the app."),
-            Item("🎯", "Focus", "Start a focus session from Today, the Quick Settings tile or the app icon. Distracting apps are blocked."),
-            Item("📅", "Schedules", "Repeating focus blocks, for example Study or Bedtime. Quiet hours are here too."),
-            Item("🛡️", "Strict mode", "Make the exit harder: hold, type a phrase, or wait."),
-            Item("⏸️", "Pause", "Turn everything off for a while, for example on a sick day."),
+            Item("🚫", "Shorts & Reels", "Block Shorts and Reels, and keep the rest of the app. Experimental."),
+            Item("🎯", "Focus", "Start a focus session from Today, the Quick Settings tile or a long press on the app icon. Type your task. Distracting apps and sites are blocked."),
+            Item("🔕", "Silence during focus", "Settings → Reminders. Turns on Do Not Disturb during focus, and turns it off after."),
+            Item("📅", "Schedules", "Repeating focus blocks, for example Study 9–12 on weekdays, or Bedtime. A notice comes 15 minutes before each one."),
+            Item("🌙", "Quiet hours", "Settings → Schedules. During work or school: no lesson, no gate, no reminders."),
+            Item("🛡️", "Strict mode", "Make the exit harder: hold and give a reason, type a phrase, or wait 2–30 minutes."),
+            Item("⏸️", "Pause", "Turn off the lesson, the gate and focus blocking for a while, for example on a sick day."),
         )),
         Section("Progress and friends", listOf(
-            Item("📊", "Weekly report", "In You: learning time, distracting time, top apps and your reasons."),
-            Item("👋", "Friends", "Add friends with a code. Cheer them on and join a weekly league."),
-            Item("🔔", "Reminders", "Streak at risk, a 9 pm recap and a Sunday report. Each one has a switch."),
-            Item("📱", "Widget", "Long-press the home screen → Widgets → Locked In."),
-            Item("💾", "Backup", "Settings → Backup & about. One file moves everything to a new phone."),
+            Item("📈", "You tab", "Your level, streak, heat map and screen time."),
+            Item("📊", "Weekly report", "In You: learning time, distracting time, top apps and your reasons. Tap share to send a short text."),
+            Item("👋", "Friends", "Friends tab → turn on. Share your code or type a friend's code. Tap a friend to cheer them on."),
+            Item("🏆", "Leagues", "Each week you join a league of up to 20 people. Finish in the green zone to move up on Monday."),
+            Item("🔐", "Privacy", "Only your name, emoji, XP, streak and level go to the server. Turn Friends off to delete them."),
+        )),
+        Section("Reminders", listOf(
+            Item("🔥", "Streak at risk", "After 7 pm, if you have not kept your streak yet."),
+            Item("🌙", "Daily recap", "At 9 pm: minutes learning, minutes distracting and pickups. Not on Sunday."),
+            Item("📊", "Weekly report", "Sunday after 6 pm."),
+            Item("👏", "Cheers and league", "When a friend cheers you on, or someone passes you in your league."),
+            Item("⚙️", "Turn them off", "Settings → Reminders. Each one has its own switch. No reminders in quiet hours or while paused."),
+        )),
+        Section("Home screen and backup", listOf(
+            Item("📱", "Widget", "Long-press the home screen → Widgets → Locked In. Drag it to the home screen. The large size shows the most."),
+            Item("👆", "Shortcuts", "Long-press the app icon for Lesson, Focus or Review."),
+            Item("🟦", "Quick Settings tile", "Add the Focus tile to start a 25-minute focus session."),
+            Item("💾", "Backup", "Settings → Backup & about → Save a backup. One file moves everything to a new phone. It has your AI keys, so keep it private."),
+            Item("⬇️", "Updates", "Settings → Backup & about → Check for updates."),
         )),
     )
 
