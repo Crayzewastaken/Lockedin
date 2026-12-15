@@ -112,7 +112,7 @@ class LockActivity : ComponentActivity() {
                             Guard.SCREEN_LIMIT -> "your daily limit"
                             else -> "the gate"
                         }
-                        ExitDialog(what, strict = r.screen == Guard.SCREEN_LESSON || r.screen == Guard.SCREEN_MORNING || r.screen == Guard.SCREEN_NIGHT || r.screen == Guard.SCREEN_FOCUS || r.screen == Guard.SCREEN_LIMIT, onDismiss = { exitAsk = false }) { c ->
+                        ExitDialog(what, lesson = r.screen == Guard.SCREEN_LESSON, strict = r.screen == Guard.SCREEN_LESSON || r.screen == Guard.SCREEN_MORNING || r.screen == Guard.SCREEN_NIGHT || r.screen == Guard.SCREEN_FOCUS || r.screen == Guard.SCREEN_LIMIT, onDismiss = { exitAsk = false }) { c ->
                             exitAsk = false
                             Guard.emergencyExit(c.reason, c.pauseHours)
                             // On the gate, the exit also lets you into the app for 15 minutes.

@@ -337,7 +337,7 @@ const val EXIT_PHRASE = "I choose to skip this today"
  * safety time limit still lets go by itself.
  */
 @Composable
-fun ExitDialog(what: String, strict: Boolean = false, onDismiss: () -> Unit, onExit: (ExitChoice) -> Unit) {
+fun ExitDialog(what: String, strict: Boolean = false, lesson: Boolean = false, onDismiss: () -> Unit, onExit: (ExitChoice) -> Unit) {
     val s = com.lockedin.morning.App.settings
     val l = com.lockedin.morning.App.lock
     val mode = if (strict) s.exitMode else "hold"
@@ -359,7 +359,7 @@ fun ExitDialog(what: String, strict: Boolean = false, onDismiss: () -> Unit, onE
         title = { Text("Leave $what?") },
         text = {
             Column(Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-                Text("This unlocks your phone now. It's saved in your history, and your streak uses a freeze if you have one.",
+                Text("This unlocks your phone now. It's saved in your history." + if (lesson) " Without a lesson today, your streak uses a freeze if you have one." else "",
                     style = MaterialTheme.typography.bodyMedium, color = extra.muted)
                 Spacer(Modifier.height(12.dp))
                 REASONS.forEachIndexed { i, r ->
