@@ -99,12 +99,15 @@ fun MainScaffold() {
             nav, startDestination = "today", modifier = Modifier.fillMaxSize(),
             enterTransition = { fadeIn() }, exitTransition = { fadeOut() },
         ) {
-            composable("today") { TodayScreen(pad, onSettings = { nav.navigate("settings") }, onReview = { nav.goTab("review") }, onLearn = { nav.goTab("learn") }) }
+            composable("today") { TodayScreen(pad, onGrow = { nav.navigate(it) }, onSettings = { nav.navigate("settings") }, onReview = { nav.goTab("review") }, onLearn = { nav.goTab("learn") }) }
             composable("learn") { LearnScreen(pad, onVideo = { nav.navigate("video/$it") }) }
             composable("review") { ReviewScreen(pad) }
             composable("friends") { FriendsScreen(pad, onSettings = { nav.navigate("settings") }) }
             composable("you") { YouScreen(pad, onSettings = { nav.navigate("settings") }, onReport = { nav.navigate("report") }) }
             composable("report") { ReportScreen(onBack = { nav.popBackStack() }) }
+            composable("grow") { GrowScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(it) { launchSingleTop = true } }) }
+            composable("coach") { CoachScreen(onBack = { nav.popBackStack() }, onSettings = { nav.navigate("settings") }) }
+            composable("calm") { CalmScreen(onBack = { nav.popBackStack() }) }
             composable("pro") { ProScreen(onBack = { nav.popBackStack() }) }
             composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
             composable("video/{id}") { e -> VideoScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) }

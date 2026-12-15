@@ -43,6 +43,16 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(57, listOf(
+            Item("🌱", "Grow", "A new place to improve your days. Today → Grow. All of it is free. Only the coach chat needs an AI key or Pro."),
+            Item("🎯", "One goal, one small step a day", "Type a goal. You get a step for each day. If a step is too hard, it gets smaller. Each week the plan changes to fit what worked."),
+            Item("✅", "Habits", "Add small habits and tick them off on Today. Link each one to something you already do."),
+            Item("🧪", "7-day experiments", "Try one change for a week, for example no phone in bed. The app compares your real numbers before and after."),
+            Item("🌙", "Daily check-in", "Rate your mood, energy and sleep in 10 seconds. After 8 days, the app can show what goes with your better days."),
+            Item("💬", "Coach", "Ask anything about your habits and goals. It knows your numbers. Type or talk."),
+            Item("🌬️", "Breathe", "3 guided breathing patterns for stress, focus and sleep."),
+            Item("💡", "Use it today", "Each day, one idea from your lessons to use in real life."),
+        )),
         Note(56, listOf(
             Item("💳", "Buy Pro in the app", "Settings → Locked In Pro. Pick monthly, yearly or lifetime and pay on a secure Stripe page. Pro turns on by itself."),
             Item("🔑", "Your key by email", "After you pay, we email your key. One key works on up to 3 phones."),
@@ -109,6 +119,16 @@ object WhatsNew {
             Item("🔥", "Streak", "Do a lesson or 10 reviews each day. Each 7 days in a row earns a freeze. A freeze saves your streak on a missed day."),
             Item("🟢", "Week dots", "The last 7 days, on Today and on the widget. Green is a good day."),
             Item("⚡", "XP and quests", "Get XP for lessons, reviews, focus and back-outs. Do 3 small quests each day. Set your daily XP goal in Settings → Review."),
+        )),
+        Section("Grow: improve your days", listOf(
+            Item("🎯", "Goal", "Today → Grow → Goal. Type what you want and why. Do one small step a day, then tap Done, Too hard or Not today. After a week, tap Plan next week. With an AI key or Pro, the AI writes the steps and can ask you questions first."),
+            Item("✅", "Habits", "Tick them off on Today. Pick the days. Add a cue: \"After I make coffee\". Tap a habit in Grow to change or remove it."),
+            Item("🌙", "Check-in", "Mood, energy, sleep and one good thing. If you use Grow, the 9 pm recap reminds you. Your notes stay on your phone and in your backups. They are never sent to an AI."),
+            Item("🧪", "Experiments", "Pick one change for 7 days. At the end you see before and after. Keep it as a habit with one tap."),
+            Item("🔍", "What helps you", "After 8 check-ins: what goes with a better mood. It is a hint, not proof."),
+            Item("💬", "Coach", "Shows tips from your numbers. With an AI key or Pro, you can also chat. Your app numbers, habits and goal go to that AI. Chats are not saved."),
+            Item("🌬️", "Breathe", "Box, 4-7-8 or slow breathing for 2 minutes."),
+            Item("💡", "Use it today", "One takeaway from your last lessons. Use it in real life for 10 XP."),
         )),
         Section("Less scrolling", listOf(
             Item("🌬️", "Mindful gate", "A breathing pause before distracting apps and sites. It grows each time you open the app that day. Pick a reason to go in, or tap Back out for XP."),

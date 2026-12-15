@@ -151,6 +151,13 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var pathJson by str("")
     var pathUnit by int(0)
 
+    // ---------- Grow (see learn/Grow.kt): the current goal and the experiments, as JSON
+    var goalJson by str("")
+    var experimentsJson by str("[]")
+    /** The day you last used an idea from a lesson, and the day you last did a breathing session. */
+    var ideaDay by str("")
+    var calmDay by str("")
+
     // ---------- Weekly report notification
     var weeklyReport by bool(true)
     var eveningReminder by bool(true)

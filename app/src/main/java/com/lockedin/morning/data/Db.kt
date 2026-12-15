@@ -13,6 +13,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 // ====================================================================== entities
@@ -133,6 +135,34 @@ data class Event(
 @Entity(tableName = "app_time", primaryKeys = ["day", "pkg"])
 data class AppTime(val day: String, val pkg: String, val sec: Int, val opens: Int)
 
+/** A small thing you want to do on some days of the week. */
+@Entity(tableName = "habits")
+data class Habit(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val emoji: String = "✅",
+    /** What you do it after, for example "I make coffee". */
+    val cue: String = "",
+    /** Bit 0 = Monday … bit 6 = Sunday. */
+    val days: Int = 127,
+    val createdDay: String,
+    val archived: Boolean = false,
+)
+
+/** A habit on a day. An unticked habit keeps its row (done = false), so XP is given only once. */
+@Entity(tableName = "habit_marks", primaryKeys = ["day", "habitId"])
+data class HabitMark(val day: String, val habitId: Long, val done: Boolean)
+
+/** The daily check-in. Scores are 1–5, 0 = not answered. [note] never leaves the phone, except in your own backups. */
+@Entity(tableName = "checkins")
+data class Checkin(
+    @PrimaryKey val day: String,
+    val mood: Int = 0,
+    val energy: Int = 0,
+    val sleep: Int = 0,
+    val note: String = "",
+)
+
 // ====================================================================== DAOs
 
 @Dao
@@ -209,11 +239,27 @@ interface AppTimeDao {
     @Query("SELECT * FROM app_time WHERE day >= :from") suspend fun sinceNow(from: String): List<AppTime>
 }
 
+@Dao
+interface GrowDao {
+    @Query("SELECT * FROM habits WHERE archived = 0 ORDER BY id") fun habits(): Flow<List<Habit>>
+    @Query("SELECT * FROM habits WHERE archived = 0 ORDER BY id") suspend fun habitsNow(): List<Habit>
+    @Upsert suspend fun upsert(h: Habit)
+    @Query("SELECT * FROM habit_marks WHERE day >= :from") fun marks(from: String): Flow<List<HabitMark>>
+    @Query("SELECT * FROM habit_marks WHERE day >= :from") suspend fun marksNow(from: String): List<HabitMark>
+    @Query("SELECT * FROM habit_marks WHERE day = :day") suspend fun marksOn(day: String): List<HabitMark>
+    @Upsert suspend fun mark(m: HabitMark)
+    @Query("SELECT * FROM checkins WHERE day >= :from ORDER BY day ASC") fun checkins(from: String): Flow<List<Checkin>>
+    @Query("SELECT * FROM checkins WHERE day >= :from ORDER BY day ASC") suspend fun checkinsNow(from: String): List<Checkin>
+    @Query("SELECT * FROM checkins WHERE day = :day") suspend fun checkin(day: String): Checkin?
+    @Upsert suspend fun checkin(c: Checkin)
+}
+
 // ====================================================================== database
 
 @Database(
-    entities = [Video::class, Card::class, ReviewLog::class, DayStat::class, Event::class, AppTime::class],
-    version = 1,
+    entities = [Video::class, Card::class, ReviewLog::class, DayStat::class, Event::class, AppTime::class,
+        Habit::class, HabitMark::class, Checkin::class],
+    version = 2,
     exportSchema = true,
 )
 abstract class AppDb : RoomDatabase() {
@@ -223,10 +269,24 @@ abstract class AppDb : RoomDatabase() {
     abstract fun days(): DayDao
     abstract fun events(): EventDao
     abstract fun appTime(): AppTimeDao
+    abstract fun grow(): GrowDao
 
     companion object {
+        /** Build 57: habits and check-ins. Only adds tables; the SQL must match schemas/…/2.json. */
+        private val ADD_GROW = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `habits` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                    "`emoji` TEXT NOT NULL, `cue` TEXT NOT NULL, `days` INTEGER NOT NULL, `createdDay` TEXT NOT NULL, `archived` INTEGER NOT NULL)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `habit_marks` (`day` TEXT NOT NULL, `habitId` INTEGER NOT NULL, `done` INTEGER NOT NULL, " +
+                    "PRIMARY KEY(`day`, `habitId`))")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `checkins` (`day` TEXT NOT NULL, `mood` INTEGER NOT NULL, `energy` INTEGER NOT NULL, " +
+                    "`sleep` INTEGER NOT NULL, `note` TEXT NOT NULL, PRIMARY KEY(`day`))")
+            }
+        }
+
         fun build(ctx: Context): AppDb =
             Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, "lockedin.db")
+                .addMigrations(ADD_GROW)
                 .fallbackToDestructiveMigration(false)
                 .build()
     }

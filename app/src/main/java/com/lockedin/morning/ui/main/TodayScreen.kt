@@ -73,7 +73,7 @@ fun rememberNow(periodMs: Long = 1000): Long {
 }
 
 @Composable
-fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit, onLearn: () -> Unit) {
+fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit, onLearn: () -> Unit, onGrow: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     val now = rememberNow()
     val today by App.db.days().watch(Time.today()).collectAsState(null)
@@ -112,6 +112,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
                 Brand.Sky, null) {}
         }
         item { LessonCard(lockTick.first == Time.today(), lockTick.second, today, onLearn) }
+        item { GrowCard(onGrow) }
         item { QuestsCard(today) }
         item { ReviewCard(onReview) }
         item { FocusCard(focusUntil, now) }
