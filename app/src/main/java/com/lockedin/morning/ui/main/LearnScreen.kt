@@ -64,7 +64,7 @@ import com.lockedin.morning.ui.theme.watch
 import kotlinx.coroutines.launch
 
 @Composable
-fun LearnScreen(pad: PaddingValues, onVideo: (String) -> Unit) {
+fun LearnScreen(pad: PaddingValues, onNote: () -> Unit, onVideo: (String) -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = listOf("Path", "Queue", "Notes", "Genres")
     Column(Modifier.fillMaxSize()) {
@@ -81,15 +81,15 @@ fun LearnScreen(pad: PaddingValues, onVideo: (String) -> Unit) {
         val content = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = pad.calculateBottomPadding() + 24.dp)
         when (tab) {
             0 -> PathPane(content)
-            1 -> UpNext(content, onVideo)
-            2 -> Library(content, onVideo)
+            1 -> UpNext(content, onNote, onVideo)
+            2 -> Library(content, onNote, onVideo)
             else -> GenresPane(content)
         }
     }
 }
 
 @Composable
-private fun UpNext(content: PaddingValues, onVideo: (String) -> Unit) {
+private fun UpNext(content: PaddingValues, onNote: () -> Unit, onVideo: (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val queue by App.db.videos().queue().collectAsState(emptyList())
@@ -99,6 +99,11 @@ private fun UpNext(content: PaddingValues, onVideo: (String) -> Unit) {
     val isLink = link.contains("youtu", ignoreCase = true) || link.startsWith("http")
     fun go() {
         if (link.isBlank() || busy) return
+        if (isLink && !link.contains("youtu", ignoreCase = true)) {
+            com.lockedin.morning.learn.Notes.shared.value = com.lockedin.morning.learn.Notes.Draft("", link.trim(), "Your notes")
+            link = ""; onNote()
+            return
+        }
         busy = true
         scope.launch {
             if (isLink) {
@@ -132,6 +137,7 @@ private fun UpNext(content: PaddingValues, onVideo: (String) -> Unit) {
                     enabled = link.isNotBlank() && !busy, height = 50.dp) { go() }
             }
         }
+        item { FromNotes(onNote) }
         results?.let { list ->
             item { SectionTitle("Results · ${list.size}", action = "Close") { results = null } }
             if (list.isEmpty()) item { Text("No videos found. Try other words.", color = extra.muted) }
@@ -163,9 +169,24 @@ private fun UpNext(content: PaddingValues, onVideo: (String) -> Unit) {
     }
 }
 
+/** Opens the screen that makes a lesson from your own text, link or PDF. */
+@Composable
+private fun FromNotes(onNote: () -> Unit) {
+    AppCard(Modifier.fillMaxWidth(), onClick = onNote) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("📄", fontSize = 26.sp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Make a lesson from your notes", style = MaterialTheme.typography.titleMedium)
+                Text("Text, a web page or a PDF becomes a quiz and flashcards.", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+            }
+        }
+    }
+}
+
 /** Your notes library: every finished lesson, searchable, with export to Markdown and Anki. */
 @Composable
-private fun Library(content: PaddingValues, onVideo: (String) -> Unit) {
+private fun Library(content: PaddingValues, onNote: () -> Unit, onVideo: (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val done by App.db.videos().done().collectAsState(emptyList())
@@ -189,6 +210,7 @@ private fun Library(content: PaddingValues, onVideo: (String) -> Unit) {
         words.all { it in hay }
     }
     LazyColumn(contentPadding = content, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { FromNotes(onNote) }
         if (done.isEmpty()) item {
             Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("📚", fontSize = 48.sp)

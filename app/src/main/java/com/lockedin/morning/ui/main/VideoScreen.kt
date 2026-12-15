@@ -51,7 +51,7 @@ import com.lockedin.morning.ui.theme.extra
 import kotlinx.coroutines.launch
 
 @Composable
-fun VideoScreen(id: String, onBack: () -> Unit) {
+fun VideoScreen(id: String, onBack: () -> Unit, onQuiz: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val video by App.db.videos().watch(id).collectAsState(null)
@@ -83,7 +83,12 @@ fun VideoScreen(id: String, onBack: () -> Unit) {
                     if (cards.isNotEmpty()) Pill("${cards.size} cards")
                 }
                 Spacer(Modifier.height(14.dp))
-                GhostButton("Open on YouTube") { openUrl(ctx, "https://www.youtube.com/watch?v=${v.id}") }
+                val hasQuiz = remember(v.status, v.quizTotal) { v.status == VideoStatus.DONE && com.lockedin.morning.learn.Lessons.loadPack(v.id) != null }
+                if (hasQuiz) {
+                    BigButton(if (v.quizTotal > 0) "Take the quiz again" else "Take the quiz", height = 50.dp, onClick = onQuiz)
+                    Spacer(Modifier.height(10.dp))
+                }
+                if (!com.lockedin.morning.learn.Notes.isNote(v.id)) GhostButton("Open on YouTube") { openUrl(ctx, "https://www.youtube.com/watch?v=${v.id}") }
                 if (v.status == VideoStatus.QUEUED) {
                     Spacer(Modifier.height(10.dp))
                     BigButton("Remove from queue", color = Brand.Rose.copy(alpha = 0.2f), textColor = Brand.Rose, height = 50.dp) {
@@ -92,7 +97,7 @@ fun VideoScreen(id: String, onBack: () -> Unit) {
                 }
             }
             if (v.summary.isNotBlank() || v.takeaways.isNotBlank()) item {
-                SectionTitle("AI notes")
+                SectionTitle("Key points")
                 AppCard(Modifier.fillMaxWidth()) {
                     if (v.summary.isNotBlank()) Text(v.summary, style = MaterialTheme.typography.bodyLarge)
                     v.takeaways.lines().filter { it.isNotBlank() }.forEach { t ->

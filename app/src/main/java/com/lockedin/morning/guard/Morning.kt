@@ -92,7 +92,7 @@ object Morning {
 
     /** The phone is unlocked and in use. True when the lock starts now. */
     fun check(): Boolean {
-        if (!ready() || l.mornDay == Time.today() || Guard.lessonActive()) return false
+        if (!ready() || l.mornDay == Time.today() || Guard.lessonActive() || Night.holding()) return false
         return when (decide(Time.now(), from(), until(), l.mornNext, l.mornRang, s.alarmBufferMin * MIN, l.mornWaitDay == Time.today())) {
             Decision.NO -> false
             Decision.WAIT -> { if (l.mornWaitDay != Time.today()) l.mornWaitDay = Time.today(); false }
@@ -117,15 +117,33 @@ object Morning {
     fun finishIfOver(): Boolean {
         if (!l.mornLive || Time.now() in l.mornStart until l.mornUntil) return false
         l.mornLive = false
-        if (Time.now() - l.mornUntil < 12 * 60 * MIN) {
+        // Not when the clock was moved back, and not long after.
+        if (Time.now() - l.mornUntil in 0 until 12 * 60 * MIN) {
             // One reward a day, also when the lock ran twice.
             if (l.mornCount <= 1) Progress.award(XP)
             Progress.log("morning", "Morning lock done")
+            l.mornDoneDays = (l.mornDoneDays.split(",").filter { it.isNotEmpty() } + Time.today()).distinct().takeLast(10).joinToString(",")
+            com.lockedin.morning.core.Social.markMorning()
         }
         return true
     }
 
     const val XP = 10
+    const val BONUS_MIN = 5
+
+    /** The barcode scanner belongs to Google Play services. It may open until this time. */
+    @Volatile var scanUntil = 0L
+
+    /** You proved that you are up: the lock ends now and counts as done. */
+    fun proved() { if (holding()) { Progress.log("morning", "You proved you are up"); l.mornUntil = Time.now() } }
+
+    /** The whole morning routine is done: [BONUS_MIN] minutes less, once per lock. */
+    fun routineDone(): Boolean {
+        if (!holding() || l.mornBonusFor == l.mornStart) return false
+        l.mornBonusFor = l.mornStart
+        l.mornUntil = maxOf(Time.now(), l.mornUntil - BONUS_MIN * MIN)
+        return true
+    }
 
     /** Emergency exit, or the lock screen does not open. */
     fun stop() {

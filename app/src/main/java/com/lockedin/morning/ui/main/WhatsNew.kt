@@ -45,6 +45,12 @@ object WhatsNew {
     val NOTES = listOf(
         Note(57, listOf(
             Item("☀️", "Morning lock", "Lock the whole phone for the first 20 minutes of your day. Calls, alarms and emergency numbers still work. It waits for your last alarm. Settings → Morning lock."),
+            Item("🌙", "Night lock", "The phone locks at bedtime and opens when your last alarm rings. Calls, alarms and emergency numbers still work. Settings → Night lock."),
+            Item("🚶", "Prove you are up", "End the morning lock early: walk 30 steps, or scan a barcode in your bathroom. Settings → Morning lock."),
+            Item("🌅", "Morning routine", "Tick your habits on the morning lock. When all are done, the phone opens 5 minutes early."),
+            Item("🤝", "Morning challenge", "You and a friend do the morning lock for 7 days, and see each other's days. Friends → tap a friend."),
+            Item("📄", "Lessons from your notes", "Text, a web page or a PDF becomes a quiz and flashcards. Learn → Notes, or share it to Locked In."),
+            Item("🔐", "Privacy", "Read the privacy policy and delete your server data in Settings → Privacy. If the app crashes, it asks before it sends a report."),
             Item("🌱", "Grow", "A new place to improve your days. Today → Grow. All of it is free. Only the coach chat needs an AI key or Pro."),
             Item("🎯", "One goal, one small step a day", "Type a goal. You get a step for each day. If a step is too hard, it gets smaller. Each week the plan changes to fit what worked."),
             Item("✅", "Habits", "Add small habits and tick them off on Today. Link each one to something you already do."),
@@ -112,6 +118,7 @@ object WhatsNew {
             Item("🔎", "Pick your video", "In Learn, search a topic or paste a YouTube link. You can also share a video from the YouTube app to Locked In. Queued videos come first."),
             Item("🗺️", "Paths", "In Learn, type any topic, for example chess. With an AI key, you get a course. Each day's lesson is the next unit."),
             Item("🤖", "AI keys (optional)", "Settings → Daily lesson. A free Gemini key lets the app write notes, quizzes and flashcards, even for videos with no captions."),
+            Item("📄", "From your notes", "Learn → Queue or Notes → Make a lesson from your notes. Paste text or a link, or pick a PDF. You can also share a page or a PDF from another app. You get key points, a quiz and flashcards. With no AI key, the quiz is simple."),
             Item("🎚️", "Lesson settings", "Settings → Daily lesson: video length, videos per lesson, quiz size, pass mark and your topics."),
         )),
         Section("Remember it", listOf(
@@ -133,6 +140,9 @@ object WhatsNew {
         )),
         Section("Less scrolling", listOf(
             Item("☀️", "Morning lock", "Settings → Morning lock. The whole phone is locked for the first 5–60 minutes after you get up. Calls, alarms and emergency numbers work. If another alarm is due within 2 hours, the lock waits for it. If you go back to sleep and a new alarm rings, it starts again. You can allow extra apps, for example a health app."),
+            Item("🚶", "Prove you are up", "Settings → Morning lock. Walk 30 steps or scan a barcode that you saved, and the morning lock ends early. It still counts as done."),
+            Item("🌅", "Morning routine", "Your habits show on the morning lock. Tick them all, and the phone opens 5 minutes early. Choose which ones in Settings → Morning lock."),
+            Item("🌙", "Night lock", "Settings → Night lock. The whole phone is locked from bedtime until your last alarm rings, or until the \"Opens by\" time. A change during the night starts the next night."),
             Item("🌬️", "Mindful gate", "A breathing pause before distracting apps and sites. It grows each time you open the app that day. Pick a reason to go in, or tap Back out for XP."),
             Item("🏦", "Screen-time bank", "You get 20 free minutes a day. A lesson adds 30 minutes. Each right card adds 1 minute. Gated apps use time from the bank."),
             Item("⌛", "Daily limits", "Set a time limit per app or site. At the limit, it locks until midnight."),
@@ -149,7 +159,8 @@ object WhatsNew {
             Item("📊", "Weekly report", "In You: learning time, distracting time, top apps and your reasons. Tap share to send a short text."),
             Item("👋", "Friends", "Friends tab → turn on. Share your code or type a friend's code. Tap a friend to cheer them on."),
             Item("🏆", "Leagues", "Each week you join a league of up to 20 people. Finish in the green zone to move up on Monday."),
-            Item("🔐", "Privacy", "Only your name, emoji, XP, streak and level go to the server. Turn Friends off to delete them."),
+            Item("☀️", "Morning challenge", "Tap a friend → Start a 7-day morning challenge. It starts the day after your friend accepts. Each of you sees the other's days."),
+            Item("🔐", "Privacy", "Your name, emoji, XP, streak and level go to the server, and your finished mornings if you join a challenge. Delete them in Settings → Privacy."),
         )),
         Section("Reminders", listOf(
             Item("🔥", "Streak at risk", "After 7 pm, if you have not kept your streak yet."),
@@ -175,6 +186,7 @@ object WhatsNew {
             Item("👆", "Shortcuts", "Long-press the app icon for Lesson, Focus or Review."),
             Item("🟦", "Quick Settings tile", "Add the Focus tile to start a 25-minute focus session."),
             Item("💾", "Backup", "Settings → Backup & about → Save a backup. One file moves everything to a new phone. It has your AI keys, so keep it private."),
+            Item("🛠️", "Crash reports", "If the app crashes, it shows the error the next time and asks if it may send it. It has no name and no ID."),
             Item("⬇️", "Updates", "Settings → Backup & about → Check for updates."),
         )),
     )

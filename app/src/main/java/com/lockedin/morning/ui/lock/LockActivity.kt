@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.lockedin.morning.guard.Guard
 import com.lockedin.morning.guard.Morning
+import com.lockedin.morning.guard.Night
 import com.lockedin.morning.App
 import com.lockedin.morning.core.Time
 import com.lockedin.morning.ui.theme.ExitDialog
@@ -68,6 +69,7 @@ class LockActivity : ComponentActivity() {
                 when {
                     done != null -> close()
                     route.screen == Guard.SCREEN_LESSON && !Guard.lessonHolding() -> close()
+                    route.screen == Guard.SCREEN_NIGHT -> toast("Good night. The phone opens in the morning.")
                     route.screen == Guard.SCREEN_MORNING -> toast("The phone opens when the time is over.")
                     route.screen == Guard.SCREEN_LESSON -> toast("Finish the lesson first. Need out? Hold the exit button.")
                     else -> { Guard.goHome(this@LockActivity); close() }
@@ -98,6 +100,7 @@ class LockActivity : ComponentActivity() {
                         Guard.SCREEN_TIMES_UP -> GateScreen(r.pkg, timesUp = true, onClose = { close() }, onExit = onExit)
                         Guard.SCREEN_FOCUS -> FocusBlock(r.pkg, onClose = { close() }, onExit = onExit)
                         Guard.SCREEN_MORNING -> MorningBlock(onClose = { close() }, onExit = onExit)
+                        Guard.SCREEN_NIGHT -> NightBlock(onClose = { close() }, onExit = onExit)
                         Guard.SCREEN_LIMIT -> LimitBlock(r.pkg, onClose = { close() }, onExit = onExit)
                     }
                     if (exitAsk) {
@@ -105,10 +108,11 @@ class LockActivity : ComponentActivity() {
                             Guard.SCREEN_LESSON -> "today's lesson"
                             Guard.SCREEN_FOCUS -> "focus mode"
                             Guard.SCREEN_MORNING -> "the morning lock"
+                            Guard.SCREEN_NIGHT -> "the night lock"
                             Guard.SCREEN_LIMIT -> "your daily limit"
                             else -> "the gate"
                         }
-                        ExitDialog(what, strict = r.screen == Guard.SCREEN_LESSON || r.screen == Guard.SCREEN_MORNING || r.screen == Guard.SCREEN_FOCUS || r.screen == Guard.SCREEN_LIMIT, onDismiss = { exitAsk = false }) { c ->
+                        ExitDialog(what, strict = r.screen == Guard.SCREEN_LESSON || r.screen == Guard.SCREEN_MORNING || r.screen == Guard.SCREEN_NIGHT || r.screen == Guard.SCREEN_FOCUS || r.screen == Guard.SCREEN_LIMIT, onDismiss = { exitAsk = false }) { c ->
                             exitAsk = false
                             Guard.emergencyExit(c.reason, c.pauseHours)
                             // On the gate, the exit also lets you into the app for 15 minutes.
@@ -127,14 +131,16 @@ class LockActivity : ComponentActivity() {
         setIntent(intent)
         // A new morning lock replaces an old "done" screen that nobody closed.
         if (intent.getStringExtra(EXTRA_SCREEN) == Guard.SCREEN_MORNING && Morning.holding()) done = null
+        if (intent.getStringExtra(EXTRA_SCREEN) == Guard.SCREEN_NIGHT && Night.holding()) done = null
         if (done == null) read(intent)
     }
 
     override fun onResume() {
         super.onResume()
         current = this
-        if (route.screen == Guard.SCREEN_LESSON || route.screen == Guard.SCREEN_MORNING) hideBars()
+        if (route.screen == Guard.SCREEN_LESSON || route.screen == Guard.SCREEN_MORNING || route.screen == Guard.SCREEN_NIGHT) hideBars()
         if (done == null && route.screen == Guard.SCREEN_MORNING && !Morning.holding()) finish()
+        if (done == null && route.screen == Guard.SCREEN_NIGHT && !Night.holding()) finish()
         // The lesson already ended (e.g. a safety net let go) — nothing to hold.
         if (done == null && route.screen == Guard.SCREEN_LESSON && !Guard.lessonActive()) finish()
     }
@@ -154,10 +160,19 @@ class LockActivity : ComponentActivity() {
         runOnUiThread { if (route.screen == Guard.SCREEN_MORNING) done = DoneInfo("☀️", "Your day starts now", "You did not start it on your phone.", if (App.lock.mornCount <= 1) Morning.XP else 0) }
     }
 
+    /** Called by the service when the night lock is over. */
+    fun onNightDone() {
+        runOnUiThread {
+            val n = App.lock.nightLooks
+            if (route.screen == Guard.SCREEN_NIGHT) done = DoneInfo("🌅", "Good morning",
+                when (n) { 0 -> "You did not look at your phone all night."; 1 -> "You looked at your phone once last night."; else -> "You looked at your phone $n times last night." }, Night.XP)
+        }
+    }
+
     private fun read(i: Intent?) {
         val screen = i?.getStringExtra(EXTRA_SCREEN) ?: Guard.SCREEN_LESSON
         // While a lesson is running, the lesson always wins.
-        route = if (screen == Guard.SCREEN_MORNING && Morning.holding()) Route(screen, "")
+        route = if ((screen == Guard.SCREEN_MORNING && Morning.holding()) || (screen == Guard.SCREEN_NIGHT && Night.holding())) Route(screen, "")
             else if (Guard.lessonHolding() || (screen == Guard.SCREEN_LESSON)) Route(Guard.SCREEN_LESSON, "") else Route(screen, i?.getStringExtra(EXTRA_PKG) ?: "")
         i?.getStringExtra(EXTRA_MSG)?.let { toast(it) }
     }

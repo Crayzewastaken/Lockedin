@@ -232,6 +232,7 @@ object Pro {
         val blob = Base64.getEncoder().encodeToString(encrypt(zip, s.proKey))
         call("li_backup_put", buildJsonObject { put("p_key", s.proKey); put("p_blob", blob) })
         s.cloudBackupAt = Time.now()
+        s.cloudBackupOn = true
         blob.length / 1024
     }
 
@@ -249,9 +250,16 @@ object Pro {
         Backup.restore(App.ctx, ByteArrayInputStream(zip))
     }
 
+    /** Deletes the cloud backup and stops the daily one, until you back up by hand again. */
+    suspend fun deleteCloudBackup() = withContext(Dispatchers.IO) {
+        if (s.proKey.isNotEmpty()) Social.call("li_backup_delete", buildJsonObject { put("p_key", s.proKey) })
+        s.cloudBackupOn = false
+        s.cloudBackupAt = 0L
+    }
+
     /** Daily from the reminder worker. Never throws. */
     suspend fun autoBackup() {
-        if (!active || Time.now() - s.cloudBackupAt < 20 * 3_600_000L) return
+        if (!active || !s.cloudBackupOn || Time.now() - s.cloudBackupAt < 20 * 3_600_000L) return
         try { cloudBackup() } catch (_: Exception) {}
     }
 

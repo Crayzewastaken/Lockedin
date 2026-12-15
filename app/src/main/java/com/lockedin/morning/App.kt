@@ -14,6 +14,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        com.lockedin.morning.core.Crash.install(this)
     }
 
     companion object {

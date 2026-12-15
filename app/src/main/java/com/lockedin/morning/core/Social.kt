@@ -57,11 +57,17 @@ object Social {
     @Serializable
     data class Group(val id: Long, val name: String, val code: String, val owner: Boolean = false, val members: List<Person> = emptyList())
 
+    /** Both do the morning lock for 7 days. [start] null = not accepted yet. [mine] = I asked. */
+    @Serializable
+    data class Challenge(val id: Long, @SerialName("friend_id") val friendId: String, val name: String, val emoji: String, val mine: Boolean,
+                         val start: String? = null, val me: List<String> = emptyList(), val them: List<String> = emptyList())
+
     class SocialError(msg: String) : Exception(msg)
 
     val friends = MutableStateFlow<List<Person>?>(null)
     val league = MutableStateFlow<League?>(null)
     val groups = MutableStateFlow<List<Group>?>(null)
+    val challenges = MutableStateFlow<List<Challenge>>(emptyList())
 
     val on get() = App.settings.socialOn && App.settings.socialSecret.isNotEmpty()
 
@@ -79,6 +85,7 @@ object Social {
     private fun args(vararg extra: Pair<String, Any?>) = buildJsonObject {
         put("p_secret", App.settings.socialSecret)
         for ((k, v) in extra) when (v) {
+            is List<*> -> put(k, kotlinx.serialization.json.JsonArray(v.map { kotlinx.serialization.json.JsonPrimitive(it.toString()) }))
             is String -> put(k, v); is Int -> put(k, v); is Long -> put(k, v); is Boolean -> put(k, v)
             null -> put(k, kotlinx.serialization.json.JsonNull)
         }
@@ -108,12 +115,12 @@ object Social {
         refresh()
     }
 
-    /** Turn friends off and delete this phone's data from the server. */
+    /** Turn friends off and delete this phone's data from the server. Throws if the server did not delete it: then nothing changes. */
     suspend fun leave() = withContext(Dispatchers.IO) {
-        try { call("li_delete", args()) } catch (_: SocialError) {}
+        try { call("li_delete", args()) } catch (e: SocialError) { if (e.message != "not registered") throw e }
         val s = App.settings
         s.socialOn = false; s.socialSecret = ""; s.socialCode = ""; s.socialId = ""
-        friends.value = null; league.value = null; groups.value = null
+        friends.value = null; league.value = null; groups.value = null; challenges.value = emptyList()
     }
 
     private var lastSync = 0L
@@ -158,6 +165,35 @@ object Social {
         friends.value = json.decodeFromString<List<Person>>(call("li_friends", args()))
         league.value = json.decodeFromString<League>(call("li_league", args()))
         try { loadGroups() } catch (_: SocialError) {}
+        try { loadChallenges() } catch (_: SocialError) {}
+    }
+
+    // ------------------------------------------------------------------ challenge: 7 days of morning locks, with a friend
+
+    private fun doneDays() = App.lock.mornDoneDays.split(",").filter { it.isNotEmpty() }
+
+    /** Sends my finished days first, so that nothing is lost when the phone was offline. */
+    suspend fun loadChallenges(): List<Challenge> = withContext(Dispatchers.IO) {
+        if (!on) return@withContext emptyList()
+        doneDays().let { if (it.isNotEmpty()) call("li_challenge_mark", args("p_days" to it)) }
+        json.decodeFromString<List<Challenge>>(call("li_challenges", args())).also { challenges.value = it }
+    }
+
+    suspend fun askChallenge(friend: String) = withContext(Dispatchers.IO) {
+        call("li_challenge_ask", args("p_to" to friend, "p_day" to Time.today()))
+        loadChallenges()
+    }
+
+    /** Accept, or (with false) refuse, take back or stop. */
+    suspend fun answerChallenge(id: Long, yes: Boolean) = withContext(Dispatchers.IO) {
+        call("li_challenge_answer", args("p_id" to id, "p_yes" to yes, "p_day" to Time.today()))
+        loadChallenges()
+    }
+
+    /** A morning lock is done. Never throws. */
+    fun markMorning() {
+        if (!on) return
+        App.scope.launch { try { loadChallenges() } catch (_: Exception) {} }
     }
 
     // ------------------------------------------------------------------ Pro: partner and groups

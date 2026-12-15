@@ -78,6 +78,8 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     /** When the user last opened a Stripe checkout; the app looks for the purchase for 3 days. */
     var proBuyAt by long(0L)
     var cloudBackupAt by long(0L)
+    /** Off after "Delete my server data", so that the daily backup does not upload it again. */
+    var cloudBackupOn by bool(true)
     /** "solid" or "clear" (Pro). */
     var widgetStyle by str("solid")
     /** Saved learning paths (Pro): JSON list of {path, unit}. */
@@ -138,6 +140,21 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var morningUntilMin by int(12 * 60)
     /** Apps that still open during the morning lock, for example a health app. */
     var morningAllowed by strSet("")
+
+    /** How you can end the morning lock early: "" (you cannot) | steps | code */
+    var morningProof by str("")
+    /** The barcode you saved for [morningProof] = code, for example on your toothpaste. */
+    var morningCode by str("")
+    /** Habit ids on the morning lock screen. Empty = the first 3 habits of the day. */
+    var routineHabits by strSet("")
+
+    // ---------- Night lock (see guard/Night.kt): the whole phone, from bedtime to your alarm. Shares [morningAllowed].
+    var nightLock by bool(false)
+    var nightFromMin by int(22 * 60 + 30)
+    var nightUntilMin by int(7 * 60)
+
+    /** What you asked for in the setup: sleep, scroll, learn, focus, habits. */
+    var helpWith by strSet("")
 
     // ---------- Work / school hours (no lock, no gate)
     var workEnabled by bool(false)
@@ -265,6 +282,16 @@ class LockState(ctx: Context) : KvStore(ctx, "lock") {
     /** Phone use since the last lock ended. */
     var mornUsedSec by int(0)
     var mornLastUse by long(0L)
+
+    /** The [mornStart] of the lock that already got the routine bonus. */
+    var mornBonusFor by long(0L)
+    /** The last days with a finished morning lock, newest last, for challenges with friends. */
+    var mornDoneDays by str("")
+
+    // Night lock
+    var nightLive by bool(false)
+    var nightSkipUntil by long(0L)
+    var nightLooks by int(0)
 
     // Focus
     var focusUntil by long(0L)

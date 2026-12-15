@@ -227,7 +227,9 @@ fun SelectChip(text: String, selected: Boolean, modifier: Modifier = Modifier, o
 @Composable
 fun Thumb(videoId: String, modifier: Modifier = Modifier, corner: Dp = 14.dp) {
     Box(modifier.aspectRatio(16f / 9f).clip(RoundedCornerShape(corner)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
-        if (videoId.isNotEmpty()) AsyncImage(model = YouTube.thumb(videoId), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        if (com.lockedin.morning.learn.Notes.isNote(videoId))
+            Text("📄", fontSize = 34.sp, modifier = Modifier.align(Alignment.Center))
+        else if (videoId.isNotEmpty()) AsyncImage(model = YouTube.thumb(videoId), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     }
 }
 

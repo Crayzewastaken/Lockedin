@@ -15,7 +15,7 @@ object Export {
             append("# Locked In notes\n\nExported ${Time.today()} · ${videos.size} lessons\n")
             for (v in videos) {
                 append("\n---\n\n## ${v.title}\n\n")
-                append("*${v.channel}* · ${Time.dayOf(v.completedAt)} · https://youtu.be/${v.id}\n")
+                append("*${v.channel}* · ${Time.dayOf(v.completedAt)} ${if (com.lockedin.morning.learn.Notes.isNote(v.id)) "" else " · https://youtu.be/${v.id}"}\n")
                 if (v.quizTotal > 0) append("\nQuiz: ${v.quizScore}/${v.quizTotal}\n")
                 if (v.summary.isNotBlank()) append("\n### Summary\n\n${v.summary.trim()}\n")
                 val take = v.takeaways.lines().filter { it.isNotBlank() }

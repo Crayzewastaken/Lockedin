@@ -136,7 +136,7 @@ fun GrowCard(onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun HabitRow(h: Habit, done: Boolean, sub: String? = null, onEdit: (() -> Unit)? = null) {
+internal fun HabitRow(h: Habit, done: Boolean, sub: String? = null, onEdit: (() -> Unit)? = null) {
     val ctx = LocalContext.current
     val line = sub ?: if (h.cue.isNotBlank()) "After ${h.cue}" else null
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {

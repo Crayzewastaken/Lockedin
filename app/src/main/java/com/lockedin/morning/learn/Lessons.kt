@@ -176,7 +176,7 @@ object Lessons {
         val v = db.videos().get(videoId)
         val result = try {
             val pk = withContext(Dispatchers.IO) {
-                Ai.makePack(v?.title ?: "", v?.channel ?: "", videoId, readTranscript(videoId), quizCount(v?.durationSec ?: 0))
+                readTranscript(videoId).let { t -> Ai.makePack(v?.title ?: "", v?.channel ?: "", videoId, t, if (Notes.isNote(videoId)) Notes.questions(t) else quizCount(v?.durationSec ?: 0)) }
             }
             savePack(videoId, pk)
             db.videos().get(videoId)?.let { db.videos().update(it.copy(summary = pk.summary, takeaways = pk.takeaways.joinToString("\n"))) }

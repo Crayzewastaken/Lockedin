@@ -82,16 +82,40 @@ import com.lockedin.morning.ui.theme.SelectChip
 import com.lockedin.morning.ui.theme.extra
 import com.lockedin.morning.ui.theme.watch
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private const val STEPS = 9
+private enum class Step { WELCOME, THEME, NAME, HELP, GOAL, GENRE, LENGTH, APPS, NIGHT, MORNING, HABITS, AI, PERMS }
+
+/** Only the steps that fit what you want help with. */
+private fun stepsFor(help: Set<String>): List<Step> = Step.entries.filter {
+    when (it) {
+        Step.GOAL, Step.GENRE, Step.LENGTH, Step.AI -> "learn" in help
+        Step.APPS -> "scroll" in help || "focus" in help
+        Step.NIGHT -> "sleep" in help
+        Step.MORNING -> "sleep" in help || "scroll" in help
+        Step.HABITS -> "habits" in help
+        else -> true
+    }
+}
+
+/** The main switches follow your choice. Everything stays available in Settings. */
+private fun applyHelp(help: Set<String>) {
+    val s = App.settings
+    s.lessonLock = "learn" in help
+    s.gateEnabled = "scroll" in help
+    s.bankEnabled = "scroll" in help && "learn" in help
+    if ("sleep" !in help) s.nightLock = false
+    if ("sleep" !in help && "scroll" !in help) s.morningLock = false
+}
 
 /** First-run setup. Every step can be changed later in Settings. */
 @Composable
 fun Onboarding() {
     var step by remember { mutableIntStateOf(0) }
     BackHandler(enabled = step > 0) { step-- }
-    val next: () -> Unit = { if (step < STEPS - 1) step++ else { App.settings.seenBuild = com.lockedin.morning.core.Updater.currentBuild(App.ctx); App.settings.onboarded = true } }
+    val steps = stepsFor(watch { App.settings.helpWith })
+    val next: () -> Unit = { if (step < steps.size - 1) step++ else { App.settings.seenBuild = com.lockedin.morning.core.Updater.currentBuild(App.ctx); App.settings.onboarded = true } }
 
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
         if (step > 0) {
@@ -99,7 +123,7 @@ fun Onboarding() {
                 Text("‹ Back", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { step-- }.padding(6.dp))
                 Spacer(Modifier.width(12.dp))
-                Bar(step / (STEPS - 1f), Modifier.weight(1f))
+                Bar(step / (steps.size - 1f), Modifier.weight(1f))
             }
         }
         AnimatedContent(
@@ -110,16 +134,20 @@ fun Onboarding() {
             },
         ) { s ->
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
-                when (s) {
-                    0 -> Welcome(next)
-                    1 -> ThemeStep(next)
-                    2 -> NameStep(next)
-                    3 -> GoalStep(next)
-                    4 -> GenreStep(next)
-                    5 -> LengthStep(next)
-                    6 -> AppsStep(next)
-                    7 -> AiStep(next)
-                    else -> PermStep(next)
+                when (steps.getOrNull(s)) {
+                    Step.WELCOME -> Welcome(next)
+                    Step.THEME -> ThemeStep(next)
+                    Step.NAME -> NameStep(next)
+                    Step.HELP -> HelpStep(next)
+                    Step.GOAL -> GoalStep(next)
+                    Step.GENRE -> GenreStep(next)
+                    Step.LENGTH -> LengthStep(next)
+                    Step.APPS -> AppsStep(next)
+                    Step.NIGHT -> NightStep(next)
+                    Step.MORNING -> MorningStep(next)
+                    Step.HABITS -> HabitsStep(next)
+                    Step.AI -> AiStep(next)
+                    Step.PERMS, null -> PermStep(next)
                 }
                 Spacer(Modifier.height(24.dp))
             }
@@ -199,6 +227,87 @@ private fun NameStep(next: () -> Unit) {
 }
 
 @Composable
+private fun HelpStep(next: () -> Unit) {
+    val s = App.settings
+    val help = watch { s.helpWith }
+    Head("🧭", "What do you want help with?", "Pick one or more. Only these parts turn on. You can change it later in Settings.")
+    listOf(
+        Triple("sleep", "😴  Sleep better", "Lock the phone at bedtime until your alarm."),
+        Triple("scroll", "📵  Scroll less", "A pause before distracting apps, and a phone-free start of the day."),
+        Triple("learn", "📚  Learn something", "A short video and quiz each morning, then flashcards."),
+        Triple("focus", "🎯  Focus on work or study", "Block distracting apps while you work."),
+        Triple("habits", "🌱  Build good habits", "Small daily habits and one goal at a time."),
+    ).forEach { (id, title, sub) ->
+        Choice(title, sub, id in help) { s.helpWith = if (id in help) help - id else help + id }
+    }
+    Spacer(Modifier.height(20.dp))
+    BigButton("Continue", enabled = help.isNotEmpty()) { applyHelp(help); next() }
+}
+
+@Composable
+private fun NightStep(next: () -> Unit) {
+    val s = App.settings
+    val on = watch { s.nightLock }
+    val from = watch { s.nightFromMin }
+    val until = watch { s.nightUntilMin }
+    val night = com.lockedin.morning.guard.Night
+    Head("🌙", "Lock the phone at night?", "The phone locks at bedtime and opens when your last alarm rings. Calls, alarms and emergency numbers always work.")
+    Choice("Yes, lock it at night", "From ${com.lockedin.morning.core.Time.hhmm(from)}. It opens at your alarm, or at ${com.lockedin.morning.core.Time.hhmm(until)} at the latest.", on) { night.setOn(true) }
+    Choice("Not now", "You can turn it on later in Settings → Night lock.", !on) { night.setOn(false) }
+    if (on) {
+        Stepper("Bedtime", from) { d -> night.setTimes((from + d + 1440) % 1440, until) }
+        Stepper("Opens by", until) { d -> night.setTimes(from, (until + d + 1440) % 1440) }
+    }
+    Spacer(Modifier.height(20.dp))
+    BigButton("Continue", enabled = !on || (until - from + 1440) % 1440 in 30..720, onClick = next)
+}
+
+@Composable
+private fun Stepper(label: String, min: Int, onChange: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        GhostButton("−", Modifier.width(56.dp)) { onChange(-30) }
+        Text(com.lockedin.morning.core.Time.hhmm(min), style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(96.dp))
+        GhostButton("+", Modifier.width(56.dp)) { onChange(30) }
+    }
+}
+
+@Composable
+private fun MorningStep(next: () -> Unit) {
+    val s = App.settings
+    val on = watch { s.morningLock }
+    val min = watch { s.morningMin }
+    val morning = com.lockedin.morning.guard.Morning
+    Head("☀️", "Start the day without your phone?", "The phone is locked for the first minutes after you get up. It waits for your last alarm. Calls, alarms and emergency numbers always work.")
+    listOf(10, 20, 30).forEach { m -> Choice("First $m minutes", if (m == 20) "A good start for most people" else if (m == 10) "Easy" else "Strong", on && min == m) { s.morningMin = m; morning.setOn(true) } }
+    Choice("Not now", "You can turn it on later in Settings → Morning lock.", !on) { morning.setOn(false) }
+    Spacer(Modifier.height(20.dp))
+    BigButton("Continue", onClick = next)
+}
+
+@Composable
+private fun HabitsStep(next: () -> Unit) {
+    val dao = App.db.grow()
+    var picked by remember { mutableStateOf(setOf<Int>()) }
+    Head("🌱", "Pick 1 to 3 small habits", "Small is best. You tick them on the Today screen. Add your own later in Today → Grow.")
+    com.lockedin.morning.learn.Grow.HABIT_IDEAS.forEachIndexed { i, h ->
+        Choice("${h.emoji}  ${h.name}", "After ${h.cue}", i in picked) { picked = if (i in picked) picked - i else if (picked.size < 3) picked + i else picked }
+    }
+    Spacer(Modifier.height(20.dp))
+    BigButton(if (picked.isEmpty()) "Skip for now" else "Continue") {
+        val chosen = picked.map { com.lockedin.morning.learn.Grow.HABIT_IDEAS[it] }
+        App.scope.launch {
+            // Going back and forward must not add a habit twice.
+            val have = dao.habitsNow().map { it.name }
+            chosen.filter { it.name !in have }.forEach {
+                dao.upsert(com.lockedin.morning.data.Habit(name = it.name, emoji = it.emoji, cue = it.cue, createdDay = com.lockedin.morning.core.Time.today()))
+            }
+        }
+        next()
+    }
+}
+
+@Composable
 private fun GoalStep(next: () -> Unit) {
     val s = App.settings
     val goal = watch { s.dailyXpGoal }
@@ -255,7 +364,7 @@ private fun AppsStep(next: () -> Unit) {
         }
         apps = list.sortedBy { if (it.pkg in s.gatedApps) 0 else 1 }
     }
-    Head("🌬️", "Which apps pull you in?", "These get a short breathing pause before they open, and are blocked in focus mode.")
+    Head("🌬️", "Which apps pull you in?", "Focus mode blocks them. If you want to scroll less, they also get a short breathing pause before they open.")
     val list = apps
     if (list == null) CircularProgressIndicator()
     else list.take(60).forEach { a ->
@@ -310,7 +419,7 @@ private fun PermStep(next: () -> Unit) {
     val bat = remember(tick) { ignoringBattery(ctx) }
     PermRow("Run in the background", "So the phone doesn't close Locked In to save battery.", bat) { requestBattery(ctx) }
     Spacer(Modifier.height(24.dp))
-    BigButton(if (acc) "Start learning" else "Finish (turn on accessibility later)", color = if (acc) Brand.Mint else MaterialTheme.colorScheme.primary,
+    BigButton(if (acc) "Start" else "Finish (turn on accessibility later)", color = if (acc) Brand.Mint else MaterialTheme.colorScheme.primary,
         textColor = if (acc) androidx.compose.ui.graphics.Color(0xFF00281A) else MaterialTheme.colorScheme.onPrimary, onClick = next)
 }
 

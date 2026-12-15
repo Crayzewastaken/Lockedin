@@ -71,7 +71,8 @@ android {
     }
 
     packaging {
-        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "DebugProbesKt.bin")
+        // pdfbox-android brings BouncyCastle, with 6 MB of tables for ciphers that a PDF never uses.
+        resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "DebugProbesKt.bin", "org/bouncycastle/**")
     }
 }
 
@@ -113,6 +114,11 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
     implementation("io.coil-kt:coil-compose:2.7.0")
+
+    // Barcode scanner of Google Play services ("prove you are up"). Needs no camera permission.
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    // Reads the text of a PDF for lessons from your own notes.
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 
     testImplementation("junit:junit:4.13.2")
 }

@@ -45,6 +45,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Notifications
@@ -143,6 +145,7 @@ private enum class Sec(val title: String, val icon: ImageVector, val tint: Color
     REVIEW("Review", Icons.Rounded.Style, Brand.Mint, "Learning"),
     SCHED("Schedules", Icons.Rounded.EventAvailable, Brand.Iris, "Focus"),
     MORNING("Morning lock", Icons.Rounded.WbSunny, Brand.Gold, "Focus"),
+    NIGHT("Night lock", Icons.Rounded.Bedtime, Brand.Iris, "Focus"),
     GATE("Mindful gate", Icons.Rounded.SelfImprovement, Brand.Flame, "Focus"),
     LIMITS("Daily limits", Icons.Rounded.HourglassBottom, Brand.Rose, "Focus"),
     BANK("Screen-time bank", Icons.Rounded.Savings, Brand.Gold, "Focus"),
@@ -153,6 +156,7 @@ private enum class Sec(val title: String, val icon: ImageVector, val tint: Color
     PAUSE("Pause", Icons.Rounded.PauseCircle, Brand.Gold, "App"),
     PERMS("Permissions", Icons.Rounded.Shield, Brand.Mint, "App"),
     NOTIFS("Reminders", Icons.Rounded.Notifications, Brand.Gold, "App"),
+    PRIVACY("Privacy", Icons.Rounded.PrivacyTip, Brand.Mint, "App"),
     ABOUT("Backup & about", Icons.Rounded.Info, Brand.Flame, "App"),
 }
 
@@ -311,6 +315,8 @@ private fun summary(sec: Sec): Pair<String, Boolean?> {
         Sec.FRIENDS -> (if (s.socialOn) "On · code ${s.socialCode}" else "Off") to s.socialOn
         Sec.GATE -> (if (s.gateEnabled) "${s.gatedApps.size} apps · ${if (s.siteBlocking) s.gatedSites.size else 0} sites" else "Off") to s.gateEnabled
         Sec.MORNING -> (if (s.morningLock) "First ${s.morningMin} min of the day" else "Off") to s.morningLock
+        Sec.NIGHT -> (if (s.nightLock) "${Time.hhmm(s.nightFromMin)} to your alarm" else "Off") to s.nightLock
+        Sec.PRIVACY -> "Policy and your data" to null
         Sec.BANK -> (if (s.bankEnabled) "${s.bankFreeMin} free min a day" else "Off") to s.bankEnabled
         Sec.BLOCK -> (listOfNotNull("Shorts".takeIf { s.blockShorts }, "Reels".takeIf { s.blockReels }).joinToString(" + ").ifEmpty { "Off" }) to (s.blockShorts || s.blockReels)
         Sec.LOOK -> "${Themes.MODES.firstOrNull { it.first == s.themeMode }?.second ?: "System"} · ${if (s.accent == "dynamic") "Wallpaper" else Themes.accent(s.accent).name}" to null
@@ -357,6 +363,8 @@ private fun Detail(sec: Sec) {
                 Sec.FRIENDS -> FriendsPage()
                 Sec.GATE -> GatePage()
                 Sec.MORNING -> MorningPage()
+                Sec.NIGHT -> NightPage()
+                Sec.PRIVACY -> PrivacyPage()
                 Sec.BANK -> BankPage()
                 Sec.BLOCK -> BlockPage()
                 Sec.LOOK -> { Card(null) { ThemePicker() }; WidgetCard() }
@@ -567,7 +575,6 @@ private fun GatePage() {
 
 @Composable
 private fun MorningPage() {
-    var pickApps by remember { mutableStateOf(false) }
     var time by remember { mutableStateOf<String?>(null) }
     val running = remember { com.lockedin.morning.guard.GuardService.isRunning() }
     Card(null) {
@@ -588,6 +595,106 @@ private fun MorningPage() {
         }
         Hint("Alarms after the end time do not count. If you have a reminder alarm in the morning, set the end time before it.")
     }
+    RoutineCard()
+    ProofCard()
+    AllowedCard()
+    time?.let { w ->
+        val s = App.settings
+        TimeDialog(if (w == "from") "Starts from" else "Until", if (w == "from") s.morningFromMin else s.morningUntilMin, onDismiss = { time = null }) {
+            if (w == "from") s.morningFromMin = it.coerceAtMost(s.morningUntilMin - 30).coerceAtLeast(0) else s.morningUntilMin = it.coerceAtLeast(s.morningFromMin + 30)
+            time = null
+        }
+    }
+}
+
+/** Which habits show on the morning lock. */
+@Composable
+private fun RoutineCard() {
+    val habits by App.db.grow().habits().collectAsState(initial = emptyList())
+    Card("Morning routine") {
+        val s = live()
+        Hint("These habits show on the lock screen. Tick them all, and the phone opens ${com.lockedin.morning.guard.Morning.BONUS_MIN} minutes early.")
+        if (habits.isEmpty()) Hint("You have no habits yet. Add them in Today → Grow.")
+        else {
+            habits.forEach { h ->
+                val id = h.id.toString()
+                SwitchRow("${h.emoji} ${h.name}", id in s.routineHabits) { on -> s.routineHabits = if (on) s.routineHabits + id else s.routineHabits - id }
+            }
+            if (s.routineHabits.isEmpty()) Hint("None chosen: your first 3 habits of the day show.")
+        }
+    }
+}
+
+/** End the lock early by walking or by scanning a barcode in another room. */
+@Composable
+private fun ProofCard() {
+    val ctx = LocalContext.current
+    fun scan() {
+        (ctx as? android.app.Activity)?.let { a ->
+            com.lockedin.morning.guard.Scan.start(a) { code, msg ->
+                if (code != null) { App.settings.morningCode = code; App.settings.morningProof = "code" }
+                (if (code != null) "Barcode saved" else msg)?.let { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() }
+            }
+        }
+    }
+    Card("Prove you are up") {
+        val s = live()
+        Hint("End the lock early when you show that you are out of bed.")
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SelectChip("Off", s.morningProof == "", Modifier.weight(1f)) { s.morningProof = "" }
+            SelectChip("Walk", s.morningProof == "steps", Modifier.weight(1f)) { s.morningProof = "steps" }
+            SelectChip("Barcode", s.morningProof == "code", Modifier.weight(1f)) { if (s.morningCode.isEmpty()) scan() else s.morningProof = "code" }
+        }
+        when (s.morningProof) {
+            "steps" -> Hint("Walk ${com.lockedin.morning.guard.Steps.GOAL} steps with the phone in your hand.")
+            "code" -> {
+                Hint("Scan the barcode that you saved. Pick something far from your bed, for example your toothpaste.")
+                GhostButton("Save a different barcode") { scan() }
+                Spacer(Modifier.height(6.dp))
+            }
+            else -> Hint("The lock runs for the full time.")
+        }
+    }
+}
+
+@Composable
+private fun NightPage() {
+    var time by remember { mutableStateOf<String?>(null) }
+    val running = remember { GuardService.isRunning() }
+    Card(null) {
+        val s = live()
+        SwitchRow("Night lock", s.nightLock, "Your whole phone is locked from bedtime until your alarm.") { com.lockedin.morning.guard.Night.setOn(it) }
+        if (s.nightLock && !running) Hint("This needs the accessibility service. Turn it on in Settings → Permissions.")
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TimeBox("Bedtime", s.nightFromMin, Modifier.weight(1f)) { time = "from" }
+            TimeBox("Opens by", s.nightUntilMin, Modifier.weight(1f)) { time = "until" }
+        }
+        Hint("With more than one alarm, the phone opens at the last one. With no alarm, or with a later alarm, it opens at the \"Opens by\" time.")
+        Hint("Calls, alarms and emergency numbers always work. You can also hold the exit button.")
+        Hint("If you change this during the night, the change starts the next night.")
+    }
+    Card(null) {
+        val s = live()
+        SwitchRow("Remind me 15 minutes before", s.scheduleHeadsUp, "The same switch as for schedules.") { s.scheduleHeadsUp = it }
+    }
+    AllowedCard()
+    time?.let { w ->
+        val s = App.settings
+        TimeDialog(if (w == "from") "Bedtime" else "Opens by", if (w == "from") s.nightFromMin else s.nightUntilMin, onDismiss = { time = null }) {
+            val f = if (w == "from") it else s.nightFromMin
+            val u = if (w == "from") s.nightUntilMin else it
+            // At most 12 hours, so that a wrong time cannot lock the phone for a whole day.
+            if ((u - f + 1440) % 1440 in 30..720) com.lockedin.morning.guard.Night.setTimes(f, u)
+            else Toast.makeText(App.ctx, "The night must be 30 minutes to 12 hours long", Toast.LENGTH_LONG).show()
+            time = null
+        }
+    }
+}
+
+/** Shared by the morning and the night lock. */
+@Composable
+private fun AllowedCard() {
+    var pickApps by remember { mutableStateOf(false) }
     Card("Apps that still open") {
         val s = live()
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable { pickApps = true }.padding(vertical = 8.dp),
@@ -600,14 +707,8 @@ private fun MorningPage() {
             Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.primary)
         }
     }
+    Hint("The same list for the morning lock and the night lock.")
     if (pickApps) AppPicker("Allowed apps", App.settings.morningAllowed, { App.settings.morningAllowed = it }) { pickApps = false }
-    time?.let { w ->
-        val s = App.settings
-        TimeDialog(if (w == "from") "Starts from" else "Until", if (w == "from") s.morningFromMin else s.morningUntilMin, onDismiss = { time = null }) {
-            if (w == "from") s.morningFromMin = it.coerceAtMost(s.morningUntilMin - 30).coerceAtLeast(0) else s.morningUntilMin = it.coerceAtLeast(s.morningFromMin + 30)
-            time = null
-        }
-    }
 }
 
 @Composable
@@ -683,7 +784,7 @@ private fun AboutPage() {
     val ctx = LocalContext.current
     Card(null) {
         Text("Locked In · build ${Updater.currentBuild(ctx)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
-        Hint("Spaced review uses FSRS-6. Your data stays on this phone. If you turn on Friends, only your name, emoji, XP, streak and level go to the server. AI requests go straight from your phone to the provider whose key you added.")
+        Hint("Spaced review uses FSRS-6. Your data stays on this phone, unless you turn on something that needs a server. See Settings → Privacy.")
         Spacer(Modifier.height(4.dp))
         var show by remember { mutableStateOf<Boolean?>(null) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1032,8 +1133,10 @@ private fun FriendsPage() {
     if (leave) AlertDialog(
         onDismissRequest = { leave = false },
         title = { Text("Turn off friends?") },
-        text = { Text("This deletes your data from the server and removes you from your friends' lists and your league.") },
-        confirmButton = { TextButton(onClick = { leave = false; scope.launch { com.lockedin.morning.core.Social.leave() } }) { Text("Turn off", color = Brand.Rose) } },
+        text = { Text("This deletes your friends data from the server and removes you from your friends' lists and your league.") },
+        confirmButton = { TextButton(onClick = { leave = false; scope.launch {
+            try { com.lockedin.morning.core.Social.leave() } catch (e: Exception) { Toast.makeText(ctx, "Friends is still on: ${e.message}", Toast.LENGTH_LONG).show() }
+        } }) { Text("Turn off", color = Brand.Rose) } },
         dismissButton = { TextButton(onClick = { leave = false }) { Text("Cancel") } },
     )
 }

@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 /**
  * The always-running part (an Accessibility Service, so Android keeps it alive). It:
  *  - locks the whole phone for the first minutes of the day, if you turn that on (see Morning)
+ *  - locks the whole phone from bedtime to your alarm, if you turn that on (see Night)
  *  - starts the daily lesson on your first unlock in the time window
  *  - keeps you in the lesson (calls, alarms and a little messaging time are always allowed)
  *  - shows the mindful gate before distracting apps, and counts the time you spend there
@@ -183,7 +184,9 @@ class GuardService : AccessibilityService() {
         Genres.refreshAsync()
         if (!Guard.lessonActive()) YouTube.warmUpAsync()
         Morning.observe(this)
-        if (!Morning.holding() && Morning.check()) showMorning()
+        Night.looked()
+        if (Morning.holding() || Morning.check()) showMorning()
+        else if (Night.holding()) showNight()
         else if (Guard.shouldStartLesson(this)) Guard.startLesson(this) else enforce()
     }
 
@@ -193,6 +196,7 @@ class GuardService : AccessibilityService() {
         lastTick = now
         val on = screenOn()
         if (now - lastObserve > 5000) { lastObserve = now; Morning.observe(this) }
+        if (App.settings.nightLock || App.lock.nightLive) night(on)
         if (App.settings.morningLock) morning(on, dt)
         if (on) {
             val root = try { rootInActiveWindow } catch (_: Exception) { null }
@@ -212,8 +216,22 @@ class GuardService : AccessibilityService() {
     /** Locked In itself can be open (also an old "done" screen), and [enforce] leaves it alone. */
     private fun showMorning() { if (currentPkg == packageName) Guard.open(this, Guard.SCREEN_MORNING) else enforce() }
 
+    private fun showNight() { if (currentPkg == packageName) Guard.open(this, Guard.SCREEN_NIGHT) else enforce() }
+
+    private fun night(on: Boolean) {
+        when (Night.track()) {
+            Night.Change.STARTED -> if (on) showNight()
+            // The morning lock comes next, then the lesson. Otherwise the phone is free.
+            Night.Change.ENDED ->
+                if (on && Morning.check()) showMorning()
+                else if (on && Guard.shouldStartLesson(this)) Guard.startLesson(this)
+                else LockActivity.current?.onNightDone()
+            Night.Change.NONE -> {}
+        }
+    }
+
     private fun morning(on: Boolean, dt: Double) {
-        if (Morning.holding()) { useAcc = 0.0; return }
+        if (Morning.holding() || Night.holding()) { useAcc = 0.0; return }
         if (Morning.finishIfOver()) {
             // The lesson comes next, if it is due. Otherwise the phone is free.
             if (on && Guard.shouldStartLesson(this)) Guard.startLesson(this) else LockActivity.current?.onMorningDone()
@@ -228,6 +246,13 @@ class GuardService : AccessibilityService() {
     private fun headsUp() {
         val s = App.settings
         if (!s.scheduleHeadsUp || s.isPaused()) return
+        Night.startsIn()?.let { m ->
+            if (s.sp.getString("nightSoon", "") != Time.today()) {
+                s.sp.edit().putString("nightSoon", Time.today()).apply()
+                com.lockedin.morning.core.ReminderWorker.notify(this, "🌙 Night lock in $m min",
+                    "The phone locks at ${Time.hhmm(s.nightFromMin)}. Set your alarm and say good night.", id = 19)
+            }
+        }
         val (f, min) = Schedules.startingSoon() ?: return
         val key = "${Time.today()}:${f.id}"
         if (s.sp.getString("headsUp", "") == key) return
@@ -297,12 +322,15 @@ class GuardService : AccessibilityService() {
         val s = App.settings
         if (!s.enabled || s.isPaused()) return
 
-        // 0. The morning lock: the whole phone, except calls, alarms and the apps you chose.
-        if (Morning.holding()) {
+        // 0. The morning or night lock: the whole phone, except calls, alarms and the apps you chose.
+        val whole = if (Morning.holding()) Guard.SCREEN_MORNING else if (Night.holding()) Guard.SCREEN_NIGHT else null
+        if (whole != null) {
             if (allowed(pkg) || pkg == callApp() || pkg == App.lock.mornAlarmPkg || pkg == App.lock.mornNextPkg || pkg in s.morningAllowed) return
             // A WhatsApp or Signal call: only while it rings or is on.
             if (pkg in s.messagingApps && inCall()) return
-            bounce(Guard.SCREEN_MORNING, "", null)
+            // The barcode scanner, only while you scan.
+            if (pkg == "com.google.android.gms" && Time.now() < Morning.scanUntil) return
+            bounce(whole, "", null)
             return
         }
 
@@ -385,6 +413,7 @@ class GuardService : AccessibilityService() {
         if (bounceTimes.size >= 25 && LockActivity.current == null) {
             bounceTimes.clear()
             Morning.stop()
+            Night.stop()
             if (Guard.lessonActive()) Guard.finishLesson("Auto-unlocked (lock screen wouldn't open)")
             if (Guard.focusActive()) Guard.endFocus(false, alert = false)
             return

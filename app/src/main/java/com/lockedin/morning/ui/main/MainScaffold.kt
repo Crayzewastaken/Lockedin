@@ -68,6 +68,8 @@ fun MainScaffold() {
             news = null
         }
     }
+    // One popup at a time: the crash report comes after "What's new".
+    if (news == null) CrashDialog()
     LaunchedEffect(pending) {
         val r = pending ?: return@LaunchedEffect
         MainActivity.openRoute.value = null
@@ -100,7 +102,7 @@ fun MainScaffold() {
             enterTransition = { fadeIn() }, exitTransition = { fadeOut() },
         ) {
             composable("today") { TodayScreen(pad, onGrow = { nav.navigate(it) }, onSettings = { nav.navigate("settings") }, onReview = { nav.goTab("review") }, onLearn = { nav.goTab("learn") }) }
-            composable("learn") { LearnScreen(pad, onVideo = { nav.navigate("video/$it") }) }
+            composable("learn") { LearnScreen(pad, onNote = { nav.navigate("note") }, onVideo = { nav.navigate("video/$it") }) }
             composable("review") { ReviewScreen(pad) }
             composable("friends") { FriendsScreen(pad, onSettings = { nav.navigate("settings") }) }
             composable("you") { YouScreen(pad, onSettings = { nav.navigate("settings") }, onReport = { nav.navigate("report") }) }
@@ -110,7 +112,9 @@ fun MainScaffold() {
             composable("calm") { CalmScreen(onBack = { nav.popBackStack() }) }
             composable("pro") { ProScreen(onBack = { nav.popBackStack() }) }
             composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
-            composable("video/{id}") { e -> VideoScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) }
+            composable("video/{id}") { e -> VideoScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }, onQuiz = { nav.navigate("quiz/${e.arguments?.getString("id")}") }) }
+            composable("quiz/{id}") { e -> QuizScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) }
+            composable("note") { NoteScreen(onBack = { nav.popBackStack() }, onDone = { id -> nav.navigate("video/$id") { popUpTo("note") { inclusive = true } } }) }
         }
         // Opaque strip under the status bar so scrolled content never overlaps the clock.
         androidx.compose.foundation.layout.Spacer(

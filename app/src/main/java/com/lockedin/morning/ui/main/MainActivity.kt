@@ -16,6 +16,7 @@ import com.lockedin.morning.App
 import com.lockedin.morning.core.ReminderWorker
 import com.lockedin.morning.data.Genres
 import com.lockedin.morning.learn.Lessons
+import com.lockedin.morning.learn.Notes
 import com.lockedin.morning.learn.YouTube
 import com.lockedin.morning.ui.onboarding.Onboarding
 import com.lockedin.morning.ui.theme.LockedInTheme
@@ -63,12 +64,25 @@ class MainActivity : ComponentActivity() {
         // Locked In itself is not a way around the morning lock.
         if (com.lockedin.morning.guard.Morning.holding() && com.lockedin.morning.guard.GuardService.isRunning())
             com.lockedin.morning.guard.Guard.open(this, com.lockedin.morning.guard.Guard.SCREEN_MORNING)
+        else if (com.lockedin.morning.guard.Night.holding() && com.lockedin.morning.guard.GuardService.isRunning())
+            com.lockedin.morning.guard.Guard.open(this, com.lockedin.morning.guard.Guard.SCREEN_NIGHT)
         App.scope.launch { Genres.refreshAsync() }
         // Renews the Pro licence once a day, and picks up a purchase made in Stripe checkout.
         App.scope.launch { com.lockedin.morning.core.Pro.refresh() }
     }
 
-    /** A YouTube link shared from another app: add it to the lesson queue. */
+    /** A PDF shared from another app: read it now (the permission ends with this screen), then open "From your notes". */
+    private fun sharedPdf(uri: android.net.Uri) {
+        Toast.makeText(this, "Reading the PDF…", Toast.LENGTH_SHORT).show()
+        openRoute.value = "note"
+        lifecycleScope.launch {
+            try { Notes.shared.value = Notes.fromPdf(this@MainActivity, uri) }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { Notes.sharedError.value = e.message ?: "The PDF did not open" }
+        }
+    }
+
+    /** Shared from another app: a YouTube link goes to the lesson queue. Other text, links and PDFs become a lesson from your notes. */
     private fun handleShare(i: Intent?) {
         i?.getStringExtra(EXTRA_OPEN)?.let { r ->
             i.removeExtra(EXTRA_OPEN)
@@ -85,8 +99,18 @@ class MainActivity : ComponentActivity() {
             }
         }
         if (i?.action != Intent.ACTION_SEND) return
+        if (i.type == "application/pdf") {
+            i.action = null
+            @Suppress("DEPRECATION") i.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)?.let { sharedPdf(it) }
+            return
+        }
         val text = i.getStringExtra(Intent.EXTRA_TEXT) ?: return
         i.action = null
+        if (text.length > 600 || !text.contains("youtu", ignoreCase = true)) {
+            Notes.shared.value = Notes.Draft(i.getStringExtra(Intent.EXTRA_SUBJECT)?.take(120) ?: "", text, "Your notes")
+            openRoute.value = "note"
+            return
+        }
         lifecycleScope.launch {
             val n = Lessons.enqueue(text)
             Toast.makeText(this@MainActivity,

@@ -59,8 +59,18 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 val title = if (c.size == 1) "${c[0].emoji} ${c[0].name} cheered you on" else "${c.last().emoji} ${c.size} cheers from friends"
                 notify(applicationContext, title, "From ${who.joinToString(", ")}. Keep going!", open = "friends", id = 13)
             }
+            challenge()
             league()
         } catch (_: Exception) {}
+    }
+
+    /** A friend asked you for a 7-day morning challenge. One notice per challenge. */
+    private suspend fun challenge() {
+        val s = App.settings
+        val new = Social.loadChallenges().filter { it.start == null && !it.mine && it.id > s.sp.getLong("challengeSeen", 0L) }
+        val c = new.maxByOrNull { it.id } ?: return
+        s.sp.edit().putLong("challengeSeen", c.id).apply()
+        notify(applicationContext, "☀️ ${c.emoji} ${c.name} challenges you", "7 days of the morning lock, both of you. Tap to answer.", open = "friends", id = 20)
     }
 
     /** You dropped places in your league since the last check. At most once a day. */

@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lockedin.morning.App
+import com.lockedin.morning.core.Time
 import com.lockedin.morning.core.Social
 import com.lockedin.morning.learn.Progress
 import com.lockedin.morning.ui.theme.AppCard
@@ -130,7 +131,7 @@ private fun JoinPane(pad: PaddingValues) {
             }
         }
         item {
-            Text("Only your name, emoji, streak and XP go to the server. Your apps, notes and screen time stay on this phone. " +
+            Text("Only your name, emoji, streak and XP go to the server, and your finished mornings if you join a challenge. Your apps, notes and screen time stay on this phone. " +
                 "You can turn friends off at any time, and that deletes your data from the server.",
                 style = MaterialTheme.typography.bodySmall, color = extra.muted)
         }
@@ -159,6 +160,7 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
     val friends by Social.friends.collectAsState()
     val league by Social.league.collectAsState()
     val groups by Social.groups.collectAsState()
+    val challenges by Social.challenges.collectAsState()
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var tab by remember { mutableStateOf(0) }
@@ -202,6 +204,7 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
                 }
             }
         }
+        items(challenges, key = { "c${it.id}" }) { ChallengeCard(it) }
         item { CodeCard(code) { reload() } }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -281,6 +284,17 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
                         Text(if (isPartner) "Stop being partners" else "Make accountability partner")
                         if (!isPartner && !com.lockedin.morning.core.Pro.active) { Spacer(Modifier.width(6.dp)); ProBadge() }
                     }
+                    if (challenges.none { it.friendId == p.id }) {
+                        Text("Both of you do the morning lock for 7 days. Each of you sees the other's days.",
+                            style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp))
+                        TextButton(onClick = {
+                            picked = null
+                            scope.launch {
+                                val msg = try { Social.askChallenge(p.id); "Challenge sent to ${p.name}" } catch (x: Exception) { x.message }
+                                Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
+                            }
+                        }) { Text("☀️ Start a 7-day morning challenge") }
+                    }
                     Spacer(Modifier.height(14.dp))
                     Text("Send a cheer", style = MaterialTheme.typography.titleSmall)
                     Spacer(Modifier.height(8.dp))
@@ -305,6 +319,81 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
                 }) { Text("Remove friend", color = Brand.Rose) }
             },
         )
+    }
+}
+
+/** One 7-day morning challenge: an invite, a wait, or two rows of days. */
+@Composable
+private fun ChallengeCard(c: Social.Challenge) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var stop by remember { mutableStateOf(false) }
+    val lockOn = watch { App.settings.morningLock }
+    fun answer(yes: Boolean) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                Social.answerChallenge(c.id, yes)
+                if (yes && !App.settings.morningLock) com.lockedin.morning.guard.Morning.setOn(true)
+            } catch (e: Exception) { Toast.makeText(ctx, e.message, Toast.LENGTH_SHORT).show() }
+            busy = false
+        }
+    }
+    AppCard(Modifier.fillMaxWidth()) {
+        Text("☀️ Morning challenge with ${c.emoji} ${c.name}", style = MaterialTheme.typography.titleMedium)
+        val start = c.start?.let { Time.parse(it) }
+        when {
+            start == null && c.mine -> {
+                Text("Waiting for ${c.name} to say yes.", style = MaterialTheme.typography.bodyMedium, color = extra.muted)
+                TextButton(onClick = { answer(false) }, enabled = !busy) { Text("Take it back") }
+            }
+            start == null -> {
+                Text("Both of you do the morning lock for 7 days. It starts tomorrow." + if (!lockOn) " If you accept, your morning lock turns on: ${App.settings.morningMin} minutes." else "",
+                    style = MaterialTheme.typography.bodyMedium, color = extra.muted)
+                Spacer(Modifier.height(10.dp))
+                BigButton("Accept", enabled = !busy, height = 48.dp) { answer(true) }
+                TextButton(onClick = { answer(false) }, enabled = !busy) { Text("No, thank you") }
+            }
+            else -> {
+                val today = Time.todayDate()
+                val day = (today.toEpochDay() - start.toEpochDay()).toInt() + 1
+                val over = day > 7
+                Text(when {
+                    over -> if (c.me.size == 7 && c.them.size == 7) "🎉 You both did all 7 days!" else "Finished: you ${c.me.size} of 7, ${c.name} ${c.them.size} of 7."
+                    day < 1 -> "It starts tomorrow."
+                    else -> "Day $day of 7"
+                }, style = MaterialTheme.typography.bodyMedium, color = extra.muted)
+                Spacer(Modifier.height(8.dp))
+                DayDots("You", start, c.me, today)
+                DayDots(c.name, start, c.them, today)
+                if (!lockOn && !over) Text("Your morning lock is off. Turn it on in Settings → Morning lock.", color = Brand.Rose, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+                TextButton(onClick = { if (over) answer(false) else stop = true }, enabled = !busy) { Text(if (over) "Clear" else "Stop the challenge") }
+            }
+        }
+    }
+    if (stop) AlertDialog(
+        onDismissRequest = { stop = false },
+        title = { Text("Stop the challenge?") },
+        text = { Text("It stops for ${c.name} too.") },
+        confirmButton = { TextButton(onClick = { stop = false; answer(false) }) { Text("Stop", color = Brand.Rose) } },
+        dismissButton = { TextButton(onClick = { stop = false }) { Text("Keep going") } },
+    )
+}
+
+@Composable
+private fun DayDots(name: String, start: java.time.LocalDate, done: List<String>, today: java.time.LocalDate) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        (0L..6L).forEach { i ->
+            val d = start.plusDays(i)
+            val ok = Time.format(d) in done
+            Box(Modifier.padding(start = 6.dp).size(24.dp).clip(CircleShape)
+                .background(if (ok) Brand.Mint else if (d.isBefore(today)) Brand.Rose.copy(alpha = 0.25f) else extra.cardHigh), contentAlignment = Alignment.Center) {
+                Text(if (ok) "✓" else if (d.isBefore(today)) "✕" else "", fontSize = 12.sp, color = if (ok) Brand.Ink else extra.muted)
+            }
+        }
     }
 }
 
