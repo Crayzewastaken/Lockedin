@@ -60,6 +60,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Locked In itself is not a way around the morning lock.
+        if (com.lockedin.morning.guard.Morning.holding() && com.lockedin.morning.guard.GuardService.isRunning())
+            com.lockedin.morning.guard.Guard.open(this, com.lockedin.morning.guard.Guard.SCREEN_MORNING)
         App.scope.launch { Genres.refreshAsync() }
         // Renews the Pro licence once a day, and picks up a purchase made in Stripe checkout.
         App.scope.launch { com.lockedin.morning.core.Pro.refresh() }

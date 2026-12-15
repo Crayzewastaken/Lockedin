@@ -84,6 +84,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
     val lockTick = watch(App.lock) { App.lock.completedDay to App.lock.active }
     val focusUntil = watch(App.lock) { App.lock.focusUntil }
     val guardOn = remember(now / 3000) { GuardService.isRunning() }
+    val waitingFor = remember(now / 3000) { com.lockedin.morning.guard.Morning.run { if (GuardService.isRunning() && waiting()) nextAlarm() else 0L } }
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -110,6 +111,10 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
         } else if (quiet) item {
             Banner("Quiet hours", "No lesson, gate or reminders until ${Time.hhmm(App.settings.workEndMin)}.",
                 Brand.Sky, null) {}
+        }
+        if (waitingFor > 0) item {
+            val t = java.time.Instant.ofEpochMilli(waitingFor).atZone(Time.zone())
+            Banner("Morning lock is waiting", "You have another alarm at ${Time.hhmm(t.hour * 60 + t.minute)}. The lock starts after it.", Brand.Gold, null) {}
         }
         item { LessonCard(lockTick.first == Time.today(), lockTick.second, today, onLearn) }
         item { GrowCard(onGrow) }

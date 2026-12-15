@@ -64,6 +64,7 @@ import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.SelfImprovement
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.AlertDialog
@@ -141,6 +142,7 @@ private enum class Sec(val title: String, val icon: ImageVector, val tint: Color
     DAILY("Daily lesson", Icons.Rounded.School, Brand.Iris, "Learning"),
     REVIEW("Review", Icons.Rounded.Style, Brand.Mint, "Learning"),
     SCHED("Schedules", Icons.Rounded.EventAvailable, Brand.Iris, "Focus"),
+    MORNING("Morning lock", Icons.Rounded.WbSunny, Brand.Gold, "Focus"),
     GATE("Mindful gate", Icons.Rounded.SelfImprovement, Brand.Flame, "Focus"),
     LIMITS("Daily limits", Icons.Rounded.HourglassBottom, Brand.Rose, "Focus"),
     BANK("Screen-time bank", Icons.Rounded.Savings, Brand.Gold, "Focus"),
@@ -308,6 +310,7 @@ private fun summary(sec: Sec): Pair<String, Boolean?> {
         Sec.LIMITS -> Guard.limits().size.let { n -> (if (n == 0) "None set" else "$n app${if (n == 1) "" else "s"}") to (n > 0) }
         Sec.FRIENDS -> (if (s.socialOn) "On · code ${s.socialCode}" else "Off") to s.socialOn
         Sec.GATE -> (if (s.gateEnabled) "${s.gatedApps.size} apps · ${if (s.siteBlocking) s.gatedSites.size else 0} sites" else "Off") to s.gateEnabled
+        Sec.MORNING -> (if (s.morningLock) "First ${s.morningMin} min of the day" else "Off") to s.morningLock
         Sec.BANK -> (if (s.bankEnabled) "${s.bankFreeMin} free min a day" else "Off") to s.bankEnabled
         Sec.BLOCK -> (listOfNotNull("Shorts".takeIf { s.blockShorts }, "Reels".takeIf { s.blockReels }).joinToString(" + ").ifEmpty { "Off" }) to (s.blockShorts || s.blockReels)
         Sec.LOOK -> "${Themes.MODES.firstOrNull { it.first == s.themeMode }?.second ?: "System"} · ${if (s.accent == "dynamic") "Wallpaper" else Themes.accent(s.accent).name}" to null
@@ -353,6 +356,7 @@ private fun Detail(sec: Sec) {
                 Sec.LIMITS -> LimitsPage()
                 Sec.FRIENDS -> FriendsPage()
                 Sec.GATE -> GatePage()
+                Sec.MORNING -> MorningPage()
                 Sec.BANK -> BankPage()
                 Sec.BLOCK -> BlockPage()
                 Sec.LOOK -> { Card(null) { ThemePicker() }; WidgetCard() }
@@ -558,7 +562,52 @@ private fun GatePage() {
         IntSlider("Pause on the first open", s.gateBaseSec, 3..20, format = { "$it s" }) { s.gateBaseSec = it }
         IntSlider("Extra pause per open today", s.gateGrowSec, 0..10, format = { "+$it s" }) { s.gateGrowSec = it }
     }
-    if (pickApps) AppPicker(onDismiss = { pickApps = false })
+    if (pickApps) AppPicker("Distracting apps", App.settings.gatedApps, { App.settings.gatedApps = it }) { pickApps = false }
+}
+
+@Composable
+private fun MorningPage() {
+    var pickApps by remember { mutableStateOf(false) }
+    var time by remember { mutableStateOf<String?>(null) }
+    val running = remember { com.lockedin.morning.guard.GuardService.isRunning() }
+    Card(null) {
+        val s = live()
+        SwitchRow("Morning lock", s.morningLock, "Your whole phone is locked for the first minutes after you get up.") { com.lockedin.morning.guard.Morning.setOn(it) }
+        if (s.morningLock && !running) Hint("This needs the accessibility service. Turn it on in Settings → Permissions.")
+        IntSlider("Locked for", s.morningMin, 5..60, step = 5, format = { "$it min" }) { s.morningMin = it }
+        Hint("Calls, alarms and emergency numbers always work. You can also hold the exit button.")
+    }
+    Card("When you are really up") {
+        val s = live()
+        IntSlider("Wait if another alarm is due within", s.alarmBufferMin, 0..240, step = 30, format = { "$it min" }) { s.alarmBufferMin = it }
+        Hint("With alarms at 5:30 and 6:30, the lock starts after the 6:30 one. If you only check the time at night, it waits for your alarm. " +
+            "If you go back to sleep and a new alarm rings, it starts again. The daily lesson uses this setting too.")
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            TimeBox("Starts from", s.morningFromMin, Modifier.weight(1f)) { time = "from" }
+            TimeBox("Until", s.morningUntilMin, Modifier.weight(1f)) { time = "until" }
+        }
+        Hint("Alarms after the end time do not count. If you have a reminder alarm in the morning, set the end time before it.")
+    }
+    Card("Apps that still open") {
+        val s = live()
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable { pickApps = true }.padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Allowed apps", style = MaterialTheme.typography.titleSmall)
+                Text(if (s.morningAllowed.isEmpty()) "None. Add a health or smart-home app if you need one." else "${s.morningAllowed.size} chosen", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+            }
+            Text("Choose", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+            Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+    if (pickApps) AppPicker("Allowed apps", App.settings.morningAllowed, { App.settings.morningAllowed = it }) { pickApps = false }
+    time?.let { w ->
+        val s = App.settings
+        TimeDialog(if (w == "from") "Starts from" else "Until", if (w == "from") s.morningFromMin else s.morningUntilMin, onDismiss = { time = null }) {
+            if (w == "from") s.morningFromMin = it.coerceAtMost(s.morningUntilMin - 30).coerceAtLeast(0) else s.morningUntilMin = it.coerceAtLeast(s.morningFromMin + 30)
+            time = null
+        }
+    }
 }
 
 @Composable
@@ -748,23 +797,22 @@ private fun Updates() {
     }
 }
 
-/** Pick which installed apps get the mindful gate. */
+/** Pick from the installed apps. */
 @Composable
-fun AppPicker(onDismiss: () -> Unit) {
+fun AppPicker(title: String, start: Set<String>, onSave: (Set<String>) -> Unit, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
-    val s = App.settings
     var apps by remember { mutableStateOf<List<InstalledApp>?>(null) }
-    var chosen by remember { mutableStateOf(s.gatedApps) }
+    var chosen by remember { mutableStateOf(start) }
     LaunchedEffect(Unit) { apps = withContext(Dispatchers.IO) { installedApps(ctx) } }
     val maxList = (LocalConfiguration.current.screenHeightDp * 0.55f).dp
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Distracting apps") },
+        title = { Text(title) },
         text = {
             val list = apps
             if (list == null) CircularProgressIndicator()
             else LazyColumn(Modifier.heightIn(max = maxList)) {
-                val sorted = list.sortedBy { if (it.pkg in s.gatedApps) 0 else 1 }
+                val sorted = list.sortedBy { if (it.pkg in start) 0 else 1 }
                 items(sorted, key = { it.pkg }) { a ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { chosen = if (a.pkg in chosen) chosen - a.pkg else chosen + a.pkg }.padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically) {
@@ -776,7 +824,7 @@ fun AppPicker(onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { s.gatedApps = chosen; onDismiss() }) { Text("Save") } },
+        confirmButton = { TextButton(onClick = { onSave(chosen); onDismiss() }) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

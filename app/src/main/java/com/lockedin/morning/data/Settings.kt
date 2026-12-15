@@ -131,6 +131,14 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var genres by strSet("study,educational")
     var customChannels by str("")
 
+    // ---------- Morning lock (see guard/Morning.kt): the whole phone, for the first minutes of the day
+    var morningLock by bool(false)
+    var morningMin by int(20)
+    var morningFromMin by int(5 * 60)
+    var morningUntilMin by int(12 * 60)
+    /** Apps that still open during the morning lock, for example a health app. */
+    var morningAllowed by strSet("")
+
     // ---------- Work / school hours (no lock, no gate)
     var workEnabled by bool(false)
     var workStartMin by int(9 * 60)
@@ -238,6 +246,25 @@ class LockState(ctx: Context) : KvStore(ctx, "lock") {
     var msgUsedSec by int(0)
     var quizJson by str("")
     var quizRound by int(0)
+
+    // Morning lock. *Day values are dates ("yyyy-MM-dd").
+    var mornStart by long(0L)
+    var mornUntil by long(0L)
+    /** A lock started and its end was not handled yet. */
+    var mornLive by bool(false)
+    var mornDay by str("")
+    var mornWaitDay by str("")
+    var mornExitDay by str("")
+    var mornCountDay by str("")
+    var mornCount by int(0)
+    /** The next alarm, and the last one that rang, with the clock app that set them. */
+    var mornNext by long(0L)
+    var mornNextPkg by str("")
+    var mornRang by long(0L)
+    var mornAlarmPkg by str("")
+    /** Phone use since the last lock ended. */
+    var mornUsedSec by int(0)
+    var mornLastUse by long(0L)
 
     // Focus
     var focusUntil by long(0L)

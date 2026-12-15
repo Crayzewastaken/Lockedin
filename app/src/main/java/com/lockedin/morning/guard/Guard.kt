@@ -19,6 +19,7 @@ object Guard {
     const val SCREEN_TIMES_UP = "timesup"
     const val SCREEN_FOCUS = "focus"
     const val SCREEN_LIMIT = "limit"
+    const val SCREEN_MORNING = "morning"
 
     const val PHASE_PICKING = "PICKING"
     const val PHASE_VIDEO = "VIDEO"
@@ -49,6 +50,8 @@ object Guard {
         finishIfStale()
         if (!s.enabled || !s.lessonLock || !s.onboarded || s.isPaused() || l.active) return false
         if (l.completedDay == Time.today()) return false
+        // The morning lock goes first, and its "are you up?" check counts for the lesson too.
+        if (Morning.holding() || Morning.waiting()) return false
         val h = Time.hour()
         if (h < s.windowStartHour || h >= s.windowEndHour) return false
         if (alarmSoon(ctx) || inWorkHours()) return false
@@ -202,6 +205,7 @@ object Guard {
         Progress.bump { it.copy(exits = it.exits + 1) }
         if (pauseHours > 0) pause(pauseHours)
         com.lockedin.morning.core.Social.alertPartner("used the emergency exit")
+        Morning.stop()
         if (l.active) finishLesson("Emergency exit", reason)
         if (focusActive()) endFocus(false, alert = false)
         scheduleActive()?.let { l.scheduleSkipUntil = Schedules.endsAt(it) }
@@ -211,6 +215,7 @@ object Guard {
 
     fun pause(hours: Int) {
         s.pausedUntil = Time.now() + hours * 3_600_000L
+        Morning.stop()
         if (l.active) finishLesson("Paused", "Paused for ${hours}h")
     }
 

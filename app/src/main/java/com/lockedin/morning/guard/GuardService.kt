@@ -1,6 +1,7 @@
 package com.lockedin.morning.guard
 
 import android.accessibilityservice.AccessibilityService
+import android.app.AlarmManager
 import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -10,6 +11,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.media.AudioManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -17,6 +19,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.InputMethodManager
+import android.telecom.TelecomManager
 import android.widget.Toast
 import com.lockedin.morning.App
 import com.lockedin.morning.core.Time
@@ -29,6 +32,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The always-running part (an Accessibility Service, so Android keeps it alive). It:
+ *  - locks the whole phone for the first minutes of the day, if you turn that on (see Morning)
  *  - starts the daily lesson on your first unlock in the time window
  *  - keeps you in the lesson (calls, alarms and a little messaging time are always allowed)
  *  - shows the mindful gate before distracting apps, and counts the time you spend there
@@ -112,6 +116,13 @@ class GuardService : AccessibilityService() {
         }
     }
 
+    /** An alarm was set, changed, or rang. */
+    private val alarmReceiver = object : BroadcastReceiver() {
+        override fun onReceive(c: Context?, i: Intent?) = Morning.observe(this@GuardService)
+    }
+    private var lastObserve = 0L
+    private var useAcc = 0.0
+
     private val ticker = object : Runnable {
         override fun run() {
             try { tick() } catch (_: Exception) {}
@@ -124,6 +135,9 @@ class GuardService : AccessibilityService() {
         instance = this
         val f = IntentFilter(Intent.ACTION_USER_PRESENT)
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(unlockReceiver, f, Context.RECEIVER_EXPORTED) else registerReceiver(unlockReceiver, f)
+        val a = IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(alarmReceiver, a, Context.RECEIVER_EXPORTED) else registerReceiver(alarmReceiver, a)
+        Morning.observe(this)
         registered = true
         getSystemService(NotificationManager::class.java)?.createNotificationChannel(
             NotificationChannel(CHANNEL, "Timers", NotificationManager.IMPORTANCE_LOW))
@@ -135,7 +149,10 @@ class GuardService : AccessibilityService() {
     override fun onDestroy() {
         instance = null
         ui.removeCallbacksAndMessages(null)
-        if (registered) try { unregisterReceiver(unlockReceiver) } catch (_: Exception) {}
+        if (registered) {
+            try { unregisterReceiver(unlockReceiver) } catch (_: Exception) {}
+            try { unregisterReceiver(alarmReceiver) } catch (_: Exception) {}
+        }
         flush(force = true)
         super.onDestroy()
     }
@@ -165,7 +182,9 @@ class GuardService : AccessibilityService() {
         refreshIme()
         Genres.refreshAsync()
         if (!Guard.lessonActive()) YouTube.warmUpAsync()
-        if (Guard.shouldStartLesson(this)) Guard.startLesson(this) else enforce()
+        Morning.observe(this)
+        if (!Morning.holding() && Morning.check()) showMorning()
+        else if (Guard.shouldStartLesson(this)) Guard.startLesson(this) else enforce()
     }
 
     private fun tick() {
@@ -173,6 +192,8 @@ class GuardService : AccessibilityService() {
         val dt = if (lastTick == 0L) 0.0 else ((now - lastTick) / 1000.0).coerceAtMost(3.0)
         lastTick = now
         val on = screenOn()
+        if (now - lastObserve > 5000) { lastObserve = now; Morning.observe(this) }
+        if (App.settings.morningLock) morning(on, dt)
         if (on) {
             val root = try { rootInActiveWindow } catch (_: Exception) { null }
             root?.packageName?.toString()?.let { if (!ignorable(it)) currentPkg = it }
@@ -186,6 +207,21 @@ class GuardService : AccessibilityService() {
         }
         updateTimerNotification()
         if (now - lastFlush > 15_000) { flush(); headsUp() }
+    }
+
+    /** Locked In itself can be open (also an old "done" screen), and [enforce] leaves it alone. */
+    private fun showMorning() { if (currentPkg == packageName) Guard.open(this, Guard.SCREEN_MORNING) else enforce() }
+
+    private fun morning(on: Boolean, dt: Double) {
+        if (Morning.holding()) { useAcc = 0.0; return }
+        if (Morning.finishIfOver()) {
+            // The lesson comes next, if it is due. Otherwise the phone is free.
+            if (on && Guard.shouldStartLesson(this)) Guard.startLesson(this) else LockActivity.current?.onMorningDone()
+        }
+        // While it waits for a later alarm, it can start without a new unlock.
+        if (on && Morning.waiting() && Morning.check()) showMorning()
+        if (on) useAcc += dt
+        if (useAcc >= 15 || (!on && useAcc >= 1)) { Morning.used(useAcc.toInt()); useAcc = 0.0 }
     }
 
     /** One notice 15 minutes before a schedule starts, so it does not cut you off mid-thing. */
@@ -260,6 +296,15 @@ class GuardService : AccessibilityService() {
         if (pkg.isEmpty() || pkg == packageName || !screenOn()) return
         val s = App.settings
         if (!s.enabled || s.isPaused()) return
+
+        // 0. The morning lock: the whole phone, except calls, alarms and the apps you chose.
+        if (Morning.holding()) {
+            if (allowed(pkg) || pkg == callApp() || pkg == App.lock.mornAlarmPkg || pkg == App.lock.mornNextPkg || pkg in s.morningAllowed) return
+            // A WhatsApp or Signal call: only while it rings or is on.
+            if (pkg in s.messagingApps && inCall()) return
+            bounce(Guard.SCREEN_MORNING, "", null)
+            return
+        }
 
         // 1. The daily lesson holds the phone.
         if (Guard.lessonHolding()) {
@@ -339,6 +384,7 @@ class GuardService : AccessibilityService() {
         while (bounceTimes.isNotEmpty() && t - bounceTimes.first() > 60_000L) bounceTimes.removeFirst()
         if (bounceTimes.size >= 25 && LockActivity.current == null) {
             bounceTimes.clear()
+            Morning.stop()
             if (Guard.lessonActive()) Guard.finishLesson("Auto-unlocked (lock screen wouldn't open)")
             if (Guard.focusActive()) Guard.endFocus(false, alert = false)
             return
@@ -408,7 +454,11 @@ class GuardService : AccessibilityService() {
             pkg.contains("keyboard") || pkg.contains("honeyboard") || pkg.contains("swiftkey") || pkg.contains(".ime")
 
     private fun allowed(pkg: String) = pkg in ALWAYS_ALLOWED || pkg.contains("dialer") || pkg.contains("incallui") ||
-        pkg.contains("telecom") || pkg.contains("deskclock") || pkg.contains("clockpackage")
+        pkg.contains("telecom") || pkg.contains("emergency") || pkg.contains("safetyassistant") || pkg.contains("deskclock") || pkg.contains("clockpackage")
+
+    private fun callApp(): String? = try { getSystemService(TelecomManager::class.java)?.defaultDialerPackage } catch (_: Exception) { null }
+
+    private fun inCall() = getSystemService(AudioManager::class.java)?.mode?.let { it != AudioManager.MODE_NORMAL } == true
 
     private fun tamper(pkg: String) = pkg in TAMPER || pkg.contains("packageinstaller") || pkg.endsWith(".settings")
 

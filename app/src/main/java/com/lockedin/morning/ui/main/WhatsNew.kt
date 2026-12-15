@@ -44,6 +44,7 @@ object WhatsNew {
     /** Newest first. */
     val NOTES = listOf(
         Note(57, listOf(
+            Item("☀️", "Morning lock", "Lock the whole phone for the first 20 minutes of your day. Calls, alarms and emergency numbers still work. It waits for your last alarm. Settings → Morning lock."),
             Item("🌱", "Grow", "A new place to improve your days. Today → Grow. All of it is free. Only the coach chat needs an AI key or Pro."),
             Item("🎯", "One goal, one small step a day", "Type a goal. You get a step for each day. If a step is too hard, it gets smaller. Each week the plan changes to fit what worked."),
             Item("✅", "Habits", "Add small habits and tick them off on Today. Link each one to something you already do."),
@@ -131,6 +132,7 @@ object WhatsNew {
             Item("💡", "Use it today", "One takeaway from your last lessons. Use it in real life for 10 XP."),
         )),
         Section("Less scrolling", listOf(
+            Item("☀️", "Morning lock", "Settings → Morning lock. The whole phone is locked for the first 5–60 minutes after you get up. Calls, alarms and emergency numbers work. If another alarm is due within 2 hours, the lock waits for it. If you go back to sleep and a new alarm rings, it starts again. You can allow extra apps, for example a health app."),
             Item("🌬️", "Mindful gate", "A breathing pause before distracting apps and sites. It grows each time you open the app that day. Pick a reason to go in, or tap Back out for XP."),
             Item("🏦", "Screen-time bank", "You get 20 free minutes a day. A lesson adds 30 minutes. Each right card adds 1 minute. Gated apps use time from the bank."),
             Item("⌛", "Daily limits", "Set a time limit per app or site. At the limit, it locks until midnight."),
