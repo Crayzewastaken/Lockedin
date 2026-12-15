@@ -52,7 +52,7 @@ Friends and Pro are for people of 13 years and older.
 
 ## Questions
 
-Open an [issue](https://github.com/Crayzewastaken/Lockedin/issues). Do not write private information there, because everyone can read it.
+Send an email to [pingobytes@gmail.com](mailto:pingobytes@gmail.com).
 
 ## How to delete your data, step by step
 

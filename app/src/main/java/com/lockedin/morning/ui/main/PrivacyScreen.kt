@@ -52,7 +52,7 @@ object Privacy {
         "Where the server is" to "We use Supabase for the server. We do not sell your data or share it for ads.",
         "Delete your data" to "Settings → Privacy → Delete my server data. This deletes your friends profile with all that belongs to it, and your cloud backup. Your Pro licence stays, because Pro needs it. To delete the data on your phone, uninstall the app.",
         "Children" to "Friends and Pro are for people of 13 years and older.",
-        "Questions" to "Open an issue on the GitHub page of the project. Do not write private information there, because everyone can read it.",
+        "Questions" to "Send an email to pingobytes@gmail.com.",
     )
 }
 
