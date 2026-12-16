@@ -18,7 +18,8 @@ import org.json.JSONObject
  * GitHub build is signed with the same key.
  */
 object Updater {
-    private const val REPO = "Crayzewastaken/Lockedin"
+    /** The permanent id of Pingobytes/Lockedin. It stays the same when the account or the repo gets a new name. */
+    private const val REPO_ID = "1434386390"
 
     data class Release(val build: Int, val url: String, val notes: String)
 
@@ -30,7 +31,7 @@ object Updater {
 
     /** Blocking. */
     fun latest(): Release {
-        val j = JSONObject(Http.get("https://api.github.com/repos/$REPO/releases/latest",
+        val j = JSONObject(Http.get("https://api.github.com/repositories/$REPO_ID/releases/latest",
             mapOf("User-Agent" to "LockedIn-app", "Accept" to "application/vnd.github+json"), timeoutSec = 20))
         val build = j.optString("tag_name").removePrefix("build-").toIntOrNull() ?: 0
         val assets = j.optJSONArray("assets")

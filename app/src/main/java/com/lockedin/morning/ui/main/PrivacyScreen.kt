@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 
 /** The privacy policy. PRIVACY.md in the repository has the same text: change both together. */
 object Privacy {
-    const val URL = "https://github.com/Crayzewastaken/Lockedin/blob/main/PRIVACY.md"
+    const val URL = "https://github.com/Pingobytes/Lockedin/blob/main/PRIVACY.md"
     const val UPDATED = "15 December 2026"
     val TEXT = listOf(
         "The short version" to "Locked In has no ads and no trackers. Your data stays on your phone. It goes to a server only if you turn on a feature that needs one, and this page names each of them.",

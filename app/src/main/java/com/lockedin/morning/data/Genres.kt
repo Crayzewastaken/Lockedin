@@ -16,7 +16,7 @@ object Genres {
     data class Genre(val id: String, val name: String, val emoji: String, val about: String, val channels: List<Channel>)
 
     private const val REMOTE =
-        "https://raw.githubusercontent.com/Crayzewastaken/Lockedin/main/app/src/main/assets/genres.json"
+        "https://raw.githubusercontent.com/Pingobytes/Lockedin/main/app/src/main/assets/genres.json"
     private const val DAY = 24 * 3600 * 1000L
 
     @Volatile private var cache: List<Genre>? = null

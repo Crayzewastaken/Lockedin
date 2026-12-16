@@ -188,7 +188,7 @@ object Ai {
             try {
                 val resp = Http.post(url, body.toString(), mapOf(
                     "Authorization" to "Bearer ${key.trim()}", "Content-Type" to "application/json",
-                    "HTTP-Referer" to "https://github.com/Crayzewastaken/Lockedin", "X-Title" to "Locked In",
+                    "HTTP-Referer" to "https://github.com/Pingobytes/Lockedin", "X-Title" to "Locked In",
                 ), timeoutSec = 150)
                 val j = JSONObject(resp)
                 j.optJSONObject("error")?.let { throw Exception(it.optString("message", "error")) }

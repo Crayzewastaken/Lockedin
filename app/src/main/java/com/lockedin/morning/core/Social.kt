@@ -233,7 +233,7 @@ object Social {
 
     fun groupInviteText(g: Group): String =
         "Join my study group \"${g.name}\" on Locked In. The code is ${g.code}.\n" +
-            "Get the app: https://github.com/Crayzewastaken/Lockedin/releases/latest/download/LockedIn.apk"
+            "Get the app: https://github.com/Pingobytes/Lockedin/releases/latest/download/LockedIn.apk"
 
     /** Just the league (no sync). */
     suspend fun loadLeague(): League = withContext(Dispatchers.IO) {
@@ -262,7 +262,7 @@ object Social {
     /** Text to share so a friend can add you. */
     fun inviteText(): String =
         "Add me on Locked In: my friend code is ${App.settings.socialCode}.\n" +
-            "Get the app: https://github.com/Crayzewastaken/Lockedin/releases/latest/download/LockedIn.apk"
+            "Get the app: https://github.com/Pingobytes/Lockedin/releases/latest/download/LockedIn.apk"
 
     fun minutesAgo(iso: String): Long? = try {
         (Time.now() - java.time.OffsetDateTime.parse(iso).toInstant().toEpochMilli()) / 60_000

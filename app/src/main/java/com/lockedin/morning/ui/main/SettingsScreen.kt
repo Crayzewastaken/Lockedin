@@ -795,7 +795,7 @@ private fun AboutPage() {
             WhatsNewDialog(if (tour) emptyList() else WhatsNew.NOTES.filter { it.build <= Updater.currentBuild(ctx) }.take(3), tour) { show = null }
         }
         Spacer(Modifier.height(8.dp))
-        GhostButton("Source code on GitHub") { openUrl(ctx, "https://github.com/Crayzewastaken/Lockedin") }
+        GhostButton("Source code on GitHub") { openUrl(ctx, "https://github.com/Pingobytes/Lockedin") }
         Spacer(Modifier.height(8.dp))
     }
 }
