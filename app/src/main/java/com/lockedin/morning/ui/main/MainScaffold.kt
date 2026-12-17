@@ -53,6 +53,9 @@ fun NavHostController.goTab(route: String) {
     }
 }
 
+/** From a page that is on top of another one. [goTab] alone would bring the page back, if it was opened from Review. */
+private fun NavHostController.leaveToReview() { if (!popBackStack("review", false)) { popBackStack(); goTab("review") } }
+
 @Composable
 fun MainScaffold() {
     val nav = rememberNavController()
@@ -104,7 +107,7 @@ fun MainScaffold() {
         ) {
             composable("today") { TodayScreen(pad, onGrow = { nav.navigate(it) }, onSettings = { nav.navigate("settings") }, onReview = { nav.goTab("review") }, onLearn = { nav.goTab("learn") }) }
             composable("learn") { LearnScreen(pad, onNote = { nav.navigate("note") }, onPhoto = { nav.navigate("photo") }, onVideo = { nav.navigate("video/$it") }) }
-            composable("review") { ReviewScreen(pad) }
+            composable("review") { ReviewScreen(pad, onOpen = { nav.navigate(it) { launchSingleTop = true } }) }
             composable("friends") { FriendsScreen(pad, onSettings = { nav.navigate("settings") }) }
             composable("you") { YouScreen(pad, onSettings = { nav.navigate("settings") }, onReport = { nav.navigate("report") }) }
             composable("report") { ReportScreen(onBack = { nav.popBackStack() }) }
@@ -120,6 +123,11 @@ fun MainScaffold() {
             composable("exam/{id}") { e -> ExamScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }, onOpen = { r -> if (r != "study" || !nav.popBackStack("study", false)) nav.navigate(r) { launchSingleTop = true } }) }
             composable("photo") { PhotoScreen(null, onBack = { nav.popBackStack() }) }
             composable("photo/{exam}") { e -> PhotoScreen(e.arguments?.getString("exam"), onBack = { nav.popBackStack() }) }
+            composable("test") { TestScreen("", onBack = { nav.popBackStack() }) { nav.leaveToReview() } }
+            composable("test/{exam}") { e -> TestScreen(e.arguments?.getString("exam") ?: "", onBack = { nav.popBackStack() }) { nav.leaveToReview() } }
+            composable("texts") { TextsScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(it) { launchSingleTop = true } }) }
+            composable("newtext") { NewTextScreen(onBack = { nav.popBackStack() }, onDone = { id -> nav.navigate("text/$id") { popUpTo("newtext") { inclusive = true } } }) }
+            composable("text/{id}") { e -> TextScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) }
             composable("recall/{t}") { e -> RecallScreen(e.arguments?.getString("t")?.toLongOrNull() ?: 0L, onBack = { nav.popBackStack() }) }
             composable("video/{id}") { e -> VideoScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }, onQuiz = { nav.navigate("quiz/${e.arguments?.getString("id")}") }) }
             composable("quiz/{id}") { e -> QuizScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) }

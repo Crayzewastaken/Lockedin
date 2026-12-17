@@ -48,7 +48,11 @@ import androidx.compose.ui.unit.sp
 import com.lockedin.morning.App
 import com.lockedin.morning.core.Time
 import com.lockedin.morning.guard.Guard
+import com.lockedin.morning.guard.Noise
+import com.lockedin.morning.guard.Sounds
 import com.lockedin.morning.guard.Study
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.lockedin.morning.guard.StudyService
 import com.lockedin.morning.ui.main.chosenSubject
 import com.lockedin.morning.ui.main.studySubjects
@@ -117,34 +121,41 @@ private fun Running() {
     var left by remember { mutableIntStateOf(Study.leftSec()) }
     var running by remember { mutableStateOf(Study.running()) }
     var stoppedFor by remember { mutableIntStateOf(0) }
+    var pause by remember { mutableIntStateOf(if (Study.onBreak()) Study.breakLeftSec() else 0) }
+    var next by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         var n = 0
         while (true) {
             Study.tick()
             left = Study.leftSec(); running = Study.running()
+            pause = if (Study.onBreak()) Study.breakLeftSec() else 0
+            next = Study.toBreakMs()?.let { ((it + 59_999) / 60_000).toInt() } ?: 0
             n = if (running) 0 else n + 1
             stoppedFor = n / 4
             delay(250)
         }
     }
     val dim = keepOn()
+    val resting = pause > 0
+    LaunchedEffect(resting) { dim() }
     Column(
         Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent(PointerEventPass.Initial); dim() } } }
             .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(72.dp))
-        val color = if (running) Brand.Mint else if (silent && live.mic == Study.Mic.BLOCKED) Brand.Gold else Brand.Rose
-        Ring(1f - left / goal.toFloat(), Modifier.size(230.dp), color = color, stroke = 12.dp) {
+        val color = if (resting) Brand.Sky else if (running) Brand.Mint else if (silent && live.mic == Study.Mic.BLOCKED) Brand.Gold else Brand.Rose
+        Ring(if (resting) pause / (Study.breakMin(App.lock.studyEvery) * 60f) else 1f - left / goal.toFloat(), Modifier.size(230.dp), color = color, stroke = 12.dp) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(subject.substringBefore(' ').ifBlank { "📖" }, fontSize = 30.sp)
-                Text(Time.clock(left), style = MaterialTheme.typography.displayMedium)
-                Text(if (running) "left" else "stopped", style = MaterialTheme.typography.labelLarge, color = if (running) extra.muted else color)
+                Text(if (resting) "☕" else subject.substringBefore(' ').ifBlank { "📖" }, fontSize = 30.sp)
+                Text(Time.clock(if (resting) pause else left), style = MaterialTheme.typography.displayMedium)
+                Text(if (resting) "break" else if (running) "left" else "stopped", style = MaterialTheme.typography.labelLarge, color = if (running || resting) extra.muted else color)
             }
         }
         Spacer(Modifier.height(18.dp))
-        Text(subject.substringAfter(' '), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+        Text(if (resting) "Take a break" else subject.substringAfter(' '), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         val (title, text) = when {
+            resting -> "${Time.clock(left)} of study left" to "Stand up, drink water and look far away. The phone stays locked, so your eyes can rest too."
             !silent -> if (running) "The timer runs" to "Put the phone down and study." else "The timer is stopped" to "Start it when you are ready."
             !StudyService.allowed(ctx) -> "No microphone" to "Allow the microphone in Android Settings, or use the plain timer."
             else -> when (live.mic) {
@@ -152,13 +163,18 @@ private fun Running() {
                 Study.Mic.QUIET -> "Quiet" to "The timer runs. Put the phone down and study."
                 Study.Mic.VOICE -> "I hear voices" to "The timer stops until the room is quiet."
                 Study.Mic.WAITING -> "Almost" to "The timer runs again after ${live.backIn} s of quiet."
+                Study.Mic.BREAK -> "Break" to ""
                 Study.Mic.BLOCKED -> "I cannot hear the room" to "A call or another app uses the microphone, or it is switched off."
             }
         }
         Text(title, color = color, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
         Text(text, color = extra.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+        if (!resting && next > 0) Text("Break in $next min", style = MaterialTheme.typography.labelLarge, color = Brand.Sky, modifier = Modifier.padding(top = 10.dp))
         com.lockedin.morning.ui.main.FriendTimer(Modifier.padding(top = 18.dp))
-        if (silent) {
+        if (resting) {
+            Spacer(Modifier.height(20.dp))
+            GhostButton("Skip the break") { Study.endBreak() }
+        } else if (silent) {
             SoundBars(live.loud, color)
             if (stops > 0) Text(if (stops == 1) "Voices stopped the timer once" else "Voices stopped the timer $stops times", style = MaterialTheme.typography.bodySmall, color = extra.muted)
             if (stoppedFor >= 60 || !StudyService.allowed(ctx)) {
@@ -170,10 +186,29 @@ private fun Running() {
             BigButton(if (running) "Pause" else "Start", color = if (running) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.primary,
                 textColor = if (running) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary) { if (Study.running()) Study.hold() else Study.resume() }
         }
+        if (!resting) SoundChips(silent)
         AllowedApps()
         Spacer(Modifier.height(24.dp))
         Lifeline(ctx)
     }
+}
+
+/** Rain, waves or noise. In silent study only with headphones, or the phone would hear it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SoundChips(silent: Boolean) {
+    val sound = watch { App.settings.studySound }
+    var head by remember { mutableStateOf(Sounds.headphones()) }
+    LaunchedEffect(Unit) { while (true) { val h = Sounds.headphones(); if (h != head) { head = h; if (h) Sounds.sync(fresh = true) }; delay(2000) } }
+    if (silent && !head) return
+    val playing by Sounds.playing.collectAsState()
+    Spacer(Modifier.height(18.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        (listOf(Triple("", "🔇", "No sound")) + Noise.ALL).forEach { (k, e, name) ->
+            SelectChip(e, sound == k, Modifier.semantics { contentDescription = name }) { App.settings.studySound = k; Sounds.sync(fresh = true) }
+        }
+    }
+    Noise.ALL.firstOrNull { it.first == playing }?.let { Text("${it.third} plays while the timer runs", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp)) }
 }
 
 /** The apps you allowed for study, for example a Bible app. */

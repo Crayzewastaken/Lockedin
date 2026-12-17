@@ -198,6 +198,15 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var studyAllowed by strSet("")
     /** Notices for study invites and group rooms. */
     var studyInvites by bool(true)
+    /** A break after this many minutes of study. 0 = no breaks. */
+    var studyEvery by int(0)
+    /** The sound during study (see guard/Noise.kt), or empty. */
+    var studySound by str("")
+    /** Minutes a week for each subject (JSON, see learn/Subjects.kt). */
+    var subjectGoals by str("{}")
+    /** Texts to learn by heart, and scores of practice tests (JSON, see learn/Texts.kt and learn/Practice.kt). */
+    var texts by str("[]")
+    var tests by str("[]")
 
     // ---------- Emergency exit strictness: hold | type | wait
     var exitMode by str("hold")
@@ -341,6 +350,10 @@ class LockState(ctx: Context) : KvStore(ctx, "lock") {
     var studyStartedAt by long(0L)
     /** How often voices stopped the timer. */
     var studyStops by int(0)
+    /** Minutes between breaks (0 = none), breaks so far, and when this break ends (elapsedRealtime; 0 = no break now). */
+    var studyEvery by int(0)
+    var studyBreaks by int(0)
+    var studyBreakEnd by long(0L)
     var studyDay by str("")
     var studyDaySec by int(0)
     var studySkipDay by str("")

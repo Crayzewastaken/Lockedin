@@ -29,7 +29,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lockedin.morning.App
 import com.lockedin.morning.core.Time
+import com.lockedin.morning.learn.Practice
+import com.lockedin.morning.learn.Texts
 import com.lockedin.morning.ui.review.ReviewSession
+import com.lockedin.morning.ui.theme.watch
 import com.lockedin.morning.ui.theme.AppCard
 import com.lockedin.morning.ui.theme.BigButton
 import com.lockedin.morning.ui.theme.Brand
@@ -39,7 +42,7 @@ import com.lockedin.morning.ui.theme.Stat
 import com.lockedin.morning.ui.theme.extra
 
 @Composable
-fun ReviewScreen(pad: PaddingValues) {
+fun ReviewScreen(pad: PaddingValues, onOpen: (String) -> Unit) {
     var running by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var session by remember { mutableStateOf(0) }
@@ -106,6 +109,16 @@ fun ReviewScreen(pad: PaddingValues) {
             }
         }
         item {
+            val texts = watch { Texts.all() }
+            SectionTitle("More ways to learn")
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val last = watch { Practice.scores("").lastOrNull() }
+                WayCard("📝", "Practice test", last?.let { "Last score: ${it.percent}%" } ?: "Questions from your cards, with a score at the end") { onOpen("test") }
+                val open = texts.count { it.learned.isEmpty() }
+                WayCard("🧠", "Learn by heart", if (texts.isEmpty()) "A verse, a poem or a definition, word by word" else "${texts.size - open} learned" + if (open > 0) " · $open in progress" else "") { onOpen("texts") }
+            }
+        }
+        item {
             SectionTitle("Memory")
             AppCard(Modifier.fillMaxWidth()) {
                 Row {
@@ -120,6 +133,18 @@ fun ReviewScreen(pad: PaddingValues) {
                 Text("🃏", fontSize = 48.sp)
                 Text("Finish a lesson to make your first cards.", style = MaterialTheme.typography.bodyMedium, color = extra.muted, textAlign = TextAlign.Center)
             }
+        }
+    }
+}
+
+@Composable
+private fun WayCard(emoji: String, title: String, text: String, onClick: () -> Unit) = AppCard(Modifier.fillMaxWidth(), onClick = onClick) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(emoji, fontSize = 26.sp)
+        Spacer(Modifier.size(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(text, style = MaterialTheme.typography.bodySmall, color = extra.muted)
         }
     }
 }

@@ -104,9 +104,9 @@ class StudyService : Service() {
                 val dead = inCall() || silenced(r!!, buf, n, now)
                 val voice = ear.feed(buf, n)
                 val open = gate.feed(voice || dead, now) && !dead
-                val mic = when { dead -> Study.Mic.BLOCKED; voice -> Study.Mic.VOICE; !open -> Study.Mic.WAITING; else -> Study.Mic.QUIET }
+                val mic = when { Study.onBreak() -> Study.Mic.BREAK; dead -> Study.Mic.BLOCKED; voice -> Study.Mic.VOICE; !open -> Study.Mic.WAITING; else -> Study.Mic.QUIET }
                 if (!alive || !Study.silent()) break
-                if (open && !Study.running()) { Study.resume(); if (shown != null && s.studyBuzz) Haptics.tick(this) }
+                if (open && !Study.running() && !Study.onBreak()) { Study.resume(); if (shown != null && s.studyBuzz) Haptics.tick(this) }
                 if (!open && Study.running()) { Study.hold(voices = voice); if (s.studyBuzz) Haptics.tick(this) }
                 show(mic, ear.loud, ((gate.waitLeft(now) + 999) / 1000).toInt())
                 if (mic != shown) { shown = mic; notifyNow(mic) }
@@ -161,6 +161,7 @@ class StudyService : Service() {
                 Study.Mic.QUIET -> "Silent study: the timer runs"
                 Study.Mic.BLOCKED -> "The timer is stopped: no microphone"
                 Study.Mic.STARTING -> "Silent study"
+                Study.Mic.BREAK -> "Break"
                 else -> "The timer is stopped: voices"
             })
         val left = Study.leftSec()

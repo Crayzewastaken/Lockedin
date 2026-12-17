@@ -47,6 +47,10 @@ object Study {
     private const val MIN = 60_000L
     /** A session ends by itself this long after its full time, for example when a TV plays all evening. */
     private const val EXTRA = 180 * MIN
+    private const val ID_BREAK = 28
+    /** Minutes of study before each break. The break is a fifth of that. */
+    val EVERY = listOf(15, 25, 50)
+    fun breakMin(every: Int) = every / 5
 
     val SUBJECTS = listOf("📖 Bible", "📚 Textbook", "📝 Homework", "🗣️ Language", "📕 Reading")
 
@@ -55,7 +59,7 @@ object Study {
     private val ui by lazy { Handler(Looper.getMainLooper()) }
     private val alarm = Runnable { tick() }
 
-    enum class Mic { STARTING, QUIET, VOICE, WAITING, BLOCKED }
+    enum class Mic { STARTING, QUIET, VOICE, WAITING, BLOCKED, BREAK }
     data class Live(val mic: Mic = Mic.STARTING, val loud: Float = 0f, val backIn: Int = 0)
     /** What the microphone hears now. */
     val live = MutableStateFlow(Live())
@@ -99,6 +103,10 @@ object Study {
         l.studyAccMs = 0L
         l.studySince = 0L
         l.studyStops = 0
+        // With others, each phone would have its breaks at another time.
+        l.studyEvery = if (room == null) s.studyEvery else 0
+        l.studyBreaks = 0
+        l.studyBreakEnd = 0L
         l.studyStartedAt = Time.now()
         l.studyOn = true
         Together.begin(room)
@@ -111,13 +119,15 @@ object Study {
     }
 
     @Synchronized fun resume() {
-        if (!l.studyOn || running()) return
+        if (!l.studyOn || running() || onBreak()) return
+        l.studyBreakEnd = 0L
         l.studyBoot = boot()
         l.studySince = SystemClock.elapsedRealtime()
         if (!silent()) awake(true)
         ui.removeCallbacks(alarm)
-        ui.postDelayed(alarm, leftSec() * 1000L + 200)
+        ui.postDelayed(alarm, minOf(leftSec() * 1000L, toBreakMs() ?: Long.MAX_VALUE).coerceAtLeast(0) + 200)
         Together.poke()
+        Sounds.sync()
     }
 
     /** Stops the clock and keeps the time so far. */
@@ -128,7 +138,7 @@ object Study {
         if (was && voices) l.studyStops = l.studyStops + 1
         ui.removeCallbacks(alarm)
         awake(false)
-        if (was) Together.poke()
+        if (was) { Together.poke(); Sounds.sync() }
     }
 
     /** Saves the time so far, so that a crash loses only seconds. */
@@ -144,15 +154,50 @@ object Study {
         if (!l.studyOn) return
         Together.keep()
         if (elapsedMs() >= l.studyGoalSec * 1000L) finish(true)
+        else if (running() && toBreakMs().let { it != null && it <= 0 }) startBreak()
+        else if (l.studyBreakEnd > 0 && !onBreak()) endBreak(true)
         else if (Time.now() - l.studyStartedAt !in 0..l.studyGoalSec * 1000L + EXTRA) stop()
+    }
+
+    // ------------------------------------------------------------------ breaks
+
+    /** Study time until the next break, or null when no break comes. A break just before the end makes no sense. */
+    fun toBreakMs(): Long? = nextBreakMs(l.studyEvery, l.studyBreaks, l.studyGoalSec * 1000L)?.let { it - elapsedMs() }
+    fun nextBreakMs(every: Int, had: Int, goalMs: Long): Long? = if (every <= 0) null else ((had + 1) * every * MIN).takeIf { goalMs - it >= 2 * MIN }
+    /** How many breaks a session of [min] minutes has. */
+    fun breaksIn(min: Int, every: Int): Int = generateSequence(0) { it + 1 }.first { nextBreakMs(every, it, min * MIN) == null }
+
+    fun onBreak() = l.studyOn && l.studyBreakEnd > 0 && l.studyBoot == boot() && SystemClock.elapsedRealtime() < l.studyBreakEnd
+    fun breakLeftSec() = ((l.studyBreakEnd - SystemClock.elapsedRealtime() + 999) / 1000).toInt().coerceAtLeast(0)
+
+    @Synchronized private fun startBreak() {
+        hold()
+        val min = breakMin(l.studyEvery)
+        l.studyBreaks = l.studyBreaks + 1
+        l.studyBreakEnd = SystemClock.elapsedRealtime() + min * MIN
+        if (!silent()) awake(true, min * MIN)
+        ui.postDelayed(alarm, min * MIN + 200)
+        ReminderWorker.notify(App.ctx, "☕ Break: $min min", "Stand up, drink water and look far away.", open = "study", id = ID_BREAK)
+    }
+
+    /** The break is over: the plain timer runs, and silent study waits for quiet. */
+    @Synchronized fun endBreak(tell: Boolean = false) {
+        if (l.studyBreakEnd == 0L) return
+        l.studyBreakEnd = 0L
+        if (!silent()) resume()
+        if (tell) ReminderWorker.notify(App.ctx, "📖 Back to study", "${Time.clock(leftSec())} left · ${l.studySubject}", open = "study", id = ID_BREAK)
+        else App.ctx.getSystemService(android.app.NotificationManager::class.java)?.cancel(ID_BREAK)
     }
 
     @Synchronized fun finish(done: Boolean) {
         if (!l.studyOn) return
         hold()
+        l.studyBreakEnd = 0L
+        App.ctx.getSystemService(android.app.NotificationManager::class.java)?.cancel(ID_BREAK)
         val sec = (l.studyAccMs / 1000).toInt().coerceAtMost(l.studyGoalSec)
         Together.end(done, sec)
         l.studyOn = false
+        Sounds.sync()
         StudyService.stop(App.ctx)
         Dnd.off()
         com.lockedin.morning.ui.widget.Widget.refreshSoon()
@@ -198,10 +243,10 @@ object Study {
     }
 
     private var lock: PowerManager.WakeLock? = null
-    private fun awake(on: Boolean) {
+    private fun awake(on: Boolean, ms: Long = leftSec() * 1000L) {
         val w = lock ?: App.ctx.getSystemService(PowerManager::class.java)?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "lockedin:study")
             ?.apply { setReferenceCounted(false) }?.also { lock = it } ?: return
-        if (on) w.acquire(leftSec() * 1000L + 10_000) else if (w.isHeld) w.release()
+        if (on) w.acquire(ms + 10_000) else if (w.isHeld) w.release()
     }
 
     // ------------------------------------------------------------------ every day

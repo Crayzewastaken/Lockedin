@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.lockedin.morning.App
 import com.lockedin.morning.core.Time
 import com.lockedin.morning.learn.Exams
+import com.lockedin.morning.learn.Practice
 import com.lockedin.morning.ui.theme.AppCard
 import com.lockedin.morning.ui.theme.BigButton
 import com.lockedin.morning.ui.theme.Brand
@@ -165,6 +166,9 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                     BigButton(if (e.open.isEmpty()) "Study for this exam" else "Study ${e.open.first().name}") { App.settings.studySubject = e.key; onOpen("study") }
                     Spacer(Modifier.height(10.dp))
                 }
+                val last = watch { Practice.scores(e.id).lastOrNull() }
+                GhostButton("📝 Practice test" + (last?.let { " · last score ${it.percent}%" } ?: "")) { onOpen("test/${e.id}") }
+                Spacer(Modifier.height(10.dp))
                 GhostButton("📷 Make cards from a book page") { onOpen("photo/${e.id}") }
                 Text(if (e.notes.isEmpty()) "Cards that you make here or after a study session come back before the exam."
                     else "${e.notes.size} ${if (e.notes.size == 1) "set" else "sets"} of cards. All of them come back once more from ${e.reviewFrom.format(DateTimeFormatter.ofPattern("d MMM"))}, so they are fresh on the day.",

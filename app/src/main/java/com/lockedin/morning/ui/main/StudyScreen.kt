@@ -43,6 +43,8 @@ import com.lockedin.morning.data.StudySession
 import com.lockedin.morning.guard.Guard
 import com.lockedin.morning.guard.GuardService
 import com.lockedin.morning.guard.Schedules
+import com.lockedin.morning.guard.Noise
+import com.lockedin.morning.guard.Sounds
 import com.lockedin.morning.guard.Study
 import com.lockedin.morning.ui.lock.rememberStudyStart
 import com.lockedin.morning.learn.Exams
@@ -111,7 +113,8 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
     androidx.compose.runtime.LaunchedEffect(subject, goal, daily) { com.lockedin.morning.ui.widget.Widget.refreshSoon() }
     // A new invite or question is at the top.
     androidx.compose.runtime.LaunchedEffect(waits.key) { if (waits.any) list.animateScrollToItem(0) }
-    LazyColumn(Modifier.fillMaxSize().padding(pad), list, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+    Column(Modifier.fillMaxSize().padding(pad)) {
+    LazyColumn(Modifier.fillMaxWidth().weight(1f), list, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             AppCard(Modifier.fillMaxWidth(), onClick = onSettings) {
@@ -170,8 +173,27 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
                 Kind("⏱️  Plain timer", "You pause it and start it yourself. It does not listen.", kind == Study.TIMER) { s.studyKind = Study.TIMER }
             }
             item {
-                BigButton("Start $length min") { start(kind, subject, length * 60) }
-                Text(if (GuardService.isRunning()) "Your phone is locked until the time is done. Calls and alarms still work." else "The accessibility service is off, so your phone is not locked. The timer still works.",
+                val every = watch { s.studyEvery }
+                SectionTitle("Breaks")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SelectChip("No breaks", every == 0) { s.studyEvery = 0 }
+                    Study.EVERY.forEach { e -> SelectChip("$e + ${Study.breakMin(e)}", every == e) { s.studyEvery = e } }
+                }
+                val n = Study.breaksIn(length, every)
+                Text(when {
+                    every == 0 -> "You study without a stop."
+                    n == 0 -> "$length min is too short for a break."
+                    else -> "After each $every min you rest ${Study.breakMin(every)} min. This session has ${if (n == 1) "1 break" else "$n breaks"}. The phone stays locked, and breaks do not count as study time."
+                } + if (every > 0) " There are no breaks when you study with others." else "", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp))
+            }
+            item {
+                val sound = watch { s.studySound }
+                SectionTitle("Sound")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SelectChip("None", sound.isEmpty()) { s.studySound = ""; Sounds.tryOut("") }
+                    Noise.ALL.forEach { (k, e, name) -> SelectChip("$e $name", sound == k) { s.studySound = k; Sounds.tryOut(k) } }
+                }
+                Text(if (sound.isEmpty()) "Rain, waves or noise can hide the sounds around you." else if (kind == Study.SILENT) "In silent study it plays only with headphones, because the phone listens to the room." else "It plays while the timer runs.",
                     style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp))
             }
         }
@@ -184,7 +206,15 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
                 GhostButton("📅 Study with a friend each week") { weekly = true }
             }
         }
-        if (!on) item { GhostButton("📷 Make cards from a book page") { onOpen("photo") } }
+        if (!on) item {
+            SectionTitle("Remember it")
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                GhostButton("📷 Make cards from a book page") { onOpen("photo") }
+                GhostButton("🧠 Learn a verse or a text by heart") { onOpen("texts") }
+                GhostButton("📝 Practice test") { onOpen("test") }
+            }
+        }
+        item { SubjectWeek(all) }
         if (all.isNotEmpty()) {
             item {
                 SectionTitle("Last 7 days")
@@ -215,6 +245,13 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
                 }
             }
         }
+    }
+    // Start stays in view, so you do not scroll past all the choices.
+    if (!on) Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
+        BigButton("Start $length min · ${Study.label(subject)}") { start(kind, subject, length * 60) }
+        Text(if (GuardService.isRunning()) "Your phone is locked until the time is done. Calls and alarms still work." else "The accessibility service is off, so your phone is not locked. The timer still works.",
+            style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 6.dp))
+    }
     }
     if (add) AddSubject { add = false }
     if (group) HallDialog(length, kind, null, onFriends = { group = false; onOpen("friends") }) { group = false }
