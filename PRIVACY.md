@@ -20,7 +20,7 @@ While the timer runs, your phone checks the sound for voices. It looks at a shor
 
 ## Friends (off until you turn it on)
 
-The server gets your name, emoji, XP, streak, level and if you did today's lesson. It also keeps your friends, groups and cheers. If you join a morning challenge, it gets the days on which you finished the morning lock. If you study with a friend, it gets the length, your timer and if you ended early. That friend sees this, the server never gets the subject, and it deletes this data after about a day. Friends and people in your league or groups can see this. There is no email and no password: your phone has a random key.
+The server gets your name, emoji, XP, streak, level and if you did today's lesson. It also keeps your friends, groups and cheers. If you join a morning challenge, it gets the days on which you finished the morning lock. If you study with a friend or a group, it gets the length, your timer and if you ended early. That friend or group sees this, the server never gets the subject, and it deletes this data after about a day. If you plan a fixed time with a friend, it keeps the days, the time, your time zone and the days on which you studied, until one of you stops the plan. Friends and people in your league or groups can see this. There is no email and no password: your phone has a random key.
 
 ## AI
 

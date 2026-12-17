@@ -96,7 +96,10 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
     val mine = watch { studySubjects() }
     var friend by remember { mutableStateOf(false) }
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
-    val rooms by com.lockedin.morning.guard.Together.rooms.collectAsState()
+    val waits = waits()
+    val dates by com.lockedin.morning.guard.Dates.list.collectAsState()
+    var group by remember { mutableStateOf(false) }
+    var weekly by remember { mutableStateOf(false) }
 
     // The home screen widget asked for a start.
     val want by Study.wantStart.collectAsState()
@@ -107,7 +110,7 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
     }
     androidx.compose.runtime.LaunchedEffect(subject, goal, daily) { com.lockedin.morning.ui.widget.Widget.refreshSoon() }
     // A new invite or question is at the top.
-    androidx.compose.runtime.LaunchedEffect(rooms.firstOrNull()?.id) { if (rooms.isNotEmpty()) list.animateScrollToItem(0) }
+    androidx.compose.runtime.LaunchedEffect(waits.key) { if (waits.any) list.animateScrollToItem(0) }
     LazyColumn(Modifier.fillMaxSize().padding(pad), list, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
@@ -128,7 +131,7 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
                 }
             }
         }
-        if (!on && rooms.isNotEmpty()) item { RoomCards() }
+        if (!on && waits.any) item { RoomCards(waits) }
         if (on) item { BigButton("Back to your study") { Guard.open(ctx, Guard.SCREEN_STUDY) } }
         else {
             item {
@@ -168,10 +171,17 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
             }
             item {
                 BigButton("Start $length min") { start(kind, subject, length * 60) }
-                Spacer(Modifier.height(10.dp))
-                GhostButton("👥 Study with a friend") { friend = true }
                 Text(if (GuardService.isRunning()) "Your phone is locked until the time is done. Calls and alarms still work." else "The accessibility service is off, so your phone is not locked. The timer still works.",
                     style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp))
+            }
+        }
+        if (!on) item {
+            SectionTitle("With others")
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                GhostButton("👤 Study with a friend now") { friend = true }
+                GhostButton("👥 Study with a group now") { group = true }
+                dates.forEach { DateCard(it) }
+                GhostButton("📅 Study with a friend each week") { weekly = true }
             }
         }
         if (!on) item { GhostButton("📷 Make cards from a book page") { onOpen("photo") } }
@@ -207,6 +217,8 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
         }
     }
     if (add) AddSubject { add = false }
+    if (group) HallDialog(length, kind, null, onFriends = { group = false; onOpen("friends") }) { group = false }
+    if (weekly) DateDialog(null, length, kind, onFriends = { weekly = false; onOpen("friends") }) { weekly = false }
     if (friend) AskDialog(length, kind, onFriends = { friend = false; onOpen("friends") }) { friend = false }
 }
 

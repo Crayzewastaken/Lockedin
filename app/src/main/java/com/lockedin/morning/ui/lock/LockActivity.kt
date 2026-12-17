@@ -121,7 +121,7 @@ class LockActivity : ComponentActivity() {
                             else -> "the gate"
                         }
                         ExitDialog(what, lesson = r.screen == Guard.SCREEN_LESSON,
-                            note = if (r.screen == Guard.SCREEN_STUDY && Study.on() && App.lock.studyWith.isNotEmpty()) " ${com.lockedin.morning.guard.Together.with.value?.name ?: "Your friend"} sees that you stopped early." else "",
+                            note = if (r.screen == Guard.SCREEN_STUDY && Study.on() && App.lock.studyWith.isNotEmpty()) " ${com.lockedin.morning.guard.Together.with.value?.let { if (it.hall) "Your group" else it.name } ?: "Your friend"} sees that you stopped early." else "",
                             strict = r.screen == Guard.SCREEN_LESSON || r.screen == Guard.SCREEN_MORNING || r.screen == Guard.SCREEN_NIGHT || r.screen == Guard.SCREEN_STUDY || r.screen == Guard.SCREEN_FOCUS || r.screen == Guard.SCREEN_LIMIT, onDismiss = { exitAsk = false }) { c ->
                             exitAsk = false
                             Guard.emergencyExit(c.reason, c.pauseHours)

@@ -354,6 +354,9 @@ class LockState(ctx: Context) : KvStore(ctx, "lock") {
     /** The newest session that I started, and the news that I got a notice for. */
     var roomLast by long(0L)
     var roomNews by str("")
+    /** Fixed times with friends (JSON, see guard/Dates.kt), and days that I did but did not send yet: "id:day,...". */
+    var studyDates by str("[]")
+    var dateMarks by str("")
 
     // Focus
     var focusUntil by long(0L)

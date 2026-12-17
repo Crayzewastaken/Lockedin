@@ -171,6 +171,7 @@ object Study {
         }
         Progress.log("study", if (done) "Study done: $mins min (+$xp XP)" else "Study ended early: $mins min", l.studySubject)
         if (done) {
+            Dates.studied(l.studyDaySec)
             Haptics.tick(App.ctx)
             ReminderWorker.notify(App.ctx, "✅ Study done: $mins min", "${l.studySubject} · +$xp XP", open = "study", id = 22)
             LockActivity.current?.onStudyDone(row, xp)

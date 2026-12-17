@@ -43,6 +43,11 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(65, listOf(
+            Item("👥", "Study with a group", "Start a room for your study group. Up to 8 people study at the same time, and you see everyone's timer. Today → Study → With others."),
+            Item("📅", "Study with a friend each week", "Choose the days and the time. Both phones ask you to study, and you build a streak together."),
+            Item("🔥", "A shared streak", "A planned day counts when both of you studied. It does not have to be at the same time. Other days do not break the streak."),
+        )),
         Note(64, listOf(
             Item("🎓", "Exam countdown", "Type the day of your exam and the chapters. The app tells you what to study each day. If you miss a day, it divides the rest again. Today → Study → Exams."),
             Item("🧠", "Fresh on exam day", "The cards of your exam come back once more in the last days, so nothing waits until it is too late."),
@@ -168,7 +173,9 @@ object WhatsNew {
             Item("🌅", "Morning routine", "Your habits show on the morning lock. Tick them all, and the phone opens 5 minutes early. Choose which ones in Settings → Morning lock."),
             Item("🌙", "Night lock", "Settings → Night lock. The whole phone is locked from bedtime until your last alarm rings, or until the \"Opens by\" time. A change during the night starts the next night."),
             Item("📖", "Study mode", "Today → Study. Choose what, how long and how, then put your phone away. The phone is locked until the time is done. Settings → Study has the daily plan and allowed apps."),
-            Item("👥", "Study with a friend", "Today → Study → Study with a friend, or tap a friend in Friends. Both of you study at the same time. You see their timer on your lock screen, and when they stop early."),
+            Item("👥", "Study with a friend", "Today → Study → Study with a friend now, or tap a friend in Friends. Both of you study at the same time. You see their timer on your lock screen, and when they stop early."),
+            Item("👥", "Study rooms", "Today → Study → Study with a group now. Your timer starts, and the others in the group can join for as long as somebody studies. 8 people at most."),
+            Item("📅", "Fixed times", "Today → Study → Study with a friend each week. When your friend says yes, both phones ask you at that time. Tap it to change or stop it."),
             Item("🗓️", "Reading plans", "Today → Study → Reading plans. Pick a part of the Bible, or type a book and its pages. Tap a plan to change your place or the amount."),
             Item("🎓", "Exams", "Today → Study → Exams. Type the day and the chapters, and tick each chapter when it is done. You get a notice 7, 3 and 1 days before. The cards that you make for an exam come back once more just before it."),
             Item("📷", "Cards from a book page", "Learn or Study → Make cards from a book page. Photograph one page or more, correct the text, then check the cards. The picture stays on your phone."),

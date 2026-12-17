@@ -202,6 +202,7 @@ class GuardService : AccessibilityService() {
         if (App.settings.morningLock) morning(on, dt)
         study(on)
         Together.tick(this, on)
+        Dates.tick(this)
         if (on) {
             val root = try { rootInActiveWindow } catch (_: Exception) { null }
             root?.packageName?.toString()?.let { if (!ignorable(it)) currentPkg = it }

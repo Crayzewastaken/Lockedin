@@ -73,8 +73,27 @@ object Social {
                     /** Seconds since the friend said yes. Null = no answer yet. */
                     @SerialName("start_ago") val startAgo: Int? = null,
                     val me: String, val them: String, @SerialName("them_sec") val themSec: Int = 0, @SerialName("them_ago") val themAgo: Int = 0,
+                    /** It came from a fixed time (see [StudyDate]). */
+                    val date: Boolean = false,
+                    /** A room of a group: [name] is the group and [people] are the others in it. [me] "asked" = I can join. */
+                    val hall: Boolean = false, val people: List<Mate> = emptyList(),
                     /** When this phone got the answer (elapsedRealtime). */
                     val at: Long = 0L)
+
+    /** One person in a group room. [state]: run, stop, done or left. [ago] = seconds since their last news. */
+    @Serializable
+    data class Mate(val id: String, val name: String, val emoji: String, val state: String, val sec: Int = 0, val ago: Int = 0)
+
+    /** A fixed time each week to study with a friend (guard/Dates.kt). [days]: bit 0 = Monday. [atMin] is in the zone [tz]. */
+    @Serializable
+    data class StudyDate(val id: Long, val mine: Boolean, @SerialName("friend_id") val friendId: String, val name: String, val emoji: String,
+                         val days: Int, @SerialName("at_min") val atMin: Int, val tz: String, val sec: Int, val silent: Boolean, val accepted: Boolean,
+                         /** Goes up with each change. */ val rev: Int = 1, /** Planned days in a row on which both studied. */ val streak: Int = 0,
+                         @SerialName("me_last") val meLast: String? = null, @SerialName("them_last") val themLast: String? = null)
+
+    /** All that waits for me. */
+    @Serializable
+    data class StudyAll(val studies: List<Room> = emptyList(), val halls: List<Room> = emptyList(), val dates: List<StudyDate> = emptyList())
 
     class SocialError(msg: String) : Exception(msg)
 
@@ -135,7 +154,8 @@ object Social {
         val s = App.settings
         s.socialOn = false; s.socialSecret = ""; s.socialCode = ""; s.socialId = ""
         friends.value = null; league.value = null; groups.value = null; challenges.value = emptyList()
-        com.lockedin.morning.guard.Together.rooms.value = emptyList()
+        com.lockedin.morning.guard.Together.rooms.value = emptyList(); com.lockedin.morning.guard.Together.halls.value = emptyList()
+        com.lockedin.morning.App.lock.dateMarks = ""; com.lockedin.morning.guard.Dates.set(emptyList())
     }
 
     private var lastSync = 0L
@@ -216,10 +236,13 @@ object Social {
     private fun room(t: String): Room? = if (t.trim() == "null") null else json.decodeFromString<Room>(t).copy(at = android.os.SystemClock.elapsedRealtime())
     fun pack(r: Room): String = json.encodeToString(Room.serializer(), r)
     /** A room from before a restart. Its time is old, so the friend shows "no signal" until the server answers. */
-    fun unpack(t: String): Room? = try { json.decodeFromString<Room>(t).copy(at = 0L, themAgo = 3600) } catch (_: Exception) { null }
+    fun unpack(t: String): Room? = try { json.decodeFromString<Room>(t).copy(at = 0L, themAgo = 3600).let { r -> r.copy(people = r.people.map { it.copy(ago = 3600) }) } } catch (_: Exception) { null }
 
-    suspend fun rooms(): List<Room> = withContext(Dispatchers.IO) {
-        if (!on) emptyList() else json.decodeFromString<List<Room>>(call("li_studies", args())).map { it.copy(at = android.os.SystemClock.elapsedRealtime()) }
+    suspend fun studyAll(): StudyAll = withContext(Dispatchers.IO) {
+        if (!on) return@withContext StudyAll()
+        val r = json.decodeFromString<StudyAll>(call("li_study_all", args()))
+        val at = android.os.SystemClock.elapsedRealtime()
+        r.copy(studies = r.studies.map { it.copy(at = at) }, halls = r.halls.map { it.copy(at = at) })
     }
 
     suspend fun askRoom(friend: String, sec: Int, silent: Boolean): Room = withContext(Dispatchers.IO) {
@@ -231,7 +254,27 @@ object Social {
     }
 
     /** Sends my timer and gives back the friend's timer. */
-    fun putRoom(id: Long, state: String, sec: Int): Room = room(call("li_study_put", args("p_id" to id, "p_state" to state, "p_sec" to sec)))!!
+    fun putRoom(r: Room, state: String, sec: Int): Room = putRoom(r.id, state, sec, if (r.hall) "li_hall_put" else "li_study_put")
+    private fun putRoom(id: Long, state: String, sec: Int, fn: String): Room = room(call(fn, args("p_id" to id, "p_state" to state, "p_sec" to sec)))!!
+
+    /** Starts a room for a group, or joins one. My timer starts right after. */
+    suspend fun openHall(group: Long, sec: Int, silent: Boolean): Room = withContext(Dispatchers.IO) {
+        room(call("li_hall_open", args("p_group" to group, "p_sec" to sec, "p_silent" to silent)))!!
+    }
+    suspend fun joinHall(id: Long): Room = withContext(Dispatchers.IO) { room(call("li_hall_join", args("p_id" to id)))!! }
+
+    fun packDates(l: List<StudyDate>): String = json.encodeToString(kotlinx.serialization.builtins.ListSerializer(StudyDate.serializer()), l)
+    fun unpackDates(t: String): List<StudyDate> = try { json.decodeFromString<List<StudyDate>>(t) } catch (_: Exception) { emptyList() }
+
+    /** Asks for a fixed time, or changes the one that we have. The friend must say yes. */
+    suspend fun askDate(friend: String, days: Int, atMin: Int, sec: Int, silent: Boolean) = withContext(Dispatchers.IO) {
+        call("li_date_ask", args("p_to" to friend, "p_days" to days, "p_at" to atMin, "p_tz" to Time.zone().id, "p_sec" to sec, "p_silent" to silent)); Unit
+    }
+    /** Yes, or (with false) no, take back or stop. */
+    suspend fun answerDate(id: Long, yes: Boolean) = withContext(Dispatchers.IO) { call("li_date_answer", args("p_id" to id, "p_yes" to yes)); Unit }
+    fun dateDone(id: Long, day: String) { call("li_date_done", args("p_id" to id, "p_day" to day)) }
+    /** It is time: opens the session, or gives the one that the friend opened. */
+    suspend fun joinDate(id: Long): Room = withContext(Dispatchers.IO) { room(call("li_date_join", args("p_id" to id)))!! }
 
     fun roomInviteText(min: Int): String =
         "Study with me now for $min min! Open Locked In and say yes.\n" +

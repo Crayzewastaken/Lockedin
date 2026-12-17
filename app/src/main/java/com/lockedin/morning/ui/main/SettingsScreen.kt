@@ -487,7 +487,7 @@ private val DAY_PRESETS = listOf("Mon–Fri" to 0x1F, "Every day" to 0x7F, "Week
 
 /** Seven day toggles, Monday first. */
 @Composable
-private fun DayPicker(mask: Int, onChange: (Int) -> Unit) {
+internal fun DayPicker(mask: Int, onChange: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         DAY_LETTERS.forEachIndexed { i, letter ->
             val on = (mask and (1 shl i)) != 0
@@ -506,7 +506,7 @@ private fun DayPicker(mask: Int, onChange: (Int) -> Unit) {
 }
 
 @Composable
-private fun TimeBox(label: String, minutes: Int, modifier: Modifier, onClick: () -> Unit) {
+internal fun TimeBox(label: String, minutes: Int, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 12.dp),
@@ -524,7 +524,7 @@ private fun TimeBox(label: String, minutes: Int, modifier: Modifier, onClick: ()
 /** Clock dial on normal screens; typed input on narrow screens or with large text. The user can switch. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeDialog(title: String, minutes: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+internal fun TimeDialog(title: String, minutes: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
     val ctx = LocalContext.current
     val state = rememberTimePickerState(minutes / 60 % 24, minutes % 60, android.text.format.DateFormat.is24HourFormat(ctx))
     val small = LocalConfiguration.current.screenWidthDp < 360 || LocalConfiguration.current.screenHeightDp < 600 || LocalDensity.current.fontScale > 1.3f
@@ -743,10 +743,10 @@ private fun StudyPage() {
         Hint("Your phone checks the sound itself. It does not save it, send it or understand words.")
         if (!com.lockedin.morning.guard.StudyService.allowed(ctx)) Hint("It asks for the microphone the first time you start.")
     }
-    Card("Study with a friend") {
+    Card("Study with others") {
         val s = live()
-        SwitchRow("Look for invites", s.studyInvites, "When the screen is on, the app looks for invites each minute and shows a notice.") { s.studyInvites = it }
-        Hint("To ask a friend: Today → Study → Study with a friend. You need Friends for this.")
+        SwitchRow("Look for invites", s.studyInvites, "When the screen is on, the app looks for invites and for groups that study, each minute. It shows a notice.") { s.studyInvites = it }
+        Hint("To ask a friend or a group: Today → Study → With others. You need Friends for this.")
     }
     Card("During study") {
         val s = live()

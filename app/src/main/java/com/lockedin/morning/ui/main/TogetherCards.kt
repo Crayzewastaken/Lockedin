@@ -46,6 +46,7 @@ import com.lockedin.morning.core.Social
 import com.lockedin.morning.core.Time
 import com.lockedin.morning.guard.Guard
 import com.lockedin.morning.guard.Study
+import com.lockedin.morning.guard.Dates
 import com.lockedin.morning.guard.Together
 import com.lockedin.morning.ui.lock.rememberStudyStart
 import com.lockedin.morning.ui.theme.AppCard
@@ -75,7 +76,7 @@ fun RoomWatch(onCards: Boolean) {
                         val all = Together.load()
                         Together.news(ctx, all, !cards.value)
                         // Only soon after the "yes". Later, the card has a button.
-                        val r = all.firstOrNull { Together.ready(it) && (it.startAgo ?: 999) < 120 }
+                        val r = all.firstOrNull { Together.ready(it) && !it.date && (it.startAgo ?: 999) < 120 }
                         if (r != null && !Study.on() && !Guard.lessonHolding()) start.value(kindOf(r), chosenSubject(), r.sec, r)
                     } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) {}
                     delay(if (Together.rooms.value.any { Together.waiting(it) }) 3000 else 15_000)
@@ -85,14 +86,32 @@ fun RoomWatch(onCards: Boolean) {
     }
 }
 
-private fun kindOf(r: Social.Room) = if (r.silent) Study.SILENT else Study.TIMER
-private fun how(r: Social.Room) = "${r.sec / 60} min, " + if (r.silent) "silent study" else "plain timer"
+internal fun kindOf(r: Social.Room) = if (r.silent) Study.SILENT else Study.TIMER
+internal fun how(r: Social.Room) = "${r.sec / 60} min, " + if (r.silent) "silent study" else "plain timer"
 
-/** Invites, answers, and my question that waits. */
+/** What waits for me now: invites, answers, rooms of my groups, and fixed times that are due or need an answer. */
+class Waits(val rooms: List<Social.Room>, val halls: List<Social.Room>, val dates: List<Social.StudyDate>) {
+    val any get() = rooms.isNotEmpty() || halls.isNotEmpty() || dates.isNotEmpty()
+    /** Changes when there is something new. */
+    val key get() = "${rooms.firstOrNull()?.id} ${halls.firstOrNull()?.id} ${dates.firstOrNull()?.id}"
+}
+
 @Composable
-fun RoomCards() {
+fun waits(): Waits {
     val rooms by Together.rooms.collectAsState()
-    if (rooms.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { rooms.forEach { RoomCard(it) } }
+    val halls by Together.halls.collectAsState()
+    val dates by Dates.list.collectAsState()
+    var due by remember { mutableStateOf(Dates.dueNow()) }
+    LaunchedEffect(dates) { while (true) { due = Dates.dueNow(); delay(5000) } }
+    // The friend is there already: their card has the button.
+    return Waits(rooms, halls, dates.filter { d -> !d.accepted && !d.mine || due.any { it.id == d.id } && rooms.none { it.friendId == d.friendId && Together.ready(it) } })
+}
+
+@Composable
+fun RoomCards(w: Waits) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    w.rooms.forEach { RoomCard(it) }
+    w.halls.forEach { HallCard(it) }
+    w.dates.forEach { DateNowCard(it) }
 }
 
 @Composable
@@ -124,7 +143,7 @@ private fun RoomCard(r: Social.Room) {
             Column(Modifier.weight(1f)) {
                 Text(when {
                     Together.asksMe(r) -> "${r.name} wants to study with you"
-                    Together.ready(r) -> "${r.name} said yes"
+                    Together.ready(r) -> if (r.date) "${r.name} is ready" else "${r.name} said yes"
                     r.them == "no" -> "${r.name} cannot study now"
                     else -> "Waiting for ${r.name}"
                 }, style = MaterialTheme.typography.titleMedium)
@@ -233,13 +252,14 @@ fun AskDialog(minutes: Int, kind0: String, friend: String? = null, onFriends: ()
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Chips(content: @Composable () -> Unit) =
+internal fun Chips(content: @Composable () -> Unit) =
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 
 /** The friend's timer, on the study screen and on the "done" screen. */
 @Composable
 fun FriendTimer(modifier: Modifier = Modifier) {
     val r = Together.with.collectAsState().value ?: return
+    if (r.hall) return HallTimers(r, modifier)
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     LaunchedEffect(Unit) { while (true) { now = SystemClock.elapsedRealtime(); delay(1000) } }
     val f = Together.friend(r, now)
