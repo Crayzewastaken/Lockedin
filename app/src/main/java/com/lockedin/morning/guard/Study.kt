@@ -82,7 +82,7 @@ object Study {
     fun leftSec(): Int = ((l.studyGoalSec * 1000L - elapsedMs() + 999) / 1000).toInt().coerceAtLeast(0)
 
     /** Silent study must start from an open screen, or Android does not give the microphone. */
-    @Synchronized fun start(ctx: Context, kind: String, subject: String, sec: Int) {
+    @Synchronized fun start(ctx: Context, kind: String, subject: String, sec: Int, room: com.lockedin.morning.core.Social.Room? = null) {
         if (l.studyOn) return
         l.studyKind = kind
         val plan = Plans.byKey(subject)?.takeIf { !it.done }
@@ -95,6 +95,7 @@ object Study {
         l.studyStops = 0
         l.studyStartedAt = Time.now()
         l.studyOn = true
+        Together.begin(room)
         live.value = Live()
         Progress.log("study", "Study started: ${sec / 60} min", l.studySubject)
         Dnd.on()
@@ -109,6 +110,7 @@ object Study {
         if (!silent()) awake(true)
         ui.removeCallbacks(alarm)
         ui.postDelayed(alarm, leftSec() * 1000L + 200)
+        Together.poke()
     }
 
     /** Stops the clock and keeps the time so far. */
@@ -119,6 +121,7 @@ object Study {
         if (was && voices) l.studyStops = l.studyStops + 1
         ui.removeCallbacks(alarm)
         awake(false)
+        if (was) Together.poke()
     }
 
     /** Saves the time so far, so that a crash loses only seconds. */
@@ -132,6 +135,7 @@ object Study {
     /** Ends the session when its time is over. Called often, from more than one place. */
     @Synchronized fun tick() {
         if (!l.studyOn) return
+        Together.keep()
         if (elapsedMs() >= l.studyGoalSec * 1000L) finish(true)
         else if (Time.now() - l.studyStartedAt !in 0..l.studyGoalSec * 1000L + EXTRA) stop()
     }
@@ -140,6 +144,7 @@ object Study {
         if (!l.studyOn) return
         hold()
         val sec = (l.studyAccMs / 1000).toInt().coerceAtMost(l.studyGoalSec)
+        Together.end(done, sec)
         l.studyOn = false
         StudyService.stop(App.ctx)
         Dnd.off()

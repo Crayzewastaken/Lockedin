@@ -131,7 +131,7 @@ private fun JoinPane(pad: PaddingValues) {
             }
         }
         item {
-            Text("Only your name, emoji, streak and XP go to the server, and your finished mornings if you join a challenge. Your apps, notes and screen time stay on this phone. " +
+            Text("Only your name, emoji, streak and XP go to the server, your finished mornings if you join a challenge, and your timer when you study with a friend. Your apps, notes and screen time stay on this phone. " +
                 "You can turn friends off at any time, and that deletes your data from the server.",
                 style = MaterialTheme.typography.bodySmall, color = extra.muted)
         }
@@ -166,6 +166,8 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
     var tab by remember { mutableStateOf(0) }
     var cheers by remember { mutableStateOf<List<Social.Cheer>>(emptyList()) }
     var picked by remember { mutableStateOf<Social.Person?>(null) }
+    var study by remember { mutableStateOf<Social.Person?>(null) }
+    val rooms by com.lockedin.morning.guard.Together.rooms.collectAsState()
     val code = watch { App.settings.socialCode }
 
     fun reload() {
@@ -204,6 +206,7 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
                 }
             }
         }
+        if (rooms.isNotEmpty()) item { RoomCards() }
         items(challenges, key = { "c${it.id}" }) { ChallengeCard(it) }
         item { CodeCard(code) { reload() } }
         item {
@@ -260,6 +263,7 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
         }
     }
 
+    study?.let { p -> AskDialog(App.settings.studyMin, App.settings.studyKind, p.id, onFriends = { study = null }) { study = null } }
     picked?.let { p ->
         AlertDialog(
             onDismissRequest = { picked = null },
@@ -284,6 +288,7 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
                         Text(if (isPartner) "Stop being partners" else "Make accountability partner")
                         if (!isPartner && !com.lockedin.morning.core.Pro.active) { Spacer(Modifier.width(6.dp)); ProBadge() }
                     }
+                    TextButton(onClick = { picked = null; study = p }) { Text("📖 Study together now") }
                     if (challenges.none { it.friendId == p.id }) {
                         Text("Both of you do the morning lock for 7 days. Each of you sees the other's days.",
                             style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp))

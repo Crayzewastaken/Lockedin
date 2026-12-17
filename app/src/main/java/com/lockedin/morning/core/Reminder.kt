@@ -129,14 +129,15 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                 PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.HOURS).build())
         }
 
-        fun notify(ctx: Context, title: String, text: String, open: String? = null, id: Int = 11) {
+        fun notify(ctx: Context, title: String, text: String, open: String? = null, id: Int = 11, /** On top of the app you use now. */ loud: Boolean = false) {
             if (Build.VERSION.SDK_INT >= 33 && ctx.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
             val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Reminders", NotificationManager.IMPORTANCE_DEFAULT))
+            val ch = if (loud) "invites" else CHANNEL
+            nm.createNotificationChannel(if (loud) NotificationChannel(ch, "Study invites", NotificationManager.IMPORTANCE_HIGH) else NotificationChannel(ch, "Reminders", NotificationManager.IMPORTANCE_DEFAULT))
             val pi = PendingIntent.getActivity(ctx, id, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 .apply { if (open != null) putExtra(MainActivity.EXTRA_OPEN, open) },
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            nm.notify(id, NotificationCompat.Builder(ctx, CHANNEL).setSmallIcon(com.lockedin.morning.R.drawable.ic_stat)
+            nm.notify(id, NotificationCompat.Builder(ctx, ch).setSmallIcon(com.lockedin.morning.R.drawable.ic_stat)
                 .setContentTitle(title).setContentText(text).setStyle(NotificationCompat.BigTextStyle().bigText(text))
                 .setContentIntent(pi).setAutoCancel(true).build())
         }

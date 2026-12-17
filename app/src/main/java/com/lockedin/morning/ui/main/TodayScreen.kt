@@ -76,6 +76,7 @@ fun rememberNow(periodMs: Long = 1000): Long {
 fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit, onLearn: () -> Unit, onGrow: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     val now = rememberNow()
+    val rooms by com.lockedin.morning.guard.Together.rooms.collectAsState()
     val today by App.db.days().watch(Time.today()).collectAsState(null)
     val streak by produceState<Progress.Streak?>(null, today) { value = Progress.streak().also { Progress.noteStreak(it.days) } }
     val name = watch { App.settings.name }
@@ -117,6 +118,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
             Banner("Morning lock is waiting", "You have another alarm at ${Time.hhmm(t.hour * 60 + t.minute)}. The lock starts after it.", Brand.Gold, null) {}
         }
         item { LessonCard(lockTick.first == Time.today(), lockTick.second, today, onLearn) }
+        if (rooms.isNotEmpty()) item { RoomCards() }
         item { StudyCard { onGrow("study") } }
         item { GrowCard(onGrow) }
         item { QuestsCard(today) }

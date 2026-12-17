@@ -43,6 +43,11 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(61, listOf(
+            Item("👥", "Study with a friend", "Choose a friend and how long. When they say yes, both timers start, and you see each other's timer. Today → Study → Study with a friend."),
+            Item("👀", "You see when they stop", "If your friend leaves early, you get a notice. If you leave early, they get one."),
+            Item("🔔", "Invites", "An invite comes as a notice when your friend uses their phone. It ends after 15 minutes. Settings → Study turns this off."),
+        )),
         Note(60, listOf(
             Item("🃏", "What did you learn?", "After study, write 1 to 3 things that you remember. They become flashcards, and they come back in Review. You can also do it later: Today → Study → Last sessions."),
             Item("📖", "Bible reading plans", "Choose John, Proverbs, the whole Bible or any other book. Each study session shows the next chapters. Today → Study → Reading plans."),
@@ -157,6 +162,7 @@ object WhatsNew {
             Item("🌅", "Morning routine", "Your habits show on the morning lock. Tick them all, and the phone opens 5 minutes early. Choose which ones in Settings → Morning lock."),
             Item("🌙", "Night lock", "Settings → Night lock. The whole phone is locked from bedtime until your last alarm rings, or until the \"Opens by\" time. A change during the night starts the next night."),
             Item("📖", "Study mode", "Today → Study. Choose what, how long and how, then put your phone away. The phone is locked until the time is done. Settings → Study has the daily plan and allowed apps."),
+            Item("👥", "Study with a friend", "Today → Study → Study with a friend, or tap a friend in Friends. Both of you study at the same time. You see their timer on your lock screen, and when they stop early."),
             Item("🗓️", "Reading plans", "Today → Study → Reading plans. Pick a part of the Bible, or type a book and its pages. Tap a plan to change your place or the amount."),
             Item("🃏", "Study flashcards", "After a session, tap Write what you learned. Check the cards and save them. With an AI key or Pro, the AI writes them from your text. Without one, the app makes simple cards."),
             Item("🤫", "Silent study", "The timer stops when people talk, and runs again when the room is quiet. Your phone checks the sound itself and saves none of it. The plain timer does not listen."),
@@ -177,7 +183,7 @@ object WhatsNew {
             Item("👋", "Friends", "Friends tab → turn on. Share your code or type a friend's code. Tap a friend to cheer them on."),
             Item("🏆", "Leagues", "Each week you join a league of up to 20 people. Finish in the green zone to move up on Monday."),
             Item("☀️", "Morning challenge", "Tap a friend → Start a 7-day morning challenge. It starts the day after your friend accepts. Each of you sees the other's days."),
-            Item("🔐", "Privacy", "Your name, emoji, XP, streak and level go to the server, and your finished mornings if you join a challenge. Delete them in Settings → Privacy."),
+            Item("🔐", "Privacy", "Your name, emoji, XP, streak and level go to the server, your finished mornings if you join a challenge, and your timer when you study with a friend. Delete them in Settings → Privacy."),
         )),
         Section("Reminders", listOf(
             Item("🔥", "Streak at risk", "After 7 pm, if you have not kept your streak yet."),

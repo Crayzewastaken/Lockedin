@@ -20,7 +20,8 @@ import java.security.SecureRandom
 /**
  * Friends, global weekly leagues and cheers. The server is a set of li_* functions in Supabase
  * (see supabase/lockedin.sql). There is no sign-in: this phone has a random secret, and the
- * server keeps only its hash. Only a name, an emoji and XP numbers leave the phone.
+ * server keeps only its hash. Only a name, an emoji, XP numbers
+ * and the times of challenges and study with a friend leave the phone.
  */
 object Social {
     private const val URL = "https://hxoxivbfxzrkszwevjin.supabase.co/rest/v1/rpc/"
@@ -61,6 +62,19 @@ object Social {
     @Serializable
     data class Challenge(val id: Long, @SerialName("friend_id") val friendId: String, val name: String, val emoji: String, val mine: Boolean,
                          val start: String? = null, val me: List<String> = emptyList(), val them: List<String> = emptyList())
+
+    /**
+     * Study at the same time as a friend (see guard/Together.kt and supabase/lockedin_study.sql).
+     * [me] and [them]: wait, asked, no, in, run, stop, done or left.
+     */
+    @Serializable
+    data class Room(val id: Long, val mine: Boolean, @SerialName("friend_id") val friendId: String, val name: String, val emoji: String,
+                    val sec: Int, val silent: Boolean, @SerialName("asked_ago") val askedAgo: Int = 0,
+                    /** Seconds since the friend said yes. Null = no answer yet. */
+                    @SerialName("start_ago") val startAgo: Int? = null,
+                    val me: String, val them: String, @SerialName("them_sec") val themSec: Int = 0, @SerialName("them_ago") val themAgo: Int = 0,
+                    /** When this phone got the answer (elapsedRealtime). */
+                    val at: Long = 0L)
 
     class SocialError(msg: String) : Exception(msg)
 
@@ -121,6 +135,7 @@ object Social {
         val s = App.settings
         s.socialOn = false; s.socialSecret = ""; s.socialCode = ""; s.socialId = ""
         friends.value = null; league.value = null; groups.value = null; challenges.value = emptyList()
+        com.lockedin.morning.guard.Together.rooms.value = emptyList()
     }
 
     private var lastSync = 0L
@@ -195,6 +210,32 @@ object Social {
         if (!on) return
         App.scope.launch { try { loadChallenges() } catch (_: Exception) {} }
     }
+
+    // ------------------------------------------------------------------ study with a friend
+
+    private fun room(t: String): Room? = if (t.trim() == "null") null else json.decodeFromString<Room>(t).copy(at = android.os.SystemClock.elapsedRealtime())
+    fun pack(r: Room): String = json.encodeToString(Room.serializer(), r)
+    /** A room from before a restart. Its time is old, so the friend shows "no signal" until the server answers. */
+    fun unpack(t: String): Room? = try { json.decodeFromString<Room>(t).copy(at = 0L, themAgo = 3600) } catch (_: Exception) { null }
+
+    suspend fun rooms(): List<Room> = withContext(Dispatchers.IO) {
+        if (!on) emptyList() else json.decodeFromString<List<Room>>(call("li_studies", args())).map { it.copy(at = android.os.SystemClock.elapsedRealtime()) }
+    }
+
+    suspend fun askRoom(friend: String, sec: Int, silent: Boolean): Room = withContext(Dispatchers.IO) {
+        room(call("li_study_ask", args("p_to" to friend, "p_sec" to sec, "p_silent" to silent)))!!
+    }
+
+    suspend fun answerRoom(id: Long, yes: Boolean): Room? = withContext(Dispatchers.IO) {
+        room(call("li_study_answer", args("p_id" to id, "p_yes" to yes)))
+    }
+
+    /** Sends my timer and gives back the friend's timer. */
+    fun putRoom(id: Long, state: String, sec: Int): Room = room(call("li_study_put", args("p_id" to id, "p_state" to state, "p_sec" to sec)))!!
+
+    fun roomInviteText(min: Int): String =
+        "Study with me now for $min min! Open Locked In and say yes.\n" +
+            "Get the app: https://github.com/Pingobytes/Lockedin/releases/latest/download/LockedIn.apk"
 
     // ------------------------------------------------------------------ Pro: partner and groups
 

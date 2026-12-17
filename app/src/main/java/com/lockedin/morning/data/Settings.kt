@@ -191,6 +191,8 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var studyScreenOn by bool(true)
     /** Apps that open during study, for example a Bible or a textbook app. */
     var studyAllowed by strSet("")
+    /** Look for invites from friends when the screen is on. */
+    var studyInvites by bool(true)
 
     // ---------- Emergency exit strictness: hold | type | wait
     var exitMode by str("hold")
@@ -338,6 +340,16 @@ class LockState(ctx: Context) : KvStore(ctx, "lock") {
     var studySnoozeUntil by long(0L)
     var studySnoozeDay by str("")
     var studySnoozes by int(0)
+
+    // Study with a friend (see guard/Together.kt)
+    /** The session with a friend (JSON of Social.Room; empty = none), and how mine ended: "", "done" or "left". */
+    var studyWith by str("")
+    var studyWithEnd by str("")
+    var studyWithSec by int(0)
+    var studyWithEndAt by long(0L)
+    /** The newest session that I started, and the news that I got a notice for. */
+    var roomLast by long(0L)
+    var roomNews by str("")
 
     // Focus
     var focusUntil by long(0L)

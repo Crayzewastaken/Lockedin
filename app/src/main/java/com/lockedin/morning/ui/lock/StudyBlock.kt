@@ -63,23 +63,28 @@ import kotlinx.coroutines.delay
 
 /** Starts a session. For silent study it first asks for the microphone, if that is needed. */
 @Composable
-fun rememberStudyStart(): (kind: String, subject: String, sec: Int) -> Unit {
+fun rememberStudyStart(): StudyStart {
     val ctx = LocalContext.current
-    var want by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    var want by remember { mutableStateOf<(() -> Unit)?>(null) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         Study.askUntil = 0L
         val w = want
         want = null
-        if (ok && w != null) Study.start(ctx, Study.SILENT, w.first, w.second)
-        else if (!ok) Toast.makeText(ctx, "Silent study needs the microphone. Allow it in Android Settings, or use the plain timer.", Toast.LENGTH_LONG).show()
+        if (ok) w?.invoke()
+        else Toast.makeText(ctx, "Silent study needs the microphone. Allow it in Android Settings, or use the plain timer.", Toast.LENGTH_LONG).show()
     }
-    return { kind, subject, sec ->
-        if (kind == Study.SILENT && !StudyService.allowed(ctx)) {
-            want = subject to sec
-            Study.askUntil = Time.now() + 60_000L
-            ask.launch(Manifest.permission.RECORD_AUDIO)
-        } else Study.start(ctx, kind, subject, sec)
+    return StudyStart(ctx) { then ->
+        want = then
+        Study.askUntil = Time.now() + 60_000L
+        ask.launch(Manifest.permission.RECORD_AUDIO)
     }
+}
+
+class StudyStart(private val ctx: android.content.Context, private val ask: (() -> Unit) -> Unit) {
+    /** Does [then] when the microphone is allowed, or at once when this [kind] does not need it. */
+    fun mic(kind: String, then: () -> Unit) { if (kind == Study.SILENT && !StudyService.allowed(ctx)) ask(then) else then() }
+    operator fun invoke(kind: String, subject: String, sec: Int, room: com.lockedin.morning.core.Social.Room? = null) =
+        mic(kind) { Study.start(ctx, kind, subject, sec, room) }
 }
 
 /** Study mode on the whole screen: the timer, or the question to start. */
@@ -152,6 +157,7 @@ private fun Running() {
         }
         Text(title, color = color, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
         Text(text, color = extra.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+        com.lockedin.morning.ui.main.FriendTimer(Modifier.padding(top = 18.dp))
         if (silent) {
             SoundBars(live.loud, color)
             if (stops > 0) Text(if (stops == 1) "Voices stopped the timer once" else "Voices stopped the timer $stops times", style = MaterialTheme.typography.bodySmall, color = extra.muted)

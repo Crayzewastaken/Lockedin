@@ -230,7 +230,7 @@ private fun Library(content: PaddingValues, onNote: () -> Unit, onVideo: (String
                     com.lockedin.morning.ui.theme.GhostButton("Cards for Anki", Modifier.weight(1f)) { anki.launch("LockedIn-cards-${Time.today()}.txt") }
                 }
             }
-            item { SectionTitle(if (words.isEmpty()) "${done.size} lessons and notes" else "${shown.size} of ${done.size} match") }
+            item { SectionTitle(if (words.isEmpty()) if (done.size == 1) "1 lesson or note" else "${done.size} lessons and notes" else "${shown.size} of ${done.size} match") }
         }
         items(shown, key = { it.id }) { v ->
             val score = if (v.quizTotal > 0) "${v.quizScore}/${v.quizTotal} right" else "no quiz"

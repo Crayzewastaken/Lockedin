@@ -743,6 +743,11 @@ private fun StudyPage() {
         Hint("Your phone checks the sound itself. It does not save it, send it or understand words.")
         if (!com.lockedin.morning.guard.StudyService.allowed(ctx)) Hint("It asks for the microphone the first time you start.")
     }
+    Card("Study with a friend") {
+        val s = live()
+        SwitchRow("Look for invites", s.studyInvites, "When the screen is on, the app looks for invites each minute and shows a notice.") { s.studyInvites = it }
+        Hint("To ask a friend: Today → Study → Study with a friend. You need Friends for this.")
+    }
     Card("During study") {
         val s = live()
         SwitchRow("Keep the screen on", s.studyScreenOn, "Shows the timer. The screen gets dark after 20 seconds.") { s.studyScreenOn = it }

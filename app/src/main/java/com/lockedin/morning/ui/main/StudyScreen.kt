@@ -89,8 +89,13 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
     val length = if (min > 0) min else if (daily && Study.remainingSec() > 0) (Study.remainingSec() + 59) / 60 else goal
     var add by remember { mutableStateOf(false) }
     val mine = watch { studySubjects() }
+    var friend by remember { mutableStateOf(false) }
+    val list = androidx.compose.foundation.lazy.rememberLazyListState()
+    val rooms by com.lockedin.morning.guard.Together.rooms.collectAsState()
 
-    LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+    // A new invite or question is at the top.
+    androidx.compose.runtime.LaunchedEffect(rooms.firstOrNull()?.id) { if (rooms.isNotEmpty()) list.animateScrollToItem(0) }
+    LazyColumn(Modifier.fillMaxSize().padding(pad), list, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             AppCard(Modifier.fillMaxWidth(), onClick = onSettings) {
@@ -110,6 +115,7 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
                 }
             }
         }
+        if (!on && rooms.isNotEmpty()) item { RoomCards() }
         if (on) item { BigButton("Back to your study") { Guard.open(ctx, Guard.SCREEN_STUDY) } }
         else {
             item {
@@ -141,6 +147,8 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
             }
             item {
                 BigButton("Start $length min") { start(kind, subject, length * 60) }
+                Spacer(Modifier.height(10.dp))
+                GhostButton("👥 Study with a friend") { friend = true }
                 Text(if (GuardService.isRunning()) "Your phone is locked until the time is done. Calls and alarms still work." else "The accessibility service is off, so your phone is not locked. The timer still works.",
                     style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp))
             }
@@ -177,6 +185,7 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
         }
     }
     if (add) AddSubject { add = false }
+    if (friend) AskDialog(length, kind, onFriends = { friend = false; onOpen("friends") }) { friend = false }
 }
 
 @Composable

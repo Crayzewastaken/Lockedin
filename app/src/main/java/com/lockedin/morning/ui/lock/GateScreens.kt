@@ -258,6 +258,7 @@ fun DoneScreen(info: DoneInfo, onRecall: () -> Unit = {}, onClose: () -> Unit) {
                 if (info.xp > 0) Reward("⚡", "+${info.xp} XP", Brand.Gold)
                 if (info.earnedMin > 0) Reward("⏳", "+${info.earnedMin} min", Brand.Mint)
             }
+            if (info.study != null) com.lockedin.morning.ui.main.FriendTimer(Modifier.padding(top = 24.dp))
             Spacer(Modifier.height(36.dp))
             if (info.study != null) {
                 val plan = remember(info) { com.lockedin.morning.learn.Plans.byId(App.lock.studyPlan) }
