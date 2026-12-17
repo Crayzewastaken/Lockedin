@@ -1,4 +1,4 @@
--- LockedIn build 61: study with a friend. Two friends study at the same time and see each other's timer.
+-- LockedIn build 63: study with a friend. Two friends study at the same time and see each other's timer.
 -- Same rules as lockedin.sql: private tables, and the app only calls public li_* functions.
 -- The server never gets the subject. It deletes each session after one day.
 

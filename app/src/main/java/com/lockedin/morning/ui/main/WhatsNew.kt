@@ -43,7 +43,7 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
-        Note(61, listOf(
+        Note(63, listOf(
             Item("👥", "Study with a friend", "Choose a friend and how long. When they say yes, both timers start, and you see each other's timer. Today → Study → Study with a friend."),
             Item("👀", "You see when they stop", "If your friend leaves early, you get a notice. If you leave early, they get one."),
             Item("🔔", "Invites", "An invite comes as a notice when your friend uses their phone. It ends after 15 minutes. Settings → Study turns this off."),
