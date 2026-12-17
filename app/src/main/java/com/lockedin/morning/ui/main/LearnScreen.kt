@@ -230,11 +230,11 @@ private fun Library(content: PaddingValues, onNote: () -> Unit, onVideo: (String
                     com.lockedin.morning.ui.theme.GhostButton("Cards for Anki", Modifier.weight(1f)) { anki.launch("LockedIn-cards-${Time.today()}.txt") }
                 }
             }
-            item { SectionTitle(if (words.isEmpty()) "${done.size} lessons" else "${shown.size} of ${done.size} match") }
+            item { SectionTitle(if (words.isEmpty()) "${done.size} lessons and notes" else "${shown.size} of ${done.size} match") }
         }
         items(shown, key = { it.id }) { v ->
             val score = if (v.quizTotal > 0) "${v.quizScore}/${v.quizTotal} right" else "no quiz"
-            val snippet = v.summary.ifBlank { v.takeaways.lineSequence().firstOrNull { it.isNotBlank() } ?: "" }.trim()
+            val snippet = v.summary.ifBlank { v.takeaways.lineSequence().firstOrNull { it.isNotBlank() } ?: "" }.ifBlank { if (com.lockedin.morning.learn.Recall.isStudy(v.id)) v.notes else "" }.trim()
             VideoRow(v, sub = if (snippet.isNotEmpty()) snippet else "${v.channel} · $score · ${Time.dayOf(v.completedAt)}") { onVideo(v.id) }
         }
     }

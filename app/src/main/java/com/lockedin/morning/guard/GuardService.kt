@@ -230,7 +230,7 @@ class GuardService : AccessibilityService() {
         if (want && !studyWanted) {
             if (on && Study.due() && !inCall()) showStudy()
             else com.lockedin.morning.core.ReminderWorker.notify(this, "📖 Time to study",
-                "${App.settings.studySubject} · ${(Study.remainingSec() + 59) / 60} min. Put the phone away after you start.", open = "study", id = 21)
+                "${Study.label(App.settings.studySubject)} · ${(Study.remainingSec() + 59) / 60} min. Put the phone away after you start.", open = "study", id = 21)
         }
         studyWanted = want
     }
@@ -273,7 +273,7 @@ class GuardService : AccessibilityService() {
         Study.startsIn()?.let { m ->
             if (s.sp.getString("studySoon", "") != Time.today()) {
                 s.sp.edit().putString("studySoon", Time.today()).apply()
-                com.lockedin.morning.core.ReminderWorker.notify(this, "📖 Study in $m min", "${s.studySubject} · ${(Study.remainingSec() + 59) / 60} min at ${Time.hhmm(s.studyAtMin)}.", open = "study", id = 21)
+                com.lockedin.morning.core.ReminderWorker.notify(this, "📖 Study in $m min", "${Study.label(s.studySubject)} · ${(Study.remainingSec() + 59) / 60} min at ${Time.hhmm(s.studyAtMin)}.", open = "study", id = 21)
             }
         }
         val (f, min) = Schedules.startingSoon() ?: return

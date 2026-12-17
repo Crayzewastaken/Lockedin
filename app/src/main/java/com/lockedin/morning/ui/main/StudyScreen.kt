@@ -45,6 +45,8 @@ import com.lockedin.morning.guard.GuardService
 import com.lockedin.morning.guard.Schedules
 import com.lockedin.morning.guard.Study
 import com.lockedin.morning.ui.lock.rememberStudyStart
+import com.lockedin.morning.learn.Plans
+import com.lockedin.morning.learn.Recall
 import com.lockedin.morning.ui.theme.AppCard
 import com.lockedin.morning.ui.theme.BarChart
 import com.lockedin.morning.ui.theme.BigButton
@@ -57,8 +59,11 @@ import com.lockedin.morning.ui.theme.SelectChip
 import com.lockedin.morning.ui.theme.extra
 import com.lockedin.morning.ui.theme.watch
 
-/** The built-in subjects and your own. */
-fun studySubjects(): List<String> = Study.SUBJECTS + App.settings.studySubjects.split("\n").filter { it.isNotBlank() }
+/** Your reading plans that are not finished (as keys, see [Study.label]), the built-in subjects and your own. */
+fun studySubjects(): List<String> = Plans.all().filter { !it.done }.map { it.key } + Study.SUBJECTS + App.settings.studySubjects.split("\n").filter { it.isNotBlank() }
+
+/** The subject that is selected. A plan that is finished or deleted gives way to a normal subject. */
+fun chosenSubject(): String = App.settings.studySubject.let { k -> if (k.startsWith("plan:") && Plans.byKey(k)?.done != false) Study.label(k) else k }
 
 private fun streakOf(all: List<StudySession>) =
     Study.streak(all.filter { it.reached }.map { it.day }.toSet(), Time.todayDate(), if (App.settings.studyDaily) App.settings.studyDays else 0x7F)
@@ -66,11 +71,13 @@ private fun streakOf(all: List<StudySession>) =
 /** Study mode: start a session, see the daily plan and the last week. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit) = GrowPage("Study", onBack) { pad ->
+fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> Unit) = GrowPage("Study", onBack) { pad ->
     val ctx = LocalContext.current
     val s = App.settings
     val all by App.db.study().all().collectAsState(emptyList())
-    val subject = watch { s.studySubject }
+    val subject = watch { chosenSubject() }
+    val plans = watch { Plans.all() }
+    val notes by App.db.videos().studyNotes().collectAsState(emptyList())
     val kind = watch { s.studyKind }
     val daily = watch { s.studyDaily }
     val goal = watch { s.studyMin }
@@ -108,9 +115,17 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit) = GrowPage("Study", 
             item {
                 SectionTitle("What")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    mine.forEach { SelectChip(it, it == subject) { s.studySubject = it } }
+                    mine.forEach { SelectChip(Study.label(it), it == subject) { s.studySubject = it } }
                     SelectChip("+ Add", false) { add = true }
                 }
+            }
+            item {
+                SectionTitle("Reading plans", action = "+ New") { onOpen("plan") }
+                if (plans.isEmpty()) AppCard(Modifier.fillMaxWidth(), onClick = { onOpen("plan") }) {
+                    Text("Read a book step by step", style = MaterialTheme.typography.titleMedium)
+                    Text("For example John, 1 chapter a day, or 10 pages of your textbook. Each session shows the next part.", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { plans.asReversed().forEach { PlanCard(it) } }
             }
             item {
                 SectionTitle("How long")
@@ -145,11 +160,14 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit) = GrowPage("Study", 
                 SectionTitle("Last sessions")
                 AppCard(Modifier.fillMaxWidth()) {
                     all.take(8).forEach { r ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        val id = Recall.id(r)
+                        val has = id in notes
+                        Row(Modifier.fillMaxWidth().clickable { onOpen(if (has) "video/$id" else "recall/${r.t}") }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(r.subject, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                                 val how = if (r.kind == Study.TIMER) "plain timer" else if (r.stops == 0) "no voices" else if (r.stops == 1) "voices: once" else "voices: ${r.stops} times"
                                 Text("${if (r.day == Time.today()) "Today" else r.day} · $how", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                                Text(if (has) "See your cards" else "+ What did you learn?", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             }
                             Text("${r.sec / 60} min", style = MaterialTheme.typography.labelLarge)
                         }
@@ -200,7 +218,7 @@ fun StudyCard(onOpen: () -> Unit) {
     val all by App.db.study().all().collectAsState(emptyList())
     val daily = watch { s.studyDaily }
     val goal = watch { s.studyMin }
-    val subject = watch { s.studySubject }
+    val subject = watch { Study.label(s.studySubject) }
     val at = watch { s.studyAtMin }
     val sec = watch(App.lock) { Study.todaySec() }
     val on = watch(App.lock) { App.lock.studyOn }
@@ -218,6 +236,7 @@ fun StudyCard(onOpen: () -> Unit) {
                     complete -> "Done for today" + if (n > 1) " · $n days in a row" else ""
                     daily && sec >= 60 -> "${sec / 60} of $goal min · $subject"
                     daily -> "$goal min at ${Time.hhmm(at)} · $subject"
+                    s.studySubject.startsWith("plan:") -> "Next: $subject"
                     else -> "A timer that stops when people talk"
                 }, style = MaterialTheme.typography.bodySmall, color = extra.muted, maxLines = 1)
             }

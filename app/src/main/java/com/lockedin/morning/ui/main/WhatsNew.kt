@@ -43,6 +43,12 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(60, listOf(
+            Item("🃏", "What did you learn?", "After study, write 1 to 3 things that you remember. They become flashcards, and they come back in Review. You can also do it later: Today → Study → Last sessions."),
+            Item("📖", "Bible reading plans", "Choose John, Proverbs, the whole Bible or any other book. Each study session shows the next chapters. Today → Study → Reading plans."),
+            Item("📘", "Plans for any book", "Type the name and the pages of your textbook. Choose how many pages you read each time."),
+            Item("🕊️", "No lost days", "If you miss a day, the plan waits for you. After a session, you can correct how far you read."),
+        )),
         Note(59, listOf(
             Item("📖", "Study mode", "Put your phone away and study the Bible, a textbook or anything else. The phone is locked until your time is done. Today → Study."),
             Item("🤫", "Silent study", "The timer runs only while the room is quiet. When people talk it stops, and it runs again after 5 seconds of quiet."),
@@ -151,6 +157,8 @@ object WhatsNew {
             Item("🌅", "Morning routine", "Your habits show on the morning lock. Tick them all, and the phone opens 5 minutes early. Choose which ones in Settings → Morning lock."),
             Item("🌙", "Night lock", "Settings → Night lock. The whole phone is locked from bedtime until your last alarm rings, or until the \"Opens by\" time. A change during the night starts the next night."),
             Item("📖", "Study mode", "Today → Study. Choose what, how long and how, then put your phone away. The phone is locked until the time is done. Settings → Study has the daily plan and allowed apps."),
+            Item("🗓️", "Reading plans", "Today → Study → Reading plans. Pick a part of the Bible, or type a book and its pages. Tap a plan to change your place or the amount."),
+            Item("🃏", "Study flashcards", "After a session, tap Write what you learned. Check the cards and save them. With an AI key or Pro, the AI writes them from your text. Without one, the app makes simple cards."),
             Item("🤫", "Silent study", "The timer stops when people talk, and runs again when the room is quiet. Your phone checks the sound itself and saves none of it. The plain timer does not listen."),
             Item("🌬️", "Mindful gate", "A breathing pause before distracting apps and sites. It grows each time you open the app that day. Pick a reason to go in, or tap Back out for XP."),
             Item("🏦", "Screen-time bank", "You get 20 free minutes a day. A lesson adds 30 minutes. Each right card adds 1 minute. Gated apps use time from the bank."),

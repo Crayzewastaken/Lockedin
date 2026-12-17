@@ -26,7 +26,8 @@ import java.security.MessageDigest
  */
 object Notes {
     const val PREFIX = "note-"
-    fun isNote(id: String) = id.startsWith(PREFIX)
+    /** Your own text, not a video: there is nothing on YouTube to open. */
+    fun isNote(id: String) = id.startsWith(PREFIX) || Recall.isStudy(id)
 
     const val MIN_CHARS = 400
     const val MAX_CHARS = 120_000

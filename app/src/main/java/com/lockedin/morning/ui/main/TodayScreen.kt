@@ -209,7 +209,7 @@ private fun LessonCard(doneToday: Boolean, active: Boolean, today: DayStat?, onL
     val maxM = watch { App.settings.maxMinutes }
     val done by App.db.videos().done().collectAsState(emptyList())
     val queue by App.db.videos().queue().collectAsState(emptyList())
-    val latest = done.firstOrNull()?.takeIf { Time.dayOf(it.completedAt) == Time.today() }
+    val latest = done.firstOrNull { !com.lockedin.morning.learn.Recall.isStudy(it.id) }?.takeIf { Time.dayOf(it.completedAt) == Time.today() }
     var confirm by remember { mutableStateOf(false) }
     val passed = (today?.lessons ?: 0) > 0
     val finished = passed || (doneToday && latest != null)

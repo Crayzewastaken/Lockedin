@@ -121,4 +121,6 @@ dependencies {
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 
     testImplementation("junit:junit:4.13.2")
+    // Android's own JSON classes are empty in unit tests.
+    testImplementation("org.json:json:20240303")
 }

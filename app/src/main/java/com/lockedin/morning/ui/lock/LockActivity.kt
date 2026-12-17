@@ -12,6 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.WindowInsets as ComposeInsets
@@ -84,7 +85,9 @@ class LockActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     val d = done
                     if (d != null) {
-                        DoneScreen(d) { close() }
+                        var recall by remember(d) { mutableStateOf(false) }
+                        if (recall && d.study != null) com.lockedin.morning.ui.main.RecallForm(d.study, Modifier.windowInsetsPadding(lockSafeInsets).imePadding()) { close() }
+                        else DoneScreen(d, onRecall = { recall = true }) { close() }
                         return@Surface
                     }
                     var exitAsk by remember { mutableStateOf(false) }
@@ -179,11 +182,11 @@ class LockActivity : ComponentActivity() {
     }
 
     /** Called when the study time is complete. */
-    fun onStudyDone(mins: Int, xp: Int) {
+    fun onStudyDone(row: com.lockedin.morning.data.StudySession, xp: Int) {
         runOnUiThread {
             val n = App.lock.studyStops
             val quiet = if (!Study.silent()) "" else when (n) { 0 -> " The room was quiet all the time."; 1 -> " Voices stopped the timer once."; else -> " Voices stopped the timer $n times." }
-            if (route.screen == Guard.SCREEN_STUDY) done = DoneInfo("📖", "Study done", "$mins min · ${App.lock.studySubject}.$quiet", xp)
+            if (route.screen == Guard.SCREEN_STUDY) done = DoneInfo("📖", "Study done", "${row.sec / 60} min · ${row.subject}.$quiet", xp, study = row)
         }
     }
 

@@ -419,7 +419,7 @@ object Grow {
 
     /** One takeaway from your last lessons, to use in real life today. */
     suspend fun ideaOfTheDay(): UseIdea? {
-        val all = App.db.videos().doneNow().take(6).flatMap { v ->
+        val all = App.db.videos().doneNow().filter { it.takeaways.isNotBlank() }.take(6).flatMap { v ->
             v.takeaways.split("\n").map { it.trim().trimStart('•', '-', ' ') }.filter { it.length > 8 }.map { UseIdea(it, v.title, v.id) }
         }
         return if (all.isEmpty()) null else all[Math.floorMod(Time.todayDate().toEpochDay() * 7, all.size.toLong()).toInt()]

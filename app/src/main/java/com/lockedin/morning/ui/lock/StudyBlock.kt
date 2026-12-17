@@ -50,6 +50,7 @@ import com.lockedin.morning.core.Time
 import com.lockedin.morning.guard.Guard
 import com.lockedin.morning.guard.Study
 import com.lockedin.morning.guard.StudyService
+import com.lockedin.morning.ui.main.chosenSubject
 import com.lockedin.morning.ui.main.studySubjects
 import com.lockedin.morning.ui.theme.BigButton
 import com.lockedin.morning.ui.theme.Brand
@@ -217,7 +218,7 @@ private fun keepOn(): () -> Unit {
 private fun Due() {
     val ctx = LocalContext.current
     val s = App.settings
-    val subject = watch { s.studySubject }
+    val subject = watch { chosenSubject() }
     val start = rememberStudyStart()
     val left = remember { Study.remainingSec() }
     val snoozes = Study.snoozesLeft()
@@ -228,13 +229,13 @@ private fun Due() {
         Text("${(left + 59) / 60} min, without your phone. It opens when the time is done.", color = extra.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(20.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            studySubjects().forEach { SelectChip(it, it == subject) { s.studySubject = it } }
+            studySubjects().forEach { SelectChip(Study.label(it), it == subject) { s.studySubject = it } }
         }
         Spacer(Modifier.height(24.dp))
         val kinds = listOf(Study.SILENT to "🤫 Start silent study", Study.TIMER to "⏱️ Start the plain timer").sortedBy { it.first != s.studyKind }
-        BigButton(kinds[0].second) { start(kinds[0].first, s.studySubject, left) }
+        BigButton(kinds[0].second) { start(kinds[0].first, subject, left) }
         Spacer(Modifier.height(10.dp))
-        GhostButton(kinds[1].second) { start(kinds[1].first, s.studySubject, left) }
+        GhostButton(kinds[1].second) { start(kinds[1].first, subject, left) }
         if (snoozes > 0) {
             Spacer(Modifier.height(10.dp))
             GhostButton("In ${Study.SNOOZE_MIN} minutes ($snoozes left today)", color = extra.muted) { Study.snooze(); LockActivity.current?.finishAndRemoveTask() }

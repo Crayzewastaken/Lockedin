@@ -246,9 +246,9 @@ fun LimitBlock(pkg: String, onClose: () -> Unit, onExit: () -> Unit) {
 }
 
 @Composable
-fun DoneScreen(info: DoneInfo, onClose: () -> Unit) {
+fun DoneScreen(info: DoneInfo, onRecall: () -> Unit = {}, onClose: () -> Unit) {
     Box(Modifier.fillMaxSize().padding(24.dp)) {
-        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.align(Alignment.Center).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(info.emoji, fontSize = 72.sp)
             Spacer(Modifier.height(12.dp))
             Text(info.title, style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
@@ -259,7 +259,17 @@ fun DoneScreen(info: DoneInfo, onClose: () -> Unit) {
                 if (info.earnedMin > 0) Reward("⏳", "+${info.earnedMin} min", Brand.Mint)
             }
             Spacer(Modifier.height(36.dp))
-            BigButton("Back to my phone", onClick = onClose)
+            if (info.study != null) {
+                val plan = remember(info) { com.lockedin.morning.learn.Plans.byId(App.lock.studyPlan) }
+                if (plan != null) {
+                    com.lockedin.morning.ui.main.PlanPlace(plan)
+                    Text("Is this wrong? Change it with − and +.", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp))
+                    Spacer(Modifier.height(24.dp))
+                }
+                BigButton("Write what you learned", onClick = onRecall)
+                Spacer(Modifier.height(10.dp))
+                com.lockedin.morning.ui.theme.GhostButton("Back to my phone", onClick = onClose)
+            } else BigButton("Back to my phone", onClick = onClose)
         }
     }
 }

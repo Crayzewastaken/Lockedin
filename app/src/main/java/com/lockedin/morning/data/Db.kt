@@ -192,7 +192,9 @@ interface VideoDao {
     @Query("SELECT * FROM videos WHERE status = 0 ORDER BY addedAt ASC") fun queue(): Flow<List<Video>>
     @Query("SELECT * FROM videos WHERE status = 0 ORDER BY addedAt ASC LIMIT 1") suspend fun nextQueued(): Video?
     @Query("SELECT id FROM videos WHERE status IN (2,3)") suspend fun seenIds(): List<String>
-    @Query("SELECT COUNT(*) FROM videos WHERE status = 2") fun doneCount(): Flow<Int>
+    /** Notes from study sessions are not lessons. */
+    @Query("SELECT COUNT(*) FROM videos WHERE status = 2 AND id NOT LIKE 'study-%'") fun doneCount(): Flow<Int>
+    @Query("SELECT id FROM videos WHERE id LIKE 'study-%'") fun studyNotes(): Flow<List<String>>
 }
 
 @Dao
@@ -200,6 +202,7 @@ interface CardDao {
     @Insert suspend fun insertAll(cards: List<Card>)
     @Update suspend fun update(c: Card)
     @Query("DELETE FROM cards WHERE id = :id") suspend fun delete(id: Long)
+    @Query("DELETE FROM cards WHERE videoId = :videoId") suspend fun deleteForVideo(videoId: String)
     @Query("SELECT * FROM cards WHERE videoId = :videoId ORDER BY id") fun forVideo(videoId: String): Flow<List<Card>>
     @Query("SELECT * FROM cards ORDER BY videoId, id") suspend fun all(): List<Card>
     @Query("SELECT COUNT(*) FROM cards WHERE videoId = :videoId") suspend fun countForVideo(videoId: String): Int
@@ -271,6 +274,7 @@ interface GrowDao {
 @Dao
 interface StudyDao {
     @Insert suspend fun insert(s: StudySession)
+    @Query("SELECT * FROM study WHERE t = :t") suspend fun at(t: Long): StudySession?
     @Query("SELECT * FROM study ORDER BY t DESC LIMIT 1000") fun all(): Flow<List<StudySession>>
 }
 

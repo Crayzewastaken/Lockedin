@@ -59,11 +59,13 @@ fun VideoScreen(id: String, onBack: () -> Unit, onQuiz: () -> Unit) {
     var notes by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(video?.notes) { if (notes == null && video != null) notes = video?.notes }
     val v = video
+    val study = com.lockedin.morning.learn.Recall.isStudy(id)
+    var sure by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.statusBarsPadding().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-            Text(if (v?.status == VideoStatus.QUEUED) "Queued video" else "Lesson", style = MaterialTheme.typography.titleLarge)
+            Text(if (v?.status == VideoStatus.QUEUED) "Queued video" else if (study) "Study note" else "Lesson", style = MaterialTheme.typography.titleLarge)
         }
         if (v == null) return
         LazyColumn(
@@ -72,10 +74,12 @@ fun VideoScreen(id: String, onBack: () -> Unit, onQuiz: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item {
-                Thumb(v.id, Modifier.fillMaxWidth(), corner = 20.dp)
-                Spacer(Modifier.height(12.dp))
+                if (!study) {
+                    Thumb(v.id, Modifier.fillMaxWidth(), corner = 20.dp)
+                    Spacer(Modifier.height(12.dp))
+                }
                 Text(v.title, style = MaterialTheme.typography.headlineSmall)
-                Text(v.channel, style = MaterialTheme.typography.bodyMedium, color = extra.muted)
+                Text(if (study) "Study · ${com.lockedin.morning.core.Time.dayOf(v.completedAt)}" else v.channel, style = MaterialTheme.typography.bodyMedium, color = extra.muted)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (v.quizTotal > 0) Pill("Quiz ${v.quizScore}/${v.quizTotal}", color = Brand.Mint)
@@ -131,6 +135,11 @@ fun VideoScreen(id: String, onBack: () -> Unit, onQuiz: () -> Unit) {
                     Text(if (c.kind == CardKind.MCQ) "QUIZ" else "FLASHCARD", style = MaterialTheme.typography.labelSmall, color = extra.muted)
                     Text(c.front, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
                     Text("→ ${c.back}", style = MaterialTheme.typography.bodyMedium, color = Brand.Mint, modifier = Modifier.padding(top = 6.dp))
+                }
+            }
+            if (study) item {
+                GhostButton(if (sure) "Tap again to delete" else "Delete this note and its cards", color = Brand.Rose) {
+                    if (sure) scope.launch { com.lockedin.morning.learn.Recall.delete(v.id); onBack() } else sure = true
                 }
             }
             item { Spacer(Modifier.navigationBarsPadding()) }

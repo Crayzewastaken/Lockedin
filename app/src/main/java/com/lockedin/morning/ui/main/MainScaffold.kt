@@ -113,7 +113,9 @@ fun MainScaffold() {
             composable("pro") { ProScreen(onBack = { nav.popBackStack() }) }
             composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
             composable("settings/{sec}") { e -> SettingsScreen(onBack = { nav.popBackStack() }, start = e.arguments?.getString("sec")) }
-            composable("study") { StudyScreen(onBack = { nav.popBackStack() }, onSettings = { nav.navigate("settings/STUDY") }) }
+            composable("study") { StudyScreen(onBack = { nav.popBackStack() }, onSettings = { nav.navigate("settings/STUDY") }, onOpen = { nav.navigate(it) { launchSingleTop = true } }) }
+            composable("plan") { PlanScreen(onBack = { nav.popBackStack() }) }
+            composable("recall/{t}") { e -> RecallScreen(e.arguments?.getString("t")?.toLongOrNull() ?: 0L, onBack = { nav.popBackStack() }) }
             composable("video/{id}") { e -> VideoScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }, onQuiz = { nav.navigate("quiz/${e.arguments?.getString("id")}") }) }
             composable("quiz/{id}") { e -> QuizScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) }
             composable("note") { NoteScreen(onBack = { nav.popBackStack() }, onDone = { id -> nav.navigate("video/$id") { popUpTo("note") { inclusive = true } } }) }

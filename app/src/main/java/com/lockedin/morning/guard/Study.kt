@@ -11,6 +11,7 @@ import com.lockedin.morning.core.Haptics
 import com.lockedin.morning.core.ReminderWorker
 import com.lockedin.morning.core.Time
 import com.lockedin.morning.data.StudySession
+import com.lockedin.morning.learn.Plans
 import com.lockedin.morning.learn.Progress
 import com.lockedin.morning.ui.lock.LockActivity
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,6 +62,13 @@ object Study {
     /** The permission question may open on top of the lock until this time. */
     @Volatile var askUntil = 0L
 
+    /** The words for a subject. For a reading plan, the next part: "📖 John 3". A plan that is finished or gone gives the plain subject. */
+    fun label(subject: String): String {
+        if (!subject.startsWith("plan:")) return subject
+        val p = Plans.byKey(subject) ?: return SUBJECTS[1]
+        return if (p.done) (if (p.kind == Plans.BIBLE) SUBJECTS[0] else "${p.emoji} ${p.title}") else "${p.emoji} ${p.next()}"
+    }
+
     // ------------------------------------------------------------------ the timer
 
     fun on() = l.studyOn
@@ -77,7 +85,10 @@ object Study {
     @Synchronized fun start(ctx: Context, kind: String, subject: String, sec: Int) {
         if (l.studyOn) return
         l.studyKind = kind
-        l.studySubject = subject
+        val plan = Plans.byKey(subject)?.takeIf { !it.done }
+        l.studyPlan = plan?.id ?: ""
+        l.studyPlanFrom = plan?.pos ?: 0
+        l.studySubject = label(subject)
         l.studyGoalSec = sec.coerceAtLeast(60)
         l.studyAccMs = 0L
         l.studySince = 0L
@@ -85,7 +96,7 @@ object Study {
         l.studyStartedAt = Time.now()
         l.studyOn = true
         live.value = Live()
-        Progress.log("study", "Study started: ${sec / 60} min", subject)
+        Progress.log("study", "Study started: ${sec / 60} min", l.studySubject)
         Dnd.on()
         if (kind == SILENT) StudyService.start(ctx) else resume()
         Guard.open(ctx, Guard.SCREEN_STUDY)
@@ -138,8 +149,10 @@ object Study {
         val mins = sec / 60
         val xp = mins / 2 + if (done) 10 else 0
         val reached = if (s.studyDaily) l.studyDaySec >= s.studyMin * 60 else done
+        // You can correct the place on the "done" screen.
+        if (done) Plans.byId(l.studyPlan)?.let { Plans.setPlace(it.id, it.end(l.studyPlanFrom)) }
+        val row = StudySession(day = day, t = Time.now(), subject = l.studySubject, kind = l.studyKind, sec = sec, stops = l.studyStops, reached = reached)
         if (done || sec >= 60) {
-            val row = StudySession(day = day, t = Time.now(), subject = l.studySubject, kind = l.studyKind, sec = sec, stops = l.studyStops, reached = reached)
             App.scope.launch { App.db.study().insert(row) }
             Progress.bump { it.copy(focusMin = it.focusMin + mins, xp = it.xp + xp) }
         }
@@ -147,7 +160,7 @@ object Study {
         if (done) {
             Haptics.tick(App.ctx)
             ReminderWorker.notify(App.ctx, "✅ Study done: $mins min", "${l.studySubject} · +$xp XP", open = "study", id = 22)
-            LockActivity.current?.onStudyDone(mins, xp)
+            LockActivity.current?.onStudyDone(row, xp)
         }
     }
 

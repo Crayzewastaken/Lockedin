@@ -181,6 +181,8 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var studySubject by str("📚 Textbook")
     /** Your own subjects, one per line. */
     var studySubjects by str("")
+    /** Reading plans (JSON list, see learn/Plans.kt). [studySubject] can be the key of one. */
+    var studyPlans by str("[]")
     /** How well it hears voices: 0 = only loud ones close by, 1 = normal, 2 = also quiet ones. */
     var studySense by int(1)
     /** Seconds of quiet before the timer runs again. */
@@ -320,6 +322,9 @@ class LockState(ctx: Context) : KvStore(ctx, "lock") {
     var studyKind by str("")
     var studySubject by str("")
     var studyGoalSec by int(0)
+    /** The reading plan of this session (empty = none), and its place when the session began. */
+    var studyPlan by str("")
+    var studyPlanFrom by int(0)
     /** Time that already counts, and since when the clock runs (elapsedRealtime; 0 = it is stopped). */
     var studyAccMs by long(0L)
     var studySince by long(0L)

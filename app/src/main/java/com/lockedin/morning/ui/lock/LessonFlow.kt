@@ -88,7 +88,8 @@ fun LessonFlow(onExit: () -> Unit, onDone: (DoneInfo) -> Unit) {
     }
 }
 
-data class DoneInfo(val emoji: String, val title: String, val message: String, val xp: Int = 0, val earnedMin: Int = 0)
+data class DoneInfo(val emoji: String, val title: String, val message: String, val xp: Int = 0, val earnedMin: Int = 0,
+    /** A finished study session: the screen asks what you learned. */ val study: com.lockedin.morning.data.StudySession? = null)
 
 // ---------------------------------------------------------------------- picking
 

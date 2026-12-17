@@ -717,7 +717,8 @@ private fun StudyPage() {
     Card("What and how") {
         val s = live()
         FlowRow(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            studySubjects().forEach { SelectChip(it, it == s.studySubject) { s.studySubject = it } }
+            val chosen = chosenSubject()
+            studySubjects().forEach { SelectChip(study.label(it), it == chosen) { s.studySubject = it } }
             SelectChip("+ Add", false) { add = true }
         }
         val own = s.studySubject in s.studySubjects.split("\n")

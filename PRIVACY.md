@@ -8,7 +8,7 @@ Locked In has no ads and no trackers. Your data stays on your phone. It goes to 
 
 ## What stays on your phone
 
-Your lessons, notes, cards, habits, goals, check-ins, study times, screen time, app list, settings and history.
+Your lessons, notes, cards, habits, goals, check-ins, study times, reading plans, screen time, app list, settings and history.
 
 ## The accessibility service
 
@@ -24,7 +24,7 @@ The server gets your name, emoji, XP, streak, level and if you did today's lesso
 
 ## AI
 
-If you add your own AI key, the text of a lesson, your answers, your goal and the numbers for the coach go from your phone to that company (Google, Groq, OpenRouter or Anthropic). With Pro and no Gemini key, they go through our server to Google. Our server counts the requests and does not save the text. Check-in notes are never sent.
+If you add your own AI key, the text of a lesson, your answers, what you write after a study session, your goal and the numbers for the coach go from your phone to that company (Google, Groq, OpenRouter or Anthropic). With Pro and no Gemini key, they go through our server to Google. Our server counts the requests and does not save the text. Check-in notes are never sent.
 
 ## Videos and web pages
 
