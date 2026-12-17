@@ -43,9 +43,9 @@ object Night {
     private fun ready() = s.enabled && s.onboarded && s.nightLock && !s.isPaused() && !Guard.inWorkHours()
     private fun current(): Span? = span(Time.now(), s.nightFromMin, s.nightUntilMin, Time.zone())
 
-    /** The phone is locked right now. A lesson that is still running goes first. */
+    /** The phone is locked right now. A lesson or a study session that is still running goes first. */
     fun holding(): Boolean {
-        if (!ready() || Guard.lessonHolding()) return false
+        if (!ready() || Guard.lessonHolding() || Study.on()) return false
         val now = Time.now()
         val n = current() ?: return false
         return l.nightSkipUntil <= now && !lastAlarmRang(now, n, l.mornNext, l.mornRang)

@@ -1,6 +1,6 @@
 # Locked In privacy policy
 
-Last change: 15 December 2026
+Last change: 17 December 2026
 
 ## The short version
 
@@ -8,11 +8,15 @@ Locked In has no ads and no trackers. Your data stays on your phone. It goes to 
 
 ## What stays on your phone
 
-Your lessons, notes, cards, habits, goals, check-ins, screen time, app list, settings and history.
+Your lessons, notes, cards, habits, goals, check-ins, study times, screen time, app list, settings and history.
 
 ## The accessibility service
 
 It sees which app is open, so that it can lock the phone, show the pause and block apps. In a browser it reads the address bar, to find the sites that you block. For the Shorts and Reels blocker it checks which screen is open. It does not save what is on your screen, and it sends none of it anywhere.
+
+## The microphone (only for silent study)
+
+While the timer runs, your phone checks the sound for voices. It looks at a short piece of sound and then forgets it. It does not save it, send it or understand words. The microphone is off when the session ends. Android shows a green dot while it is on. Without silent study, the app never uses it.
 
 ## Friends (off until you turn it on)
 

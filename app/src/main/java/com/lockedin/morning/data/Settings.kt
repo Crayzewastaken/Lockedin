@@ -168,6 +168,28 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     // ---------- Focus schedules (JSON list, see guard/Schedules.kt)
     var focusSchedules by str("[]")
 
+    // ---------- Study mode (see guard/Study.kt)
+    /** Ask for it every day, at [studyAtMin], on [studyDays] (bit 0 = Monday). */
+    var studyDaily by bool(false)
+    var studyMin by int(20)
+    var studyDays by int(0b1111111)
+    var studyAtMin by int(19 * 60)
+    /** At that time the phone locks until you start. Off = only a reminder. */
+    var studyLock by bool(true)
+    /** silent | timer */
+    var studyKind by str("silent")
+    var studySubject by str("📚 Textbook")
+    /** Your own subjects, one per line. */
+    var studySubjects by str("")
+    /** How well it hears voices: 0 = only loud ones close by, 1 = normal, 2 = also quiet ones. */
+    var studySense by int(1)
+    /** Seconds of quiet before the timer runs again. */
+    var studyQuietSec by int(5)
+    var studyBuzz by bool(true)
+    var studyScreenOn by bool(true)
+    /** Apps that open during study, for example a Bible or a textbook app. */
+    var studyAllowed by strSet("")
+
     // ---------- Emergency exit strictness: hold | type | wait
     var exitMode by str("hold")
     var exitWaitMin by int(10)
@@ -292,6 +314,25 @@ class LockState(ctx: Context) : KvStore(ctx, "lock") {
     var nightLive by bool(false)
     var nightSkipUntil by long(0L)
     var nightLooks by int(0)
+
+    // Study mode: the session, and what is done today
+    var studyOn by bool(false)
+    var studyKind by str("")
+    var studySubject by str("")
+    var studyGoalSec by int(0)
+    /** Time that already counts, and since when the clock runs (elapsedRealtime; 0 = it is stopped). */
+    var studyAccMs by long(0L)
+    var studySince by long(0L)
+    var studyBoot by int(0)
+    var studyStartedAt by long(0L)
+    /** How often voices stopped the timer. */
+    var studyStops by int(0)
+    var studyDay by str("")
+    var studyDaySec by int(0)
+    var studySkipDay by str("")
+    var studySnoozeUntil by long(0L)
+    var studySnoozeDay by str("")
+    var studySnoozes by int(0)
 
     // Focus
     var focusUntil by long(0L)

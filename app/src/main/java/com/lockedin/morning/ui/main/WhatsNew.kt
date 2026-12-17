@@ -43,6 +43,13 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(59, listOf(
+            Item("📖", "Study mode", "Put your phone away and study the Bible, a textbook or anything else. The phone is locked until your time is done. Today → Study."),
+            Item("🤫", "Silent study", "The timer runs only while the room is quiet. When people talk it stops, and it runs again after 5 seconds of quiet."),
+            Item("⏱️", "Plain timer", "Do you read out loud, or is your place loud? Use the timer that you pause yourself."),
+            Item("📅", "Study every day", "Choose the minutes, the time and the days. At that time, the phone asks you to study. Settings → Study."),
+            Item("🔐", "Nothing is recorded", "Silent study needs the microphone. Your phone checks the sound itself. It does not save it, send it or understand words."),
+        )),
         Note(57, listOf(
             Item("☀️", "Morning lock", "Lock the whole phone for the first 20 minutes of your day. Calls, alarms and emergency numbers still work. It waits for your last alarm. Settings → Morning lock."),
             Item("🌙", "Night lock", "The phone locks at bedtime and opens when your last alarm rings. Calls, alarms and emergency numbers still work. Settings → Night lock."),
@@ -143,6 +150,8 @@ object WhatsNew {
             Item("🚶", "Prove you are up", "Settings → Morning lock. Walk 30 steps or scan a barcode that you saved, and the morning lock ends early. It still counts as done."),
             Item("🌅", "Morning routine", "Your habits show on the morning lock. Tick them all, and the phone opens 5 minutes early. Choose which ones in Settings → Morning lock."),
             Item("🌙", "Night lock", "Settings → Night lock. The whole phone is locked from bedtime until your last alarm rings, or until the \"Opens by\" time. A change during the night starts the next night."),
+            Item("📖", "Study mode", "Today → Study. Choose what, how long and how, then put your phone away. The phone is locked until the time is done. Settings → Study has the daily plan and allowed apps."),
+            Item("🤫", "Silent study", "The timer stops when people talk, and runs again when the room is quiet. Your phone checks the sound itself and saves none of it. The plain timer does not listen."),
             Item("🌬️", "Mindful gate", "A breathing pause before distracting apps and sites. It grows each time you open the app that day. Pick a reason to go in, or tap Back out for XP."),
             Item("🏦", "Screen-time bank", "You get 20 free minutes a day. A lesson adds 30 minutes. Each right card adds 1 minute. Gated apps use time from the bank."),
             Item("⌛", "Daily limits", "Set a time limit per app or site. At the limit, it locks until midnight."),

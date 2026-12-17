@@ -66,6 +66,9 @@ class MainActivity : ComponentActivity() {
             com.lockedin.morning.guard.Guard.open(this, com.lockedin.morning.guard.Guard.SCREEN_MORNING)
         else if (com.lockedin.morning.guard.Night.holding() && com.lockedin.morning.guard.GuardService.isRunning())
             com.lockedin.morning.guard.Guard.open(this, com.lockedin.morning.guard.Guard.SCREEN_NIGHT)
+        // A study session also comes back without the accessibility service, so you can see its timer.
+        else if (com.lockedin.morning.guard.Study.on() || (com.lockedin.morning.guard.Study.due() && com.lockedin.morning.guard.GuardService.isRunning()))
+            com.lockedin.morning.guard.Guard.open(this, com.lockedin.morning.guard.Guard.SCREEN_STUDY)
         App.scope.launch { Genres.refreshAsync() }
         // Renews the Pro licence once a day, and picks up a purchase made in Stripe checkout.
         App.scope.launch { com.lockedin.morning.core.Pro.refresh() }

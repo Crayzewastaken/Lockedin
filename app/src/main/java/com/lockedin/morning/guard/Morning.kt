@@ -92,7 +92,7 @@ object Morning {
 
     /** The phone is unlocked and in use. True when the lock starts now. */
     fun check(): Boolean {
-        if (!ready() || l.mornDay == Time.today() || Guard.lessonActive() || Night.holding()) return false
+        if (!ready() || l.mornDay == Time.today() || Guard.lessonActive() || Night.holding() || Study.on()) return false
         return when (decide(Time.now(), from(), until(), l.mornNext, l.mornRang, s.alarmBufferMin * MIN, l.mornWaitDay == Time.today())) {
             Decision.NO -> false
             Decision.WAIT -> { if (l.mornWaitDay != Time.today()) l.mornWaitDay = Time.today(); false }

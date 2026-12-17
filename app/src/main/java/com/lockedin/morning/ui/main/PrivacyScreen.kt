@@ -38,11 +38,12 @@ import kotlinx.coroutines.launch
 /** The privacy policy. PRIVACY.md in the repository has the same text: change both together. */
 object Privacy {
     const val URL = "https://github.com/Pingobytes/Lockedin/blob/main/PRIVACY.md"
-    const val UPDATED = "15 December 2026"
+    const val UPDATED = "17 December 2026"
     val TEXT = listOf(
         "The short version" to "Locked In has no ads and no trackers. Your data stays on your phone. It goes to a server only if you turn on a feature that needs one, and this page names each of them.",
-        "What stays on your phone" to "Your lessons, notes, cards, habits, goals, check-ins, screen time, app list, settings and history.",
+        "What stays on your phone" to "Your lessons, notes, cards, habits, goals, check-ins, study times, screen time, app list, settings and history.",
         "The accessibility service" to "It sees which app is open, so that it can lock the phone, show the pause and block apps. In a browser it reads the address bar, to find the sites that you block. For the Shorts and Reels blocker it checks which screen is open. It does not save what is on your screen, and it sends none of it anywhere.",
+        "The microphone (only for silent study)" to "While the timer runs, your phone checks the sound for voices. It looks at a short piece of sound and then forgets it. It does not save it, send it or understand words. The microphone is off when the session ends. Android shows a green dot while it is on. Without silent study, the app never uses it.",
         "Friends (off until you turn it on)" to "The server gets your name, emoji, XP, streak, level and if you did today's lesson. It also keeps your friends, groups and cheers. If you join a morning challenge, it gets the days on which you finished the morning lock. Friends and people in your league or groups can see this. There is no email and no password: your phone has a random key.",
         "AI" to "If you add your own AI key, the text of a lesson, your answers, your goal and the numbers for the coach go from your phone to that company (Google, Groq, OpenRouter or Anthropic). With Pro and no Gemini key, they go through our server to Google. Our server counts the requests and does not save the text. Check-in notes are never sent.",
         "Videos and web pages" to "Lessons load from YouTube. If you make a lesson from a link, your phone opens that page. These sites see your internet address, the same as in a browser.",

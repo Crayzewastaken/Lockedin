@@ -201,9 +201,9 @@ fun NightBlock(onClose: () -> Unit, onExit: () -> Unit) {
     }
 }
 
-/** Phone, alarms and emergency. Always on both whole-phone locks. */
+/** Phone, alarms and emergency. Always on every whole-phone lock. */
 @Composable
-private fun Lifeline(ctx: Context) {
+internal fun Lifeline(ctx: Context) {
     val number = remember {
         val tm = ctx.getSystemService(TelephonyManager::class.java)
         val country = tm?.networkCountryIso?.ifBlank { null } ?: tm?.simCountryIso?.ifBlank { null } ?: java.util.Locale.getDefault().country

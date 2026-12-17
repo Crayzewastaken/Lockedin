@@ -21,6 +21,7 @@ object Guard {
     const val SCREEN_LIMIT = "limit"
     const val SCREEN_MORNING = "morning"
     const val SCREEN_NIGHT = "night"
+    const val SCREEN_STUDY = "study"
 
     const val PHASE_PICKING = "PICKING"
     const val PHASE_VIDEO = "VIDEO"
@@ -52,7 +53,7 @@ object Guard {
         if (!s.enabled || !s.lessonLock || !s.onboarded || s.isPaused() || l.active) return false
         if (l.completedDay == Time.today()) return false
         // The morning lock goes first, and its "are you up?" check counts for the lesson too.
-        if (Morning.holding() || Morning.waiting() || Night.holding()) return false
+        if (Morning.holding() || Morning.waiting() || Night.holding() || Study.on()) return false
         val h = Time.hour()
         if (h < s.windowStartHour || h >= s.windowEndHour) return false
         if (alarmSoon(ctx) || inWorkHours()) return false
@@ -208,6 +209,7 @@ object Guard {
         com.lockedin.morning.core.Social.alertPartner("used the emergency exit")
         Morning.stop()
         Night.stop()
+        Study.stop()
         if (l.active) finishLesson("Emergency exit", reason)
         if (focusActive()) endFocus(false, alert = false)
         scheduleActive()?.let { l.scheduleSkipUntil = Schedules.endsAt(it) }
@@ -217,6 +219,7 @@ object Guard {
 
     fun pause(hours: Int) {
         Night.stop()
+        Study.stop()
         s.pausedUntil = Time.now() + hours * 3_600_000L
         Morning.stop()
         if (l.active) finishLesson("Paused", "Paused for ${hours}h")

@@ -163,6 +163,20 @@ data class Checkin(
     val note: String = "",
 )
 
+/** One study session. [reached] = the minutes of that day were complete after it. */
+@Entity(tableName = "study")
+data class StudySession(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val day: String,
+    val t: Long,
+    val subject: String,
+    val kind: String,
+    val sec: Int,
+    /** How often voices stopped the timer. */
+    val stops: Int,
+    val reached: Boolean,
+)
+
 // ====================================================================== DAOs
 
 @Dao
@@ -254,12 +268,18 @@ interface GrowDao {
     @Upsert suspend fun checkin(c: Checkin)
 }
 
+@Dao
+interface StudyDao {
+    @Insert suspend fun insert(s: StudySession)
+    @Query("SELECT * FROM study ORDER BY t DESC LIMIT 1000") fun all(): Flow<List<StudySession>>
+}
+
 // ====================================================================== database
 
 @Database(
     entities = [Video::class, Card::class, ReviewLog::class, DayStat::class, Event::class, AppTime::class,
-        Habit::class, HabitMark::class, Checkin::class],
-    version = 2,
+        Habit::class, HabitMark::class, Checkin::class, StudySession::class],
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDb : RoomDatabase() {
@@ -270,6 +290,7 @@ abstract class AppDb : RoomDatabase() {
     abstract fun events(): EventDao
     abstract fun appTime(): AppTimeDao
     abstract fun grow(): GrowDao
+    abstract fun study(): StudyDao
 
     companion object {
         /** Build 57: habits and check-ins. Only adds tables; the SQL must match schemas/…/2.json. */
@@ -284,9 +305,17 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        /** Build 59: study sessions. The SQL must match schemas/…/3.json. */
+        private val ADD_STUDY = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `study` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `day` TEXT NOT NULL, `t` INTEGER NOT NULL, " +
+                    "`subject` TEXT NOT NULL, `kind` TEXT NOT NULL, `sec` INTEGER NOT NULL, `stops` INTEGER NOT NULL, `reached` INTEGER NOT NULL)")
+            }
+        }
+
         fun build(ctx: Context): AppDb =
             Room.databaseBuilder(ctx.applicationContext, AppDb::class.java, "lockedin.db")
-                .addMigrations(ADD_GROW)
+                .addMigrations(ADD_GROW, ADD_STUDY)
                 .fallbackToDestructiveMigration(false)
                 .build()
     }

@@ -42,6 +42,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Add
@@ -146,6 +147,7 @@ private enum class Sec(val title: String, val icon: ImageVector, val tint: Color
     SCHED("Schedules", Icons.Rounded.EventAvailable, Brand.Iris, "Focus"),
     MORNING("Morning lock", Icons.Rounded.WbSunny, Brand.Gold, "Focus"),
     NIGHT("Night lock", Icons.Rounded.Bedtime, Brand.Iris, "Focus"),
+    STUDY("Study", Icons.AutoMirrored.Rounded.MenuBook, Brand.Mint, "Focus"),
     GATE("Mindful gate", Icons.Rounded.SelfImprovement, Brand.Flame, "Focus"),
     LIMITS("Daily limits", Icons.Rounded.HourglassBottom, Brand.Rose, "Focus"),
     BANK("Screen-time bank", Icons.Rounded.Savings, Brand.Gold, "Focus"),
@@ -162,10 +164,10 @@ private enum class Sec(val title: String, val icon: ImageVector, val tint: Color
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
-    var openName by rememberSaveable { mutableStateOf<String?>(null) }
+fun SettingsScreen(onBack: () -> Unit, start: String? = null) {
+    var openName by rememberSaveable { mutableStateOf(start) }
     val open = openName?.let { n -> Sec.entries.firstOrNull { it.name == n } }
-    BackHandler(enabled = open != null) { openName = null }
+    BackHandler(enabled = open != null && start == null) { openName = null }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -173,7 +175,7 @@ fun SettingsScreen(onBack: () -> Unit) {
             TopAppBar(
                 title = { Text(open?.title ?: "Settings", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    IconButton(onClick = { if (open != null) openName = null else onBack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                    IconButton(onClick = { if (open != null && start == null) openName = null else onBack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -316,6 +318,7 @@ private fun summary(sec: Sec): Pair<String, Boolean?> {
         Sec.GATE -> (if (s.gateEnabled) "${s.gatedApps.size} apps · ${if (s.siteBlocking) s.gatedSites.size else 0} sites" else "Off") to s.gateEnabled
         Sec.MORNING -> (if (s.morningLock) "First ${s.morningMin} min of the day" else "Off") to s.morningLock
         Sec.NIGHT -> (if (s.nightLock) "${Time.hhmm(s.nightFromMin)} to your alarm" else "Off") to s.nightLock
+        Sec.STUDY -> (if (s.studyDaily) "${s.studyMin} min at ${Time.hhmm(s.studyAtMin)}" else "Not every day") to s.studyDaily
         Sec.PRIVACY -> "Policy and your data" to null
         Sec.BANK -> (if (s.bankEnabled) "${s.bankFreeMin} free min a day" else "Off") to s.bankEnabled
         Sec.BLOCK -> (listOfNotNull("Shorts".takeIf { s.blockShorts }, "Reels".takeIf { s.blockReels }).joinToString(" + ").ifEmpty { "Off" }) to (s.blockShorts || s.blockReels)
@@ -364,6 +367,7 @@ private fun Detail(sec: Sec) {
                 Sec.GATE -> GatePage()
                 Sec.MORNING -> MorningPage()
                 Sec.NIGHT -> NightPage()
+                Sec.STUDY -> StudyPage()
                 Sec.PRIVACY -> PrivacyPage()
                 Sec.BANK -> BankPage()
                 Sec.BLOCK -> BlockPage()
@@ -689,6 +693,72 @@ private fun NightPage() {
             time = null
         }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StudyPage() {
+    val ctx = LocalContext.current
+    var time by remember { mutableStateOf(false) }
+    var pickApps by remember { mutableStateOf(false) }
+    var add by remember { mutableStateOf(false) }
+    val running = remember { GuardService.isRunning() }
+    val study = com.lockedin.morning.guard.Study
+    Card(null) {
+        val s = live()
+        SwitchRow("Study every day", s.studyDaily, "Put your phone away and study, at the same time each day.") { study.setDaily(it) }
+        IntSlider("Minutes a day", s.studyMin, 5..120, step = 5, format = { "$it min" }) { s.studyMin = it }
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) { TimeBox("Starts at", s.studyAtMin, Modifier.weight(1f)) { time = true } }
+        DayPicker(s.studyDays) { if (it != 0) s.studyDays = it }
+        SwitchRow("Lock the phone at that time", s.studyLock, "It asks you to start. You can take ${study.SNOOZE_MIN} more minutes, ${study.SNOOZES} times a day. Off: only a reminder.") { s.studyLock = it }
+        if (s.studyDaily && s.studyLock && !running) Hint("This needs the accessibility service. Turn it on in Settings → Permissions.")
+        Hint("If you studied earlier that day, those minutes count. If today's time is already over, the first day is tomorrow.")
+    }
+    Card("What and how") {
+        val s = live()
+        FlowRow(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            studySubjects().forEach { SelectChip(it, it == s.studySubject) { s.studySubject = it } }
+            SelectChip("+ Add", false) { add = true }
+        }
+        val own = s.studySubject in s.studySubjects.split("\n")
+        if (own) TextButton(onClick = {
+            s.studySubjects = s.studySubjects.split("\n").filter { it.isNotBlank() && it != s.studySubject }.joinToString("\n")
+            s.studySubject = study.SUBJECTS[1]
+        }) { Text("Remove \"${s.studySubject}\"") }
+        FlowRow(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SelectChip("🤫 Silent study", s.studyKind == study.SILENT) { s.studyKind = study.SILENT }
+            SelectChip("⏱️ Plain timer", s.studyKind == study.TIMER) { s.studyKind = study.TIMER }
+        }
+    }
+    Card("Silent study") {
+        val s = live()
+        Hint("The timer stops when it hears voices. Which voices stop it?")
+        FlowRow(Modifier.padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Only loud ones", "Normal", "Quiet ones too").forEachIndexed { i, t -> SelectChip(t, s.studySense == i) { s.studySense = i } }
+        }
+        IntSlider("Runs again after", s.studyQuietSec, 3..30, format = { "$it s of quiet" }) { s.studyQuietSec = it }
+        SwitchRow("Buzz", s.studyBuzz, "A short buzz when the timer stops and when it runs again.") { s.studyBuzz = it }
+        Hint("TV, songs and animals can stop it too. If you read out loud, use the plain timer.")
+        Hint("Your phone checks the sound itself. It does not save it, send it or understand words.")
+        if (!com.lockedin.morning.guard.StudyService.allowed(ctx)) Hint("It asks for the microphone the first time you start.")
+    }
+    Card("During study") {
+        val s = live()
+        SwitchRow("Keep the screen on", s.studyScreenOn, "Shows the timer. The screen gets dark after 20 seconds.") { s.studyScreenOn = it }
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).clickable { pickApps = true }.padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Allowed apps", style = MaterialTheme.typography.titleSmall)
+                Text(if (s.studyAllowed.isEmpty()) "None. Add a Bible or textbook app if you study on your phone." else "${s.studyAllowed.size} chosen", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+            }
+            Text("Choose", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+            Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.primary)
+        }
+        Hint("Calls, alarms and emergency numbers always work. You can also hold the exit button. The minutes you did are saved.")
+    }
+    if (time) TimeDialog("Starts at", App.settings.studyAtMin, onDismiss = { time = false }) { study.setAt(it); time = false }
+    if (pickApps) AppPicker("Allowed apps", App.settings.studyAllowed, { App.settings.studyAllowed = it }) { pickApps = false }
+    if (add) AddSubject { add = false }
 }
 
 /** Shared by the morning and the night lock. */
@@ -1046,7 +1116,7 @@ private fun NotifsPage() {
         SwitchRow("Weekly report", s.weeklyReport, "Sunday evening: your week in learning and screen time.") { s.weeklyReport = it }
         SwitchRow("Schedule heads-up", s.scheduleHeadsUp, "15 min before a schedule starts.") { s.scheduleHeadsUp = it }
         val ctx = LocalContext.current
-        SwitchRow("Silence during focus", s.focusDnd, "Turns on Do Not Disturb while a focus session runs.") {
+        SwitchRow("Silence during focus", s.focusDnd, "Turns on Do Not Disturb while a focus or study session runs.") {
             s.focusDnd = it
             if (it && !com.lockedin.morning.guard.Dnd.allowed()) com.lockedin.morning.guard.Dnd.ask(ctx)
         }

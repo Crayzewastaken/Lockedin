@@ -117,6 +117,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
             Banner("Morning lock is waiting", "You have another alarm at ${Time.hhmm(t.hour * 60 + t.minute)}. The lock starts after it.", Brand.Gold, null) {}
         }
         item { LessonCard(lockTick.first == Time.today(), lockTick.second, today, onLearn) }
+        item { StudyCard { onGrow("study") } }
         item { GrowCard(onGrow) }
         item { QuestsCard(today) }
         item { ReviewCard(onReview) }

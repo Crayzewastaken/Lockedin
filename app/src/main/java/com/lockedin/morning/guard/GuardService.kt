@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
  * The always-running part (an Accessibility Service, so Android keeps it alive). It:
  *  - locks the whole phone for the first minutes of the day, if you turn that on (see Morning)
  *  - locks the whole phone from bedtime to your alarm, if you turn that on (see Night)
+ *  - asks for your daily study, and keeps the phone locked while you study (see Study)
  *  - starts the daily lesson on your first unlock in the time window
  *  - keeps you in the lesson (calls, alarms and a little messaging time are always allowed)
  *  - shows the mindful gate before distracting apps, and counts the time you spend there
@@ -187,6 +188,7 @@ class GuardService : AccessibilityService() {
         Night.looked()
         if (Morning.holding() || Morning.check()) showMorning()
         else if (Night.holding()) showNight()
+        else if (Study.holding()) showStudy()
         else if (Guard.shouldStartLesson(this)) Guard.startLesson(this) else enforce()
     }
 
@@ -198,6 +200,7 @@ class GuardService : AccessibilityService() {
         if (now - lastObserve > 5000) { lastObserve = now; Morning.observe(this) }
         if (App.settings.nightLock || App.lock.nightLive) night(on)
         if (App.settings.morningLock) morning(on, dt)
+        study(on)
         if (on) {
             val root = try { rootInActiveWindow } catch (_: Exception) { null }
             root?.packageName?.toString()?.let { if (!ignorable(it)) currentPkg = it }
@@ -210,13 +213,27 @@ class GuardService : AccessibilityService() {
             lockAcc = 0.0
         }
         updateTimerNotification()
-        if (now - lastFlush > 15_000) { flush(); headsUp() }
+        if (now - lastFlush > 15_000) { flush(); headsUp(); Study.save() }
     }
 
     /** Locked In itself can be open (also an old "done" screen), and [enforce] leaves it alone. */
     private fun showMorning() { if (currentPkg == packageName) Guard.open(this, Guard.SCREEN_MORNING) else enforce() }
 
     private fun showNight() { if (currentPkg == packageName) Guard.open(this, Guard.SCREEN_NIGHT) else enforce() }
+
+    private fun showStudy() { if (currentPkg == packageName) Guard.open(this, Guard.SCREEN_STUDY) else enforce() }
+
+    private var studyWanted = false
+    private fun study(on: Boolean) {
+        Study.tick()
+        val want = Study.wanted()
+        if (want && !studyWanted) {
+            if (on && Study.due() && !inCall()) showStudy()
+            else com.lockedin.morning.core.ReminderWorker.notify(this, "📖 Time to study",
+                "${App.settings.studySubject} · ${(Study.remainingSec() + 59) / 60} min. Put the phone away after you start.", open = "study", id = 21)
+        }
+        studyWanted = want
+    }
 
     private fun night(on: Boolean) {
         when (Night.track()) {
@@ -251,6 +268,12 @@ class GuardService : AccessibilityService() {
                 s.sp.edit().putString("nightSoon", Time.today()).apply()
                 com.lockedin.morning.core.ReminderWorker.notify(this, "🌙 Night lock in $m min",
                     "The phone locks at ${Time.hhmm(s.nightFromMin)}. Set your alarm and say good night.", id = 19)
+            }
+        }
+        Study.startsIn()?.let { m ->
+            if (s.sp.getString("studySoon", "") != Time.today()) {
+                s.sp.edit().putString("studySoon", Time.today()).apply()
+                com.lockedin.morning.core.ReminderWorker.notify(this, "📖 Study in $m min", "${s.studySubject} · ${(Study.remainingSec() + 59) / 60} min at ${Time.hhmm(s.studyAtMin)}.", open = "study", id = 21)
             }
         }
         val (f, min) = Schedules.startingSoon() ?: return
@@ -323,11 +346,18 @@ class GuardService : AccessibilityService() {
         if (!s.enabled || s.isPaused()) return
 
         // 0. The morning or night lock: the whole phone, except calls, alarms and the apps you chose.
-        val whole = if (Morning.holding()) Guard.SCREEN_MORNING else if (Night.holding()) Guard.SCREEN_NIGHT else null
+        val whole = if (Morning.holding()) Guard.SCREEN_MORNING else if (Night.holding()) Guard.SCREEN_NIGHT else if (Study.holding()) Guard.SCREEN_STUDY else null
         if (whole != null) {
-            if (allowed(pkg) || pkg == callApp() || pkg == App.lock.mornAlarmPkg || pkg == App.lock.mornNextPkg || pkg in s.morningAllowed) return
+            if (allowed(pkg) || pkg == callApp() || pkg == App.lock.mornAlarmPkg || pkg == App.lock.mornNextPkg) return
+            if (pkg in if (whole == Guard.SCREEN_STUDY) s.studyAllowed else s.morningAllowed) return
             // A WhatsApp or Signal call: only while it rings or is on.
             if (pkg in s.messagingApps && inCall()) return
+            if (whole == Guard.SCREEN_STUDY) {
+                // Never cut into a call in any app, for example a video meeting.
+                if (!Study.on() && inCall()) return
+                // Android's question for the microphone.
+                if (Time.now() < Study.askUntil && (pkg.contains("permissioncontroller") || pkg.contains("packageinstaller"))) return
+            }
             // The barcode scanner, only while you scan.
             if (pkg == "com.google.android.gms" && Time.now() < Morning.scanUntil) return
             bounce(whole, "", null)
@@ -414,6 +444,7 @@ class GuardService : AccessibilityService() {
             bounceTimes.clear()
             Morning.stop()
             Night.stop()
+            Study.stop()
             if (Guard.lessonActive()) Guard.finishLesson("Auto-unlocked (lock screen wouldn't open)")
             if (Guard.focusActive()) Guard.endFocus(false, alert = false)
             return

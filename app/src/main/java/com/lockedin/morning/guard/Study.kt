@@ -1,0 +1,236 @@
+package com.lockedin.morning.guard
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
+import android.provider.Settings.Global
+import com.lockedin.morning.App
+import com.lockedin.morning.core.Haptics
+import com.lockedin.morning.core.ReminderWorker
+import com.lockedin.morning.core.Time
+import com.lockedin.morning.data.StudySession
+import com.lockedin.morning.learn.Progress
+import com.lockedin.morning.ui.lock.LockActivity
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+
+/** Stops the timer at once when there are voices, and starts it again after [waitMs] of quiet. */
+class QuietGate(private val waitMs: Long) {
+    var open = false
+        private set
+    private var lastVoice = Long.MIN_VALUE / 2
+
+    fun feed(voice: Boolean, t: Long): Boolean {
+        if (voice) { lastVoice = t; open = false } else if (t - lastVoice >= waitMs) open = true
+        return open
+    }
+
+    /** Milliseconds of quiet that are still needed. */
+    fun waitLeft(t: Long): Long = if (open) 0 else (waitMs - (t - lastVoice)).coerceIn(0, waitMs)
+}
+
+/**
+ * Study mode: put the phone down and study from a book. The whole phone is locked while the timer runs.
+ *  - Silent study: the timer runs only while the room is quiet. [StudyService] listens for voices.
+ *  - Plain timer: you pause it and start it again yourself.
+ * With "Study every day", the phone asks for it at the time you chose, until the minutes of the day are done.
+ */
+object Study {
+    const val SILENT = "silent"
+    const val TIMER = "timer"
+    const val SNOOZE_MIN = 10
+    const val SNOOZES = 3
+    private const val MIN = 60_000L
+    /** A session ends by itself this long after its full time, for example when a TV plays all evening. */
+    private const val EXTRA = 180 * MIN
+
+    val SUBJECTS = listOf("📖 Bible", "📚 Textbook", "📝 Homework", "🗣️ Language", "📕 Reading")
+
+    private val s get() = App.settings
+    private val l get() = App.lock
+    private val ui by lazy { Handler(Looper.getMainLooper()) }
+    private val alarm = Runnable { tick() }
+
+    enum class Mic { STARTING, QUIET, VOICE, WAITING, BLOCKED }
+    data class Live(val mic: Mic = Mic.STARTING, val loud: Float = 0f, val backIn: Int = 0)
+    /** What the microphone hears now. */
+    val live = MutableStateFlow(Live())
+
+    /** The permission question may open on top of the lock until this time. */
+    @Volatile var askUntil = 0L
+
+    // ------------------------------------------------------------------ the timer
+
+    fun on() = l.studyOn
+    fun silent() = l.studyKind == SILENT
+    private fun boot() = Global.getInt(App.ctx.contentResolver, Global.BOOT_COUNT, 0)
+
+    /** The clock is running now. After a restart of the phone or of the service, it is not. */
+    fun running() = l.studyOn && l.studySince > 0 && l.studyBoot == boot() && (!silent() || StudyService.running)
+
+    fun elapsedMs(): Long = l.studyAccMs + if (running()) (SystemClock.elapsedRealtime() - l.studySince).coerceAtLeast(0) else 0L
+    fun leftSec(): Int = ((l.studyGoalSec * 1000L - elapsedMs() + 999) / 1000).toInt().coerceAtLeast(0)
+
+    /** Silent study must start from an open screen, or Android does not give the microphone. */
+    @Synchronized fun start(ctx: Context, kind: String, subject: String, sec: Int) {
+        if (l.studyOn) return
+        l.studyKind = kind
+        l.studySubject = subject
+        l.studyGoalSec = sec.coerceAtLeast(60)
+        l.studyAccMs = 0L
+        l.studySince = 0L
+        l.studyStops = 0
+        l.studyStartedAt = Time.now()
+        l.studyOn = true
+        live.value = Live()
+        Progress.log("study", "Study started: ${sec / 60} min", subject)
+        Dnd.on()
+        if (kind == SILENT) StudyService.start(ctx) else resume()
+        Guard.open(ctx, Guard.SCREEN_STUDY)
+    }
+
+    @Synchronized fun resume() {
+        if (!l.studyOn || running()) return
+        l.studyBoot = boot()
+        l.studySince = SystemClock.elapsedRealtime()
+        if (!silent()) awake(true)
+        ui.removeCallbacks(alarm)
+        ui.postDelayed(alarm, leftSec() * 1000L + 200)
+    }
+
+    /** Stops the clock and keeps the time so far. */
+    @Synchronized fun hold(voices: Boolean = false) {
+        val was = running()
+        l.studyAccMs = elapsedMs()
+        l.studySince = 0L
+        if (was && voices) l.studyStops = l.studyStops + 1
+        ui.removeCallbacks(alarm)
+        awake(false)
+    }
+
+    /** Saves the time so far, so that a crash loses only seconds. */
+    @Synchronized fun save() {
+        if (!running()) return
+        val now = SystemClock.elapsedRealtime()
+        l.studyAccMs = l.studyAccMs + (now - l.studySince).coerceAtLeast(0)
+        l.studySince = now
+    }
+
+    /** Ends the session when its time is over. Called often, from more than one place. */
+    @Synchronized fun tick() {
+        if (!l.studyOn) return
+        if (elapsedMs() >= l.studyGoalSec * 1000L) finish(true)
+        else if (Time.now() - l.studyStartedAt !in 0..l.studyGoalSec * 1000L + EXTRA) stop()
+    }
+
+    @Synchronized fun finish(done: Boolean) {
+        if (!l.studyOn) return
+        hold()
+        val sec = (l.studyAccMs / 1000).toInt().coerceAtMost(l.studyGoalSec)
+        l.studyOn = false
+        StudyService.stop(App.ctx)
+        Dnd.off()
+        val day = Time.today()
+        l.studyDaySec = todaySec() + sec
+        l.studyDay = day
+        val mins = sec / 60
+        val xp = mins / 2 + if (done) 10 else 0
+        val reached = if (s.studyDaily) l.studyDaySec >= s.studyMin * 60 else done
+        if (done || sec >= 60) {
+            val row = StudySession(day = day, t = Time.now(), subject = l.studySubject, kind = l.studyKind, sec = sec, stops = l.studyStops, reached = reached)
+            App.scope.launch { App.db.study().insert(row) }
+            Progress.bump { it.copy(focusMin = it.focusMin + mins, xp = it.xp + xp) }
+        }
+        Progress.log("study", if (done) "Study done: $mins min (+$xp XP)" else "Study ended early: $mins min", l.studySubject)
+        if (done) {
+            Haptics.tick(App.ctx)
+            ReminderWorker.notify(App.ctx, "✅ Study done: $mins min", "${l.studySubject} · +$xp XP", open = "study", id = 22)
+            LockActivity.current?.onStudyDone(mins, xp)
+        }
+    }
+
+    /** Emergency exit, pause, or the lock screen does not open. The minutes so far stay. */
+    fun stop() {
+        val was = l.studyOn
+        val asked = due()
+        if (!was && !asked) return
+        if (was) finish(false)
+        // A session before the time of day does not cancel today's study.
+        if (asked || today()) l.studySkipDay = Time.today()
+    }
+
+    /** Silent study goes on as a plain timer, for a place that is never quiet. */
+    @Synchronized fun toPlain() {
+        if (!l.studyOn || !silent()) return
+        hold()
+        l.studyKind = TIMER
+        StudyService.stop(App.ctx)
+        resume()
+    }
+
+    private var lock: PowerManager.WakeLock? = null
+    private fun awake(on: Boolean) {
+        val w = lock ?: App.ctx.getSystemService(PowerManager::class.java)?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "lockedin:study")
+            ?.apply { setReferenceCounted(false) }?.also { lock = it } ?: return
+        if (on) w.acquire(leftSec() * 1000L + 10_000) else if (w.isHeld) w.release()
+    }
+
+    // ------------------------------------------------------------------ every day
+
+    /** Finished seconds today, without the session that runs now. */
+    fun todaySec(): Int = if (l.studyDay == Time.today()) l.studyDaySec else 0
+    /** What is left of today's minutes. */
+    fun remainingSec(): Int = (s.studyMin * 60 - todaySec()).coerceAtLeast(0)
+
+    private fun ready() = s.enabled && s.onboarded && !s.isPaused()
+
+    fun wantedAt(daily: Boolean, days: Int, dow: Int, minute: Int, at: Int, left: Int) =
+        daily && (days and (1 shl dow)) != 0 && minute >= at && left > 0
+
+    private fun today(minute: Int = Time.minuteOfDay()) =
+        wantedAt(s.studyDaily, s.studyDays, Time.todayDate().dayOfWeek.value - 1, minute, s.studyAtMin, remainingSec())
+
+    /** It is time for today's study, and you have not done it. */
+    fun wanted(): Boolean = ready() && !l.studyOn && l.studySkipDay != Time.today() && l.studySnoozeUntil <= Time.now() && today() &&
+        !Guard.inWorkHours() && !Guard.lessonHolding() && !Morning.holding() && !Night.holding()
+
+    /** The same, and it locks the phone until you start. */
+    fun due() = s.studyLock && wanted()
+
+    /** The whole phone is locked to this. */
+    fun holding() = ready() && (l.studyOn || due())
+
+    fun snoozesLeft() = if (l.studySnoozeDay == Time.today()) (SNOOZES - l.studySnoozes).coerceAtLeast(0) else SNOOZES
+    fun snooze() {
+        if (snoozesLeft() == 0) return
+        l.studySnoozes = if (l.studySnoozeDay == Time.today()) l.studySnoozes + 1 else 1
+        l.studySnoozeDay = Time.today()
+        l.studySnoozeUntil = Time.now() + SNOOZE_MIN * MIN
+    }
+
+    /** Minutes until today's study, if it is 1..[within]. */
+    fun startsIn(within: Int = 15): Int? {
+        if (!ready() || l.studyOn || l.studySkipDay == Time.today() || !today(1440)) return null
+        return (s.studyAtMin - Time.minuteOfDay()).takeIf { it in 1..within }
+    }
+
+    /** If today's time is already over, the first day is tomorrow. So a setting never locks you out at once. */
+    private fun skipIfPast() { l.studySkipDay = if (Time.minuteOfDay() >= s.studyAtMin) Time.today() else "" }
+    fun setDaily(on: Boolean) { s.studyDaily = on; if (on) skipIfPast() }
+    fun setAt(min: Int) { s.studyAtMin = min; skipIfPast() }
+
+    /** Days in a row with the study done. Days that are not study days do not break it. Today counts only when it is done. */
+    fun streak(reached: Set<String>, today: java.time.LocalDate, days: Int): Int {
+        var n = 0
+        var d = today
+        if (Time.format(d) !in reached) d = d.minusDays(1)
+        repeat(400) {
+            if (Time.format(d) in reached) n++
+            else if ((days and (1 shl (d.dayOfWeek.value - 1))) != 0) return n
+            d = d.minusDays(1)
+        }
+        return n
+    }
+}

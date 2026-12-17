@@ -85,13 +85,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Step { WELCOME, THEME, NAME, HELP, GOAL, GENRE, LENGTH, APPS, NIGHT, MORNING, HABITS, AI, PERMS }
+private enum class Step { WELCOME, THEME, NAME, HELP, GOAL, GENRE, LENGTH, APPS, STUDY, NIGHT, MORNING, HABITS, AI, PERMS }
 
 /** Only the steps that fit what you want help with. */
 private fun stepsFor(help: Set<String>): List<Step> = Step.entries.filter {
     when (it) {
         Step.GOAL, Step.GENRE, Step.LENGTH, Step.AI -> "learn" in help
         Step.APPS -> "scroll" in help || "focus" in help
+        Step.STUDY -> "focus" in help
         Step.NIGHT -> "sleep" in help
         Step.MORNING -> "sleep" in help || "scroll" in help
         Step.HABITS -> "habits" in help
@@ -105,6 +106,7 @@ private fun applyHelp(help: Set<String>) {
     s.lessonLock = "learn" in help
     s.gateEnabled = "scroll" in help
     s.bankEnabled = "scroll" in help && "learn" in help
+    if ("focus" !in help) s.studyDaily = false
     if ("sleep" !in help) s.nightLock = false
     if ("sleep" !in help && "scroll" !in help) s.morningLock = false
 }
@@ -143,6 +145,7 @@ fun Onboarding() {
                     Step.GENRE -> GenreStep(next)
                     Step.LENGTH -> LengthStep(next)
                     Step.APPS -> AppsStep(next)
+                    Step.STUDY -> StudyStep(next)
                     Step.NIGHT -> NightStep(next)
                     Step.MORNING -> MorningStep(next)
                     Step.HABITS -> HabitsStep(next)
@@ -235,7 +238,7 @@ private fun HelpStep(next: () -> Unit) {
         Triple("sleep", "😴  Sleep better", "Lock the phone at bedtime until your alarm."),
         Triple("scroll", "📵  Scroll less", "A pause before distracting apps, and a phone-free start of the day."),
         Triple("learn", "📚  Learn something", "A short video and quiz each morning, then flashcards."),
-        Triple("focus", "🎯  Focus on work or study", "Block distracting apps while you work."),
+        Triple("focus", "🎯  Focus on work or study", "Block distracting apps, and study each day without your phone."),
         Triple("habits", "🌱  Build good habits", "Small daily habits and one goal at a time."),
     ).forEach { (id, title, sub) ->
         Choice(title, sub, id in help) { s.helpWith = if (id in help) help - id else help + id }
@@ -270,6 +273,21 @@ private fun Stepper(label: String, min: Int, onChange: (Int) -> Unit) {
         Text(com.lockedin.morning.core.Time.hhmm(min), style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.width(96.dp))
         GhostButton("+", Modifier.width(56.dp)) { onChange(30) }
     }
+}
+
+@Composable
+private fun StudyStep(next: () -> Unit) {
+    val s = App.settings
+    val on = watch { s.studyDaily }
+    val min = watch { s.studyMin }
+    val at = watch { s.studyAtMin }
+    val study = com.lockedin.morning.guard.Study
+    Head("📖", "Study every day?", "At your time, the phone locks and you study from a book. Silent study has a timer that stops when people talk. Calls, alarms and emergency numbers always work.")
+    listOf(10, 20, 30).forEach { m -> Choice("$m minutes a day", if (m == 20) "A good start for most people" else if (m == 10) "Easy" else "Strong", on && min == m) { s.studyMin = m; study.setDaily(true) } }
+    Choice("Not now", "You can turn it on later in Settings → Study.", !on) { study.setDaily(false) }
+    if (on) Stepper("Starts at", at) { d -> study.setAt((at + d + 1440) % 1440) }
+    Spacer(Modifier.height(20.dp))
+    BigButton("Continue", onClick = next)
 }
 
 @Composable
