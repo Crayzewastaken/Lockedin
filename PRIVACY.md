@@ -8,7 +8,7 @@ Locked In has no ads and no trackers. Your data stays on your phone. It goes to 
 
 ## What stays on your phone
 
-Your lessons, notes, cards, habits, goals, check-ins, study times, reading plans, screen time, app list, settings and history.
+Your lessons, notes, cards, habits, goals, check-ins, study times, reading plans, exams, screen time, app list, settings and history.
 
 ## The accessibility service
 
@@ -24,7 +24,7 @@ The server gets your name, emoji, XP, streak, level and if you did today's lesso
 
 ## AI
 
-If you add your own AI key, the text of a lesson, your answers, what you write after a study session, your goal and the numbers for the coach go from your phone to that company (Google, Groq, OpenRouter or Anthropic). With Pro and no Gemini key, they go through our server to Google. Our server counts the requests and does not save the text. Check-in notes are never sent.
+If you add your own AI key, the text of a lesson, your answers, what you write after a study session, the text of a book page that you photograph, your goal and the numbers for the coach go from your phone to that company (Google, Groq, OpenRouter or Anthropic). With Pro and no Gemini key, they go through our server to Google. Our server counts the requests and does not save the text. Check-in notes are never sent.
 
 ## Videos and web pages
 
@@ -37,6 +37,10 @@ The server keeps your licence key and a code made from your phone's ID, to limit
 ## Crash reports
 
 If the app crashes, it asks you before it sends anything. A report has the error, the app build, the Android version and the phone model. It has no name and no ID. Reports are deleted 90 days after the last time they happen.
+
+## Photos of book pages
+
+When you make cards from a book page, your phone reads the text from the picture itself, with a text reader from Google that is part of the app. The picture is never sent. The app deletes its own photo when the text is read. Google can get technical data about the reader, for example its speed and errors, but not your picture or text.
 
 ## Barcode scanner
 

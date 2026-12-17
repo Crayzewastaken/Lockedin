@@ -64,7 +64,7 @@ import com.lockedin.morning.ui.theme.watch
 import kotlinx.coroutines.launch
 
 @Composable
-fun LearnScreen(pad: PaddingValues, onNote: () -> Unit, onVideo: (String) -> Unit) {
+fun LearnScreen(pad: PaddingValues, onNote: () -> Unit, onPhoto: () -> Unit, onVideo: (String) -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = listOf("Path", "Queue", "Notes", "Genres")
     Column(Modifier.fillMaxSize()) {
@@ -81,15 +81,15 @@ fun LearnScreen(pad: PaddingValues, onNote: () -> Unit, onVideo: (String) -> Uni
         val content = PaddingValues(start = 20.dp, end = 20.dp, top = 16.dp, bottom = pad.calculateBottomPadding() + 24.dp)
         when (tab) {
             0 -> PathPane(content)
-            1 -> UpNext(content, onNote, onVideo)
-            2 -> Library(content, onNote, onVideo)
+            1 -> UpNext(content, onNote, onPhoto, onVideo)
+            2 -> Library(content, onNote, onPhoto, onVideo)
             else -> GenresPane(content)
         }
     }
 }
 
 @Composable
-private fun UpNext(content: PaddingValues, onNote: () -> Unit, onVideo: (String) -> Unit) {
+private fun UpNext(content: PaddingValues, onNote: () -> Unit, onPhoto: () -> Unit, onVideo: (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val queue by App.db.videos().queue().collectAsState(emptyList())
@@ -137,7 +137,7 @@ private fun UpNext(content: PaddingValues, onNote: () -> Unit, onVideo: (String)
                     enabled = link.isNotBlank() && !busy, height = 50.dp) { go() }
             }
         }
-        item { FromNotes(onNote) }
+        item { FromNotes(onNote); Spacer(Modifier.height(12.dp)); FromPhoto(onPhoto) }
         results?.let { list ->
             item { SectionTitle("Results · ${list.size}", action = "Close") { results = null } }
             if (list.isEmpty()) item { Text("No videos found. Try other words.", color = extra.muted) }
@@ -184,9 +184,24 @@ private fun FromNotes(onNote: () -> Unit) {
     }
 }
 
+/** Opens the screen that makes flashcards from photos of a book. */
+@Composable
+private fun FromPhoto(onPhoto: () -> Unit) {
+    AppCard(Modifier.fillMaxWidth(), onClick = onPhoto) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("📷", fontSize = 26.sp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Make cards from a book page", style = MaterialTheme.typography.titleMedium)
+                Text("Photograph a page. Your phone reads it, and you get flashcards.", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+            }
+        }
+    }
+}
+
 /** Your notes library: every finished lesson, searchable, with export to Markdown and Anki. */
 @Composable
-private fun Library(content: PaddingValues, onNote: () -> Unit, onVideo: (String) -> Unit) {
+private fun Library(content: PaddingValues, onNote: () -> Unit, onPhoto: () -> Unit, onVideo: (String) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val done by App.db.videos().done().collectAsState(emptyList())
@@ -210,7 +225,7 @@ private fun Library(content: PaddingValues, onNote: () -> Unit, onVideo: (String
         words.all { it in hay }
     }
     LazyColumn(contentPadding = content, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { FromNotes(onNote) }
+        item { FromNotes(onNote); Spacer(Modifier.height(12.dp)); FromPhoto(onPhoto) }
         if (done.isEmpty()) item {
             Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("📚", fontSize = 48.sp)

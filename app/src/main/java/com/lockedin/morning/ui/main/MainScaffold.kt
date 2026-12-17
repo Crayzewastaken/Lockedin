@@ -103,7 +103,7 @@ fun MainScaffold() {
             enterTransition = { fadeIn() }, exitTransition = { fadeOut() },
         ) {
             composable("today") { TodayScreen(pad, onGrow = { nav.navigate(it) }, onSettings = { nav.navigate("settings") }, onReview = { nav.goTab("review") }, onLearn = { nav.goTab("learn") }) }
-            composable("learn") { LearnScreen(pad, onNote = { nav.navigate("note") }, onVideo = { nav.navigate("video/$it") }) }
+            composable("learn") { LearnScreen(pad, onNote = { nav.navigate("note") }, onPhoto = { nav.navigate("photo") }, onVideo = { nav.navigate("video/$it") }) }
             composable("review") { ReviewScreen(pad) }
             composable("friends") { FriendsScreen(pad, onSettings = { nav.navigate("settings") }) }
             composable("you") { YouScreen(pad, onSettings = { nav.navigate("settings") }, onReport = { nav.navigate("report") }) }
@@ -116,6 +116,10 @@ fun MainScaffold() {
             composable("settings/{sec}") { e -> SettingsScreen(onBack = { nav.popBackStack() }, start = e.arguments?.getString("sec")) }
             composable("study") { StudyScreen(onBack = { nav.popBackStack() }, onSettings = { nav.navigate("settings/STUDY") }, onOpen = { r -> if (TABS.any { it.route == r }) nav.goTab(r) else nav.navigate(r) { launchSingleTop = true } }) }
             composable("plan") { PlanScreen(onBack = { nav.popBackStack() }) }
+            composable("exam") { NewExamScreen(onBack = { nav.popBackStack() }, onDone = { id -> nav.navigate("exam/$id") { popUpTo("exam") { inclusive = true } } }) }
+            composable("exam/{id}") { e -> ExamScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }, onOpen = { r -> if (r != "study" || !nav.popBackStack("study", false)) nav.navigate(r) { launchSingleTop = true } }) }
+            composable("photo") { PhotoScreen(null, onBack = { nav.popBackStack() }) }
+            composable("photo/{exam}") { e -> PhotoScreen(e.arguments?.getString("exam"), onBack = { nav.popBackStack() }) }
             composable("recall/{t}") { e -> RecallScreen(e.arguments?.getString("t")?.toLongOrNull() ?: 0L, onBack = { nav.popBackStack() }) }
             composable("video/{id}") { e -> VideoScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }, onQuiz = { nav.navigate("quiz/${e.arguments?.getString("id")}") }) }
             composable("quiz/{id}") { e -> QuizScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) }

@@ -264,6 +264,7 @@ object Lessons {
 
     /** Cards due now, then new cards (up to your daily new-card limit). */
     suspend fun reviewQueue(limit: Int = 30): List<Card> = withContext(Dispatchers.IO) {
+        Exams.refresh()
         val due = db.cards().dueReviews(Time.now(), limit)
         val sp = s.sp
         val newToday = if (sp.getString("newDay", "") == Time.today()) sp.getInt("newCount", 0) else 0

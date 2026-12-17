@@ -26,12 +26,14 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         weekly()
         cheers()
         recap()
+        exam()
         Pro.refresh()
         Pro.autoBackup()
         com.lockedin.morning.learn.Lessons.prefetchAsync()
         if (!s.onboarded || !s.eveningReminder || s.isPaused() || com.lockedin.morning.guard.Guard.inWorkHours() || Time.hour() < 19) return Result.success()
         if (s.sp.getString("remindedDay", "") == Time.today()) return Result.success()
         val streak = Progress.streak()
+        com.lockedin.morning.learn.Exams.refresh()
         val due = App.db.cards().dueReviews(Time.now(), 50).size
         val text = when {
             streak.atRisk -> "Your ${streak.days}-day streak ends at midnight. Review 10 cards or finish a lesson to keep it." to "🔥 Keep your streak"
@@ -41,6 +43,15 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         notify(applicationContext, text.second, text.first)
         s.sp.edit().putString("remindedDay", Time.today()).apply()
         return Result.success()
+    }
+
+    /** An exam is near. At most one notice a day. */
+    private fun exam() {
+        val s = App.settings
+        if (!s.onboarded || s.isPaused() || Time.hour() !in 8..20 || s.sp.getString("examDay", "") == Time.today()) return
+        val n = com.lockedin.morning.learn.Exams.run { notice(Time.todayDate(), coming()) } ?: return
+        s.sp.edit().putString("examDay", Time.today()).apply()
+        notify(applicationContext, n.first, n.second, open = "study", id = 26)
     }
 
     /** New cheers from friends, and keep this phone's numbers on the leaderboard fresh. */

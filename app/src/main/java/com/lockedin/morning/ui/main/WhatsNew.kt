@@ -43,6 +43,12 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(64, listOf(
+            Item("🎓", "Exam countdown", "Type the day of your exam and the chapters. The app tells you what to study each day. If you miss a day, it divides the rest again. Today → Study → Exams."),
+            Item("🧠", "Fresh on exam day", "The cards of your exam come back once more in the last days, so nothing waits until it is too late."),
+            Item("📷", "Cards from a book page", "Photograph a page of your textbook. Your phone reads the text, and you get flashcards. Learn → Make cards from a book page."),
+            Item("📱", "Study widget", "See today's minutes on your home screen. Tap Start, and the next session begins. Hold the home screen → Widgets → Locked In."),
+        )),
         Note(63, listOf(
             Item("👥", "Study with a friend", "Choose a friend and how long. When they say yes, both timers start, and you see each other's timer. Today → Study → Study with a friend."),
             Item("👀", "You see when they stop", "If your friend leaves early, you get a notice. If you leave early, they get one."),
@@ -164,6 +170,9 @@ object WhatsNew {
             Item("📖", "Study mode", "Today → Study. Choose what, how long and how, then put your phone away. The phone is locked until the time is done. Settings → Study has the daily plan and allowed apps."),
             Item("👥", "Study with a friend", "Today → Study → Study with a friend, or tap a friend in Friends. Both of you study at the same time. You see their timer on your lock screen, and when they stop early."),
             Item("🗓️", "Reading plans", "Today → Study → Reading plans. Pick a part of the Bible, or type a book and its pages. Tap a plan to change your place or the amount."),
+            Item("🎓", "Exams", "Today → Study → Exams. Type the day and the chapters, and tick each chapter when it is done. You get a notice 7, 3 and 1 days before. The cards that you make for an exam come back once more just before it."),
+            Item("📷", "Cards from a book page", "Learn or Study → Make cards from a book page. Photograph one page or more, correct the text, then check the cards. The picture stays on your phone."),
+            Item("📱", "Study widget", "Hold your home screen → Widgets → Locked In. It shows today's minutes and the next subject. Start begins a session at once."),
             Item("🃏", "Study flashcards", "After a session, tap Write what you learned. Check the cards and save them. With an AI key or Pro, the AI writes them from your text. Without one, the app makes simple cards."),
             Item("🤫", "Silent study", "The timer stops when people talk, and runs again when the room is quiet. Your phone checks the sound itself and saves none of it. The plain timer does not listen."),
             Item("🌬️", "Mindful gate", "A breathing pause before distracting apps and sites. It grows each time you open the app that day. Pick a reason to go in, or tap Back out for XP."),

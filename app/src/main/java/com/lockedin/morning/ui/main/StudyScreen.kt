@@ -45,6 +45,7 @@ import com.lockedin.morning.guard.GuardService
 import com.lockedin.morning.guard.Schedules
 import com.lockedin.morning.guard.Study
 import com.lockedin.morning.ui.lock.rememberStudyStart
+import com.lockedin.morning.learn.Exams
 import com.lockedin.morning.learn.Plans
 import com.lockedin.morning.learn.Recall
 import com.lockedin.morning.ui.theme.AppCard
@@ -59,11 +60,14 @@ import com.lockedin.morning.ui.theme.SelectChip
 import com.lockedin.morning.ui.theme.extra
 import com.lockedin.morning.ui.theme.watch
 
-/** Your reading plans that are not finished (as keys, see [Study.label]), the built-in subjects and your own. */
-fun studySubjects(): List<String> = Plans.all().filter { !it.done }.map { it.key } + Study.SUBJECTS + App.settings.studySubjects.split("\n").filter { it.isNotBlank() }
+/** Your exams, your reading plans that are not finished (as keys, see [Study.label]), the built-in subjects and your own. */
+fun studySubjects(): List<String> = Exams.coming().map { it.key } + Plans.all().filter { !it.done }.map { it.key } + Study.SUBJECTS + App.settings.studySubjects.split("\n").filter { it.isNotBlank() }
 
 /** The subject that is selected. A plan that is finished or deleted gives way to a normal subject. */
-fun chosenSubject(): String = App.settings.studySubject.let { k -> if (k.startsWith("plan:") && Plans.byKey(k)?.done != false) Study.label(k) else k }
+fun chosenSubject(): String = App.settings.studySubject.let { k ->
+    if (k.startsWith("exam:")) k.takeIf { Exams.byKey(k)?.past(Time.todayDate()) == false } ?: Study.SUBJECTS[1]
+    else if (k.startsWith("plan:") && Plans.byKey(k)?.done != false) Study.label(k) else k
+}
 
 private fun streakOf(all: List<StudySession>) =
     Study.streak(all.filter { it.reached }.map { it.day }.toSet(), Time.todayDate(), if (App.settings.studyDaily) App.settings.studyDays else 0x7F)
@@ -77,6 +81,7 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
     val all by App.db.study().all().collectAsState(emptyList())
     val subject = watch { chosenSubject() }
     val plans = watch { Plans.all() }
+    val exams = watch { Exams.all() }
     val notes by App.db.videos().studyNotes().collectAsState(emptyList())
     val kind = watch { s.studyKind }
     val daily = watch { s.studyDaily }
@@ -93,6 +98,14 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
     val rooms by com.lockedin.morning.guard.Together.rooms.collectAsState()
 
+    // The home screen widget asked for a start.
+    val want by Study.wantStart.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(want) {
+        if (!want) return@LaunchedEffect
+        Study.wantStart.value = false
+        if (!Study.on()) start(kind, subject, length * 60)
+    }
+    androidx.compose.runtime.LaunchedEffect(subject, goal, daily) { com.lockedin.morning.ui.widget.Widget.refreshSoon() }
     // A new invite or question is at the top.
     androidx.compose.runtime.LaunchedEffect(rooms.firstOrNull()?.id) { if (rooms.isNotEmpty()) list.animateScrollToItem(0) }
     LazyColumn(Modifier.fillMaxSize().padding(pad), list, contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
@@ -126,6 +139,14 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
                 }
             }
             item {
+                SectionTitle("Exams", action = "+ New") { onOpen("exam") }
+                if (exams.isEmpty()) AppCard(Modifier.fillMaxWidth(), onClick = { onOpen("exam") }) {
+                    Text("Count down to an exam", style = MaterialTheme.typography.titleMedium)
+                    Text("Type the day and the chapters. The app divides them over the days that are left.", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { exams.sortedBy { it.past(Time.todayDate()) }.forEach { e -> ExamCard(e) { onOpen("exam/${e.id}") } } }
+            }
+            item {
                 SectionTitle("Reading plans", action = "+ New") { onOpen("plan") }
                 if (plans.isEmpty()) AppCard(Modifier.fillMaxWidth(), onClick = { onOpen("plan") }) {
                     Text("Read a book step by step", style = MaterialTheme.typography.titleMedium)
@@ -153,6 +174,7 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
                     style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp))
             }
         }
+        if (!on) item { GhostButton("📷 Make cards from a book page") { onOpen("photo") } }
         if (all.isNotEmpty()) {
             item {
                 SectionTitle("Last 7 days")
@@ -227,7 +249,7 @@ fun StudyCard(onOpen: () -> Unit) {
     val all by App.db.study().all().collectAsState(emptyList())
     val daily = watch { s.studyDaily }
     val goal = watch { s.studyMin }
-    val subject = watch { Study.label(s.studySubject) }
+    val subject = watch { Study.label(chosenSubject()) }
     val at = watch { s.studyAtMin }
     val sec = watch(App.lock) { Study.todaySec() }
     val on = watch(App.lock) { App.lock.studyOn }
@@ -245,7 +267,7 @@ fun StudyCard(onOpen: () -> Unit) {
                     complete -> "Done for today" + if (n > 1) " · $n days in a row" else ""
                     daily && sec >= 60 -> "${sec / 60} of $goal min · $subject"
                     daily -> "$goal min at ${Time.hhmm(at)} · $subject"
-                    s.studySubject.startsWith("plan:") -> "Next: $subject"
+                    s.studySubject.startsWith("plan:") || s.studySubject.startsWith("exam:") -> "Next: $subject"
                     else -> "A timer that stops when people talk"
                 }, style = MaterialTheme.typography.bodySmall, color = extra.muted, maxLines = 1)
             }

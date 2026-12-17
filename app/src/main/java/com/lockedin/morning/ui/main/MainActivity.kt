@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
         // A study session also comes back without the accessibility service, so you can see its timer.
         else if (com.lockedin.morning.guard.Study.on() || (com.lockedin.morning.guard.Study.due() && com.lockedin.morning.guard.GuardService.isRunning()))
             com.lockedin.morning.guard.Guard.open(this, com.lockedin.morning.guard.Guard.SCREEN_STUDY)
+        com.lockedin.morning.learn.Exams.refreshSoon()
         App.scope.launch { Genres.refreshAsync() }
         // Renews the Pro licence once a day, and picks up a purchase made in Stripe checkout.
         App.scope.launch { com.lockedin.morning.core.Pro.refresh() }
@@ -89,9 +90,18 @@ class MainActivity : ComponentActivity() {
     private fun handleShare(i: Intent?) {
         i?.getStringExtra(EXTRA_OPEN)?.let { r ->
             i.removeExtra(EXTRA_OPEN)
+            // The list of recent apps sends the old intent again: do not start anything then.
+            if (r.startsWith("@") && i.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
             when (r) {
                 // App shortcuts that do something instead of opening a screen.
                 "@lesson" -> com.lockedin.morning.guard.Guard.startLesson(this, locking = false)
+                // The study widget. The Study page starts the session: the microphone needs an open screen.
+                "@study" -> {
+                    val g = com.lockedin.morning.guard.Guard
+                    if (!com.lockedin.morning.guard.Study.on() && !com.lockedin.morning.guard.Morning.holding() && !com.lockedin.morning.guard.Night.holding() && !g.lessonHolding())
+                        com.lockedin.morning.guard.Study.wantStart.value = true
+                    openRoute.value = "study"
+                }
                 "@focus" -> {
                     val g = com.lockedin.morning.guard.Guard
                     if (!g.focusActive()) g.startFocus(App.settings.tileFocusMin)

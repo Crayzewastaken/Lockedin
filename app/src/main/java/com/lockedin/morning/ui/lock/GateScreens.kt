@@ -267,6 +267,8 @@ fun DoneScreen(info: DoneInfo, onRecall: () -> Unit = {}, onClose: () -> Unit) {
                     Text("Is this wrong? Change it with − and +.", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp))
                     Spacer(Modifier.height(24.dp))
                 }
+                val exam = remember(info) { App.lock.studyExam }
+                if (exam.isNotEmpty()) com.lockedin.morning.ui.main.ExamDone(exam)
                 BigButton("Write what you learned", onClick = onRecall)
                 Spacer(Modifier.height(10.dp))
                 com.lockedin.morning.ui.theme.GhostButton("Back to my phone", onClick = onClose)

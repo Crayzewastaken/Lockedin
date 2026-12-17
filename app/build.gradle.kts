@@ -73,6 +73,9 @@ android {
     packaging {
         // pdfbox-android brings BouncyCastle, with 6 MB of tables for ciphers that a PDF never uses.
         resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "DebugProbesKt.bin", "org/bouncycastle/**")
+        // The text reader for book pages is a native library. Phones are ARM; compressed, the APK is much smaller.
+        jniLibs.excludes += setOf("lib/x86/**", "lib/x86_64/**")
+        jniLibs.useLegacyPackaging = true
     }
 }
 
@@ -117,6 +120,8 @@ dependencies {
 
     // Barcode scanner of Google Play services ("prove you are up"). Needs no camera permission.
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    // Reads the text of a photographed book page, on the phone. The model is in the app: no download and no waiting.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     // Reads the text of a PDF for lessons from your own notes.
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 

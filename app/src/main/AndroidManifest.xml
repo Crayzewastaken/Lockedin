@@ -72,6 +72,28 @@
             android:name="com.google.mlkit.vision.DEPENDENCIES"
             android:value="barcode_ui" />
 
+        <!-- The camera app writes the photo of a book page here. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/files" />
+        </provider>
+
+        <!-- Home-screen widget: study minutes and a Start button. -->
+        <receiver
+            android:name=".ui.widget.StudyWidgetReceiver"
+            android:exported="true"
+            android:label="Locked In study">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/study_widget_info" />
+        </receiver>
+
         <!-- Home-screen widget: streak, XP, lesson and bank. -->
         <receiver
             android:name=".ui.widget.LockedInWidgetReceiver"

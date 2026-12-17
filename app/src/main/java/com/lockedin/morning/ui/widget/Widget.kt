@@ -35,6 +35,9 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.lockedin.morning.App
+import com.lockedin.morning.guard.Study
+import com.lockedin.morning.learn.Exams
+import com.lockedin.morning.ui.main.chosenSubject
 import com.lockedin.morning.core.Time
 import com.lockedin.morning.learn.Paths
 import com.lockedin.morning.learn.Progress
@@ -59,6 +62,13 @@ data class WidgetData(
     val week: List<Boolean> = emptyList(),
     /** Pro see-through style. */
     val clear: Boolean = false,
+    val studyMin: Int = 0,
+    /** Minutes of the daily plan, or 0. */
+    val studyGoal: Int = 0,
+    val studySubject: String = "",
+    val studyOn: Boolean = false,
+    /** "Biology in 12 days". */
+    val exam: String = "",
 )
 
 object Widget {
@@ -80,6 +90,9 @@ object Widget {
             next = Paths.currentUnit()?.title ?: "",
             week = week,
             clear = s.widgetStyle == "clear" && com.lockedin.morning.core.Pro.active,
+            studyMin = Study.todaySec() / 60, studyGoal = if (s.studyDaily) s.studyMin else 0,
+            studySubject = Study.label(chosenSubject()), studyOn = App.lock.studyOn,
+            exam = Exams.coming().firstOrNull()?.let { "${it.title} ${Exams.inDays(it.daysLeft(Time.todayDate()))}" } ?: "",
         ).also { state.value = it }
     }
 
@@ -88,7 +101,7 @@ object Widget {
         job?.cancel()
         job = App.scope.launch {
             delay(2000)
-            try { load(); LockedInWidget().updateAll(App.ctx) } catch (_: Exception) {}
+            try { load(); LockedInWidget().updateAll(App.ctx); StudyWidget().updateAll(App.ctx) } catch (_: Exception) {}
         }
     }
 }
@@ -114,14 +127,14 @@ class LockedInWidget : GlanceAppWidget() {
     }
 }
 
-private val bg = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF181A22))
-private val fg = ColorProvider(day = Color(0xFF14151B), night = Color(0xFFECECF2))
-private val muted = ColorProvider(day = Color(0xFF6B6F80), night = Color(0xFFA6A8B8))
+internal val bg = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF181A22))
+internal val fg = ColorProvider(day = Color(0xFF14151B), night = Color(0xFFECECF2))
+internal val muted = ColorProvider(day = Color(0xFF6B6F80), night = Color(0xFFA6A8B8))
 private val flame = ColorProvider(day = Color(0xFFE0681A), night = Color(0xFFFF8A3D))
-private val mint = ColorProvider(day = Color(0xFF119A62), night = Color(0xFF3DDC97))
-private val iris = ColorProvider(day = Color(0xFF5A3CE8), night = Color(0xFF7C5CFF))
-private val clearBg = ColorProvider(day = Color(0x66FFFFFF), night = Color(0x66000000))
-private val track = ColorProvider(day = Color(0x225A3CE8), night = Color(0x337C5CFF))
+internal val mint = ColorProvider(day = Color(0xFF119A62), night = Color(0xFF3DDC97))
+internal val iris = ColorProvider(day = Color(0xFF5A3CE8), night = Color(0xFF7C5CFF))
+internal val clearBg = ColorProvider(day = Color(0x66FFFFFF), night = Color(0x66000000))
+internal val track = ColorProvider(day = Color(0x225A3CE8), night = Color(0x337C5CFF))
 
 @Composable
 private fun Content(d: WidgetData) {

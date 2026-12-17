@@ -202,6 +202,8 @@ interface CardDao {
     @Insert suspend fun insertAll(cards: List<Card>)
     @Update suspend fun update(c: Card)
     @Query("DELETE FROM cards WHERE id = :id") suspend fun delete(id: Long)
+    /** Cards of an exam must not wait longer than [cap], if their last review was before it. */
+    @Query("UPDATE cards SET due = :cap WHERE videoId IN (:ids) AND state != 0 AND due > :cap AND lastReview < :cap") suspend fun bring(ids: List<String>, cap: Long)
     @Query("DELETE FROM cards WHERE videoId = :videoId") suspend fun deleteForVideo(videoId: String)
     @Query("SELECT * FROM cards WHERE videoId = :videoId ORDER BY id") fun forVideo(videoId: String): Flow<List<Card>>
     @Query("SELECT * FROM cards ORDER BY videoId, id") suspend fun all(): List<Card>

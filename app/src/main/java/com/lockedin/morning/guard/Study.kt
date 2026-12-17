@@ -11,6 +11,7 @@ import com.lockedin.morning.core.Haptics
 import com.lockedin.morning.core.ReminderWorker
 import com.lockedin.morning.core.Time
 import com.lockedin.morning.data.StudySession
+import com.lockedin.morning.learn.Exams
 import com.lockedin.morning.learn.Plans
 import com.lockedin.morning.learn.Progress
 import com.lockedin.morning.ui.lock.LockActivity
@@ -59,11 +60,15 @@ object Study {
     /** What the microphone hears now. */
     val live = MutableStateFlow(Live())
 
+    /** The home screen widget asked for a start. The Study page does it. */
+    val wantStart = MutableStateFlow(false)
+
     /** The permission question may open on top of the lock until this time. */
     @Volatile var askUntil = 0L
 
     /** The words for a subject. For a reading plan, the next part: "📖 John 3". A plan that is finished or gone gives the plain subject. */
     fun label(subject: String): String {
+        if (subject.startsWith("exam:")) return Exams.byKey(subject)?.label() ?: SUBJECTS[1]
         if (!subject.startsWith("plan:")) return subject
         val p = Plans.byKey(subject) ?: return SUBJECTS[1]
         return if (p.done) (if (p.kind == Plans.BIBLE) SUBJECTS[0] else "${p.emoji} ${p.title}") else "${p.emoji} ${p.next()}"
@@ -88,6 +93,7 @@ object Study {
         val plan = Plans.byKey(subject)?.takeIf { !it.done }
         l.studyPlan = plan?.id ?: ""
         l.studyPlanFrom = plan?.pos ?: 0
+        l.studyExam = Exams.byKey(subject)?.let { e -> e.open.firstOrNull()?.let { "${e.id}\n${it.name}" } } ?: ""
         l.studySubject = label(subject)
         l.studyGoalSec = sec.coerceAtLeast(60)
         l.studyAccMs = 0L
@@ -100,6 +106,7 @@ object Study {
         Progress.log("study", "Study started: ${sec / 60} min", l.studySubject)
         Dnd.on()
         if (kind == SILENT) StudyService.start(ctx) else resume()
+        com.lockedin.morning.ui.widget.Widget.refreshSoon()
         Guard.open(ctx, Guard.SCREEN_STUDY)
     }
 
@@ -148,6 +155,7 @@ object Study {
         l.studyOn = false
         StudyService.stop(App.ctx)
         Dnd.off()
+        com.lockedin.morning.ui.widget.Widget.refreshSoon()
         val day = Time.today()
         l.studyDaySec = todaySec() + sec
         l.studyDay = day
