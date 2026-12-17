@@ -55,7 +55,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-fun YouScreen(pad: PaddingValues, onSettings: () -> Unit, onReport: () -> Unit = {}) {
+fun YouScreen(pad: PaddingValues, onSettings: () -> Unit, onReport: () -> Unit = {}, onYear: () -> Unit = {}) {
     val ctx = LocalContext.current
     val days = App.db.days()
     val totalXp by days.totalXp().collectAsState(0)
@@ -135,6 +135,7 @@ fun YouScreen(pad: PaddingValues, onSettings: () -> Unit, onReport: () -> Unit =
                 }
             }
         }
+        item { YearCard(onYear) }
         // With friends on, the real league is on the Friends tab.
         if (!socialOn) league?.let { lg ->
             item {

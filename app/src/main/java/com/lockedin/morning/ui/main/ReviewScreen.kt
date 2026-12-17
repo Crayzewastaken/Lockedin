@@ -113,6 +113,7 @@ fun ReviewScreen(pad: PaddingValues, onOpen: (String) -> Unit) {
             SectionTitle("More ways to learn")
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val last = watch { Practice.scores("").lastOrNull() }
+                WayCard("🎧", "Read aloud", "Hear your cards while you walk, with the screen off") { onOpen("listen") }
                 WayCard("📝", "Practice test", last?.let { "Last score: ${it.percent}%" } ?: "Questions from your cards, with a score at the end") { onOpen("test") }
                 val open = texts.count { it.learned.isEmpty() }
                 WayCard("🧠", "Learn by heart", if (texts.isEmpty()) "A verse, a poem or a definition, word by word" else "${texts.size - open} learned" + if (open > 0) " · $open in progress" else "") { onOpen("texts") }

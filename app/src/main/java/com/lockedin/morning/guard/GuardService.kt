@@ -278,12 +278,28 @@ class GuardService : AccessibilityService() {
                 com.lockedin.morning.core.ReminderWorker.notify(this, "📖 Study in $m min", "${Study.label(s.studySubject)} · ${(Study.remainingSec() + 59) / 60} min at ${Time.hhmm(s.studyAtMin)}.", open = "study", id = 21)
             }
         }
+        planHint()
         val (f, min) = Schedules.startingSoon() ?: return
         val key = "${Time.today()}:${f.id}"
         if (s.sp.getString("headsUp", "") == key) return
         s.sp.edit().putString("headsUp", key).apply()
         com.lockedin.morning.core.ReminderWorker.notify(this, "⏰ ${f.name} in $min min",
             "Distracting apps lock at ${Time.hhmm(f.startMin)}. Wrap up what you're doing.", id = 16)
+    }
+
+    private var planAt = 0L
+    /** "Time for Maths", when a block of today's study plan begins. */
+    private fun planHint() {
+        val s = App.settings
+        if (!s.planTell || s.classes.length < 5 || Time.now() - planAt in 0 until 55_000) return
+        planAt = Time.now()
+        if (Study.on() || inCall() || Guard.inWorkHours() || Guard.lessonHolding() || Morning.holding() || Night.holding() || Schedules.activeNow() != null) return
+        App.scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val b = com.lockedin.morning.learn.Timetable.run { notice(today(App.db.study().recent()), Time.minuteOfDay()) } ?: return@launch
+                com.lockedin.morning.core.ReminderWorker.notify(this@GuardService, "📖 Time for ${b.need.name.substringAfter(' ')}", "${b.min} min. ${b.need.why}. Tap to see today’s plan.", open = "timetable", id = 30)
+            } catch (_: Exception) {}
+        }
     }
 
     /** Time in gated apps: counts toward stats and spends the screen-time bank. */

@@ -80,6 +80,8 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
     val today by App.db.days().watch(Time.today()).collectAsState(null)
     val streak by produceState<Progress.Streak?>(null, today) { value = Progress.streak().also { Progress.noteStreak(it.days) } }
     val exam = watch { com.lockedin.morning.learn.Exams.coming().firstOrNull() }
+    val season = com.lockedin.morning.learn.Year.season(Time.todayDate())
+    val yearNew = watch { season != null && App.settings.yearSeen < season }
     val name = watch { App.settings.name }
     val paused = watch { App.settings.isPaused() }
     val quiet = remember(now / 30000, paused) { Guard.inWorkHours() }
@@ -123,6 +125,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
         item { StudyCard { onGrow("study") } }
         if (exam != null) item { ExamCard(exam) { onGrow("exam/${exam.id}") } }
         item { GrowCard(onGrow) }
+        if (yearNew) item { YearCard { onGrow("year") } }
         item { QuestsCard(today) }
         item { ReviewCard(onReview) }
         item { FocusCard(focusUntil, now) }

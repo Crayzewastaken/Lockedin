@@ -207,6 +207,20 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     /** Texts to learn by heart, and scores of practice tests (JSON, see learn/Texts.kt and learn/Practice.kt). */
     var texts by str("[]")
     var tests by str("[]")
+    /** The timetable (JSON, see learn/Timetable.kt), and between which times the study plan of a day may be. */
+    var classes by str("[]")
+    var classBlock by bool(false)
+    var planFrom by int(16 * 60)
+    var planTo by int(21 * 60)
+    /** Minutes of study a day, at most. */
+    var planMost by int(120)
+    var planTell by bool(true)
+    /** Read aloud: seconds to think, the speed in percent, and how many cards. */
+    var listenThink by int(5)
+    var listenSpeed by int(100)
+    var listenMax by int(20)
+    /** The last year whose review you opened. */
+    var yearSeen by int(0)
 
     // ---------- Emergency exit strictness: hold | type | wait
     var exitMode by str("hold")

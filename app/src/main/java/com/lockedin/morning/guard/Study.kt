@@ -47,7 +47,7 @@ object Study {
     private const val MIN = 60_000L
     /** A session ends by itself this long after its full time, for example when a TV plays all evening. */
     private const val EXTRA = 180 * MIN
-    private const val ID_BREAK = 28
+    private const val ID_BREAK = 29
     /** Minutes of study before each break. The break is a fifth of that. */
     val EVERY = listOf(15, 25, 50)
     fun breakMin(every: Int) = every / 5

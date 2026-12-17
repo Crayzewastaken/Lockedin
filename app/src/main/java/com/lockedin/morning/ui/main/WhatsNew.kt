@@ -43,6 +43,12 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(68, listOf(
+            Item("🎧", "Read aloud", "Your phone reads your cards to you: the question, time to think, then the answer. It works with the screen off and with the buttons on your headphones. Review → Read aloud."),
+            Item("🗓️", "Timetable", "Type your classes. Each day, the app plans your study around them, from your exams, your goals and the classes of the day. Today → Study → Timetable."),
+            Item("🔕", "Focus in class", "If you want it, distracting apps stay closed during your classes. You find the switch on the Timetable page."),
+            Item("☀️", "Your year in a picture", "Each day is a ray of light, and busy days are long. Choose a style and share it. You → Your year."),
+        )),
         Note(67, listOf(
             Item("📝", "Practice test", "Take a test from your own cards, with a time limit and a score. You see your weak chapters, and your mistakes go to Review. Open Review, or an exam."),
             Item("🧠", "Learn by heart", "A verse, a poem or a definition. Words go away step by step, until you say it all. The app checks your words. Review → Learn by heart."),
@@ -165,6 +171,7 @@ object WhatsNew {
         )),
         Section("Remember it", listOf(
             Item("🧠", "Review", "Each lesson makes flashcards. A card comes back just before you would forget it (FSRS-6). Rate each card."),
+            Item("🎧", "Read aloud", "Review → Read aloud. Choose the cards, the time to think and the speed. You can rate a card with I knew it or Forgot. Cards without a rating stay in Review."),
             Item("📝", "Practice test", "Review → Practice test, or the same button on an exam. You need 4 cards or more. The score comes at the end, and the cards that you missed are due in Review."),
             Item("🧠", "Learn by heart", "Review → Learn by heart. Add your own text, or pick a Bible verse. At the end, say it or type it. At 90% it becomes a card in Review."),
             Item("↩️", "Undo", "Tapped the wrong rating? Tap Undo."),
@@ -196,6 +203,7 @@ object WhatsNew {
             Item("📷", "Cards from a book page", "Learn or Study → Make cards from a book page. Photograph one page or more, correct the text, then check the cards. The picture stays on your phone."),
             Item("📱", "Study widget", "Hold your home screen → Widgets → Locked In. It shows today's minutes and the next subject. Start begins a session at once."),
             Item("🃏", "Study flashcards", "After a session, tap Write what you learned. Check the cards and save them. With an AI key or Pro, the AI writes them from your text. Without one, the app makes simple cards."),
+            Item("🗓️", "Timetable", "Today → Study → Timetable. Add each class with its days and times. The plan for today shows filled classes and outlined study blocks. Tap a block to start. If you start late, the plan moves."),
             Item("☕", "Breaks", "Today → Study → Breaks. After 15, 25 or 50 minutes, you rest. The phone stays locked, and you can skip a break. There are no breaks when you study with others."),
             Item("🌧️", "Study sounds", "Today → Study → Sound. Rain, waves, deep noise or soft noise. Your phone makes them itself. You can change the sound during study. In silent study they need headphones."),
             Item("🎯", "Subject goals", "Today → Study → This week by subject. Tap + Goal and choose minutes a week. Tap a subject to see its last 6 weeks."),
@@ -217,6 +225,7 @@ object WhatsNew {
             Item("👋", "Friends", "Friends tab → turn on. Share your code or type a friend's code. Tap a friend to cheer them on."),
             Item("🏆", "Leagues", "Each week you join a league of up to 20 people. Finish in the green zone to move up on Monday."),
             Item("☀️", "Morning challenge", "Tap a friend → Start a 7-day morning challenge. It starts the day after your friend accepts. Each of you sees the other's days."),
+            Item("☀️", "Your year", "You → Your year in one picture. Your phone makes it. Your name is on it only if you want that."),
             Item("🔐", "Privacy", "Your name, emoji, XP, streak and level go to the server, your finished mornings if you join a challenge, and your timer when you study with a friend. Notices go through Google with no names in them. Delete your data in Settings → Privacy."),
         )),
         Section("Reminders", listOf(

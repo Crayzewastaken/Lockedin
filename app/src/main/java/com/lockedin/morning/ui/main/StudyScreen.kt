@@ -153,6 +153,10 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { exams.sortedBy { it.past(Time.todayDate()) }.forEach { e -> ExamCard(e) { onOpen("exam/${e.id}") } } }
             }
             item {
+                SectionTitle("Timetable")
+                TimetableCard(all) { onOpen("timetable") }
+            }
+            item {
                 SectionTitle("Reading plans", action = "+ New") { onOpen("plan") }
                 if (plans.isEmpty()) AppCard(Modifier.fillMaxWidth(), onClick = { onOpen("plan") }) {
                     Text("Read a book step by step", style = MaterialTheme.typography.titleMedium)

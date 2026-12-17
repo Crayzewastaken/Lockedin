@@ -279,7 +279,9 @@ interface GrowDao {
 interface StudyDao {
     @Insert suspend fun insert(s: StudySession)
     @Query("SELECT * FROM study WHERE t = :t") suspend fun at(t: Long): StudySession?
+    @Query("SELECT * FROM study WHERE day LIKE :like") suspend fun inYear(like: String): List<StudySession>
     @Query("SELECT * FROM study ORDER BY t DESC LIMIT 1000") fun all(): Flow<List<StudySession>>
+    @Query("SELECT * FROM study ORDER BY t DESC LIMIT 200") suspend fun recent(): List<StudySession>
 }
 
 // ====================================================================== database
