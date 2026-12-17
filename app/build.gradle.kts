@@ -122,6 +122,8 @@ dependencies {
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // Reads the text of a photographed book page, on the phone. The model is in the app: no download and no waiting.
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Instant notices for friends and study invites (core/Push.kt).
+    implementation("com.google.firebase:firebase-messaging:26.0.3")
     // Reads the text of a PDF for lessons from your own notes.
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 

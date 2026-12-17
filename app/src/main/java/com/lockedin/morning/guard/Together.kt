@@ -19,7 +19,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 /**
  * Study with a friend, or in a room of a group. Each phone runs its own timer (see [Study]). While it runs, the phone sends its time every
  * 10 seconds and reads the time of the friend. With no internet, the timer still works and the friend shows "no signal".
- * There is no push: an invite arrives when the app is open, or when the guard service asks for it (each minute).
+ * An invite arrives with a push (core/Push.kt). The guard service also asks for news each minute, for phones that get no push.
  */
 object Together {
     private const val ID_INVITE = 24
@@ -96,6 +96,8 @@ object Together {
             ReminderWorker.notify(ctx, "👥 ${h.people.firstOrNull()?.name ?: "Somebody"} studies now in ${h.name}", "${h.sec / 60} min. Tap to join.", open = "study", id = ID_HALL)
         for (d in Dates.list.value) if (!d.mine && !d.accepted && fresh("d${d.id}:${d.rev}") && show)
             ReminderWorker.notify(ctx, "📅 ${d.emoji} ${d.name} wants to study with you each week", "${Dates.label(d)}, ${d.sec / 60} min. Tap to answer.", open = "study", id = Dates.ID)
+        for (d in Dates.list.value) if (d.mine && d.accepted && fresh("y${d.id}:${d.rev}") && show)
+            ReminderWorker.notify(ctx, "📅 ${d.emoji} ${d.name} said yes", "You study together: ${Dates.label(d)}.", open = "study", id = Dates.ID)
     }
 
     /** One notice for each piece of news. With [show] false the news is on the screen already. */
@@ -121,10 +123,9 @@ object Together {
     /** The guard service calls this every second. */
     fun tick(ctx: Context, screenOn: Boolean) {
         keep()
-        if (!Social.on || !App.settings.studyInvites || Study.on() || asking) return
+        if (!open() || asking) return
         val mine = rooms.value.any { waiting(it) }
         if (!screenOn && !mine) return
-        if (App.settings.isPaused() || Guard.inWorkHours() || Guard.lessonHolding() || Morning.holding() || Night.holding()) return
         val now = SystemClock.elapsedRealtime()
         if (lastAsk != 0L && now - lastAsk < if (mine) EVERY else 60_000L) return
         lastAsk = now
@@ -134,6 +135,13 @@ object Together {
             asking = false
         }
     }
+    /** False while an invite would disturb you. It comes later, if it is still good. */
+    private fun open() = Social.on && App.settings.studyInvites && !Study.on() && !App.settings.isPaused() && !Guard.inWorkHours() &&
+        !Guard.lessonHolding() && !Morning.holding() && !Night.holding()
+
+    /** A push says that there is news. */
+    suspend fun check(ctx: Context) { if (open()) news(ctx, load(), !onScreen) }
+
     /** The app shows the invites now, so a notice is not necessary. */
     @Volatile var onScreen = false
 

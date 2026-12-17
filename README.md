@@ -85,7 +85,7 @@ The app works without AI: it builds fill-in-the-blank questions from the caption
 
 ## Privacy
 
-- All data stays on your phone (Room database and preferences). There is no account and no server.
+- Your data stays on your phone (Room database and preferences). It goes to a server only if you turn on a feature that needs one, for example Friends. [PRIVACY.md](PRIVACY.md) names each of them.
 - The accessibility service checks which app is open. For the Shorts/Reels blocker, it also checks which screen of that app is open. It does not read your text or messages.
 - Network requests go to YouTube (videos, captions, channel feeds), to GitHub (genre list and updates) and to the AI provider whose key you added.
 

@@ -22,6 +22,10 @@ While the timer runs, your phone checks the sound for voices. It looks at a shor
 
 The server gets your name, emoji, XP, streak, level and if you did today's lesson. It also keeps your friends, groups and cheers. If you join a morning challenge, it gets the days on which you finished the morning lock. If you study with a friend or a group, it gets the length, your timer and if you ended early. That friend or group sees this, the server never gets the subject, and it deletes this data after about a day. If you plan a fixed time with a friend, it keeps the days, the time, your time zone and the days on which you studied, until one of you stops the plan. Friends and people in your league or groups can see this. There is no email and no password: your phone has a random key.
 
+## Instant notices (only with Friends)
+
+Friends uses Firebase Cloud Messaging from Google, so that a notice arrives at once. Google gives the app on your phone a random ID, and our server keeps it. When there is news, our server sends one word to that ID, for example "study". The message has no names and no text. Your phone then gets the news from our server. Google can see when a message arrives and your internet address. When you turn Friends off, our server deletes the ID and the app stops this. If Friends was never on, the app does not ask Google for an ID.
+
 ## AI
 
 If you add your own AI key, the text of a lesson, your answers, what you write after a study session, the text of a book page that you photograph, your goal and the numbers for the coach go from your phone to that company (Google, Groq, OpenRouter or Anthropic). With Pro and no Gemini key, they go through our server to Google. Our server counts the requests and does not save the text. Check-in notes are never sent.

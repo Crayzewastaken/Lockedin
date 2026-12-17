@@ -15,6 +15,7 @@ class App : Application() {
         super.onCreate()
         instance = this
         com.lockedin.morning.core.Crash.install(this)
+        com.lockedin.morning.core.Push.init(this)
     }
 
     companion object {

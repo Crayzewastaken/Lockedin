@@ -136,7 +136,10 @@ object Social {
         s.socialId = r["id"]!!.jsonPrimitive.content
         s.socialEmoji = emoji
         s.socialName = name
+        s.pushSent = ""
         s.socialOn = true
+        // Before the next call that waits: the join screen closes now, and that stops this function.
+        Push.register(App.ctx)
         syncNow(force = true)
         s.socialCode
     }
@@ -156,6 +159,7 @@ object Social {
         friends.value = null; league.value = null; groups.value = null; challenges.value = emptyList()
         com.lockedin.morning.guard.Together.rooms.value = emptyList(); com.lockedin.morning.guard.Together.halls.value = emptyList()
         com.lockedin.morning.App.lock.dateMarks = ""; com.lockedin.morning.guard.Dates.set(emptyList())
+        Push.off(App.ctx)
     }
 
     private var lastSync = 0L
@@ -342,6 +346,9 @@ object Social {
     suspend fun inbox(): List<Cheer> = withContext(Dispatchers.IO) {
         if (!on) emptyList() else json.decodeFromString<List<Cheer>>(call("li_inbox", args()))
     }
+
+    /** Where our server sends "there is news" for this phone. [study] = with study invites. */
+    fun pushSet(id: String, study: Boolean) { call("li_push_set", args("p_fid" to id, "p_study" to study)) }
 
     /** Text to share so a friend can add you. */
     fun inviteText(): String =

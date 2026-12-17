@@ -108,6 +108,9 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var socialId by str("")
     var socialEmoji by str("🙂")
     var socialName by str("")
+    /** The ID of this app at Firebase, and what our server knows about it (see core/Push.kt). */
+    var pushId by str("")
+    var pushSent by str("")
     /** Tell friends with a notification when they cheer you. */
     var cheerNotify by bool(true)
     /** Once a day at most: you dropped places in your league. */
@@ -193,7 +196,7 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var studyScreenOn by bool(true)
     /** Apps that open during study, for example a Bible or a textbook app. */
     var studyAllowed by strSet("")
-    /** Look for invites from friends when the screen is on. */
+    /** Notices for study invites and group rooms. */
     var studyInvites by bool(true)
 
     // ---------- Emergency exit strictness: hold | type | wait

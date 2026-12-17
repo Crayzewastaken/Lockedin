@@ -131,7 +131,7 @@ private fun JoinPane(pad: PaddingValues) {
             }
         }
         item {
-            Text("Only your name, emoji, streak and XP go to the server, your finished mornings if you join a challenge, and your timer when you study with a friend or a group. Your apps, notes and screen time stay on this phone. " +
+            Text("Only your name, emoji, streak and XP go to the server, your finished mornings if you join a challenge, and your timer when you study with a friend or a group. Notices come through Google, with no names and no text in them. Your apps, notes and screen time stay on this phone. " +
                 "You can turn friends off at any time, and that deletes your data from the server.",
                 style = MaterialTheme.typography.bodySmall, color = extra.muted)
         }

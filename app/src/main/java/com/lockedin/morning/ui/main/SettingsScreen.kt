@@ -745,7 +745,7 @@ private fun StudyPage() {
     }
     Card("Study with others") {
         val s = live()
-        SwitchRow("Look for invites", s.studyInvites, "When the screen is on, the app looks for invites and for groups that study, each minute. It shows a notice.") { s.studyInvites = it }
+        SwitchRow("Study invites", s.studyInvites, "A notice when a friend asks you to study, or when a group studies. At night, a phone that is not in use stays quiet.") { s.studyInvites = it; com.lockedin.morning.core.Push.sendSoon() }
         Hint("To ask a friend or a group: Today → Study → With others. You need Friends for this.")
     }
     Card("During study") {

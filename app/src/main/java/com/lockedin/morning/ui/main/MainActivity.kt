@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
         else if (com.lockedin.morning.guard.Study.on() || (com.lockedin.morning.guard.Study.due() && com.lockedin.morning.guard.GuardService.isRunning()))
             com.lockedin.morning.guard.Guard.open(this, com.lockedin.morning.guard.Guard.SCREEN_STUDY)
         com.lockedin.morning.learn.Exams.refreshSoon()
+        com.lockedin.morning.core.Push.register(this)
         App.scope.launch { Genres.refreshAsync() }
         // Renews the Pro licence once a day, and picks up a purchase made in Stripe checkout.
         App.scope.launch { com.lockedin.morning.core.Pro.refresh() }

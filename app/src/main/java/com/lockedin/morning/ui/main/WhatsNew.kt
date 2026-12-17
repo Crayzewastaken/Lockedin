@@ -43,6 +43,12 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(66, listOf(
+            Item("⚡", "Instant invites", "When a friend asks you to study, the notice comes at once, also when your screen is off. The same is true for group rooms and answers."),
+            Item("👏", "Faster cheers and challenges", "Cheers, partner alerts and morning challenges arrive in seconds, not once an hour."),
+            Item("🌙", "Quiet at night", "From 22:00 to 07:00, a phone that is not in use stays quiet. You see the news later."),
+            Item("🔐", "Privacy", "The notices go through Google with one word and no names. This is on only with Friends. Settings → Privacy has the details."),
+        )),
         Note(65, listOf(
             Item("👥", "Study with a group", "Start a room for your study group. Up to 8 people study at the same time, and you see everyone's timer. Today → Study → With others."),
             Item("📅", "Study with a friend each week", "Choose the days and the time. Both phones ask you to study, and you build a streak together."),
@@ -199,13 +205,13 @@ object WhatsNew {
             Item("👋", "Friends", "Friends tab → turn on. Share your code or type a friend's code. Tap a friend to cheer them on."),
             Item("🏆", "Leagues", "Each week you join a league of up to 20 people. Finish in the green zone to move up on Monday."),
             Item("☀️", "Morning challenge", "Tap a friend → Start a 7-day morning challenge. It starts the day after your friend accepts. Each of you sees the other's days."),
-            Item("🔐", "Privacy", "Your name, emoji, XP, streak and level go to the server, your finished mornings if you join a challenge, and your timer when you study with a friend. Delete them in Settings → Privacy."),
+            Item("🔐", "Privacy", "Your name, emoji, XP, streak and level go to the server, your finished mornings if you join a challenge, and your timer when you study with a friend. Notices go through Google with no names in them. Delete your data in Settings → Privacy."),
         )),
         Section("Reminders", listOf(
             Item("🔥", "Streak at risk", "After 7 pm, if you have not kept your streak yet."),
             Item("🌙", "Daily recap", "At 9 pm: minutes learning, minutes distracting and pickups. Not on Sunday."),
             Item("📊", "Weekly report", "Sunday after 6 pm."),
-            Item("👏", "Cheers and league", "When a friend cheers you on, or someone passes you in your league."),
+            Item("👏", "Cheers and league", "When a friend cheers you on, it arrives at once. You also hear when someone passes you in your league."),
             Item("⚙️", "Turn them off", "Settings → Reminders. Each one has its own switch. No reminders in quiet hours or while paused."),
         )),
         Section("Locked In Pro", listOf(

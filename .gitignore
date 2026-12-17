@@ -7,3 +7,6 @@ local.properties
 .DS_Store
 keystore.jks
 .kotlin/
+# Firebase files: the key is a secret
+*firebase-adminsdk*.json
+google-services.json

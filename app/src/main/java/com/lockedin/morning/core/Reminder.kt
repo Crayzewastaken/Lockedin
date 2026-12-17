@@ -59,29 +59,11 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         if (!Social.on) return
         try {
             Social.syncNow()
-            val all = Social.inbox()
-            all.filter { it.note != null }.lastOrNull()?.let { a ->
-                notify(applicationContext, "🚨 ${a.fromEmoji} ${a.name} ${a.note}", "You are their accountability partner. Send a cheer to help them get back on track.",
-                    open = "friends", id = 18)
-            }
-            val c = all.filter { it.note == null }
-            if (c.isNotEmpty() && App.settings.cheerNotify) {
-                val who = c.map { it.name }.distinct()
-                val title = if (c.size == 1) "${c[0].emoji} ${c[0].name} cheered you on" else "${c.last().emoji} ${c.size} cheers from friends"
-                notify(applicationContext, title, "From ${who.joinToString(", ")}. Keep going!", open = "friends", id = 13)
-            }
-            challenge()
+            Push.send()
+            inbox(applicationContext)
+            challenge(applicationContext)
             league()
         } catch (_: Exception) {}
-    }
-
-    /** A friend asked you for a 7-day morning challenge. One notice per challenge. */
-    private suspend fun challenge() {
-        val s = App.settings
-        val new = Social.loadChallenges().filter { it.start == null && !it.mine && it.id > s.sp.getLong("challengeSeen", 0L) }
-        val c = new.maxByOrNull { it.id } ?: return
-        s.sp.edit().putLong("challengeSeen", c.id).apply()
-        notify(applicationContext, "☀️ ${c.emoji} ${c.name} challenges you", "7 days of the morning lock, both of you. Tap to answer.", open = "friends", id = 20)
     }
 
     /** You dropped places in your league since the last check. At most once a day. */
@@ -134,6 +116,34 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
 
     companion object {
         private const val CHANNEL = "reminders"
+
+        /** New cheers, and alerts of the person whose partner you are. */
+        suspend fun inbox(ctx: Context) {
+            val all = Social.inbox()
+            all.filter { it.note != null }.lastOrNull()?.let { a ->
+                notify(ctx, "🚨 ${a.fromEmoji} ${a.name} ${a.note}", "You are their accountability partner. Send a cheer to help them get back on track.",
+                    open = "friends", id = 18)
+            }
+            val c = all.filter { it.note == null }
+            if (c.isNotEmpty() && App.settings.cheerNotify) {
+                val who = c.map { it.name }.distinct()
+                val title = if (c.size == 1) "${c[0].emoji} ${c[0].name} cheered you on" else "${c.last().emoji} ${c.size} cheers from friends"
+                notify(ctx, title, "From ${who.joinToString(", ")}. Keep going!", open = "friends", id = 13)
+            }
+        }
+
+        /** A friend asked you for a 7-day morning challenge, or said yes to yours. One notice for each. */
+        suspend fun challenge(ctx: Context) {
+            val s = App.settings
+            val all = Social.loadChallenges()
+            all.filter { it.mine && it.start != null && it.start > Time.today() }.forEach { c ->
+                if (com.lockedin.morning.guard.Together.fresh("c${c.id}"))
+                    notify(ctx, "☀️ ${c.emoji} ${c.name} said yes", "Your 7 days of the morning lock start tomorrow.", open = "friends", id = 20)
+            }
+            val c = all.filter { it.start == null && !it.mine && it.id > s.sp.getLong("challengeSeen", 0L) }.maxByOrNull { it.id } ?: return
+            s.sp.edit().putLong("challengeSeen", c.id).apply()
+            notify(ctx, "☀️ ${c.emoji} ${c.name} challenges you", "7 days of the morning lock, both of you. Tap to answer.", open = "friends", id = 20)
+        }
 
         fun schedule(ctx: Context) {
             WorkManager.getInstance(ctx).enqueueUniquePeriodicWork("reminder", ExistingPeriodicWorkPolicy.KEEP,
