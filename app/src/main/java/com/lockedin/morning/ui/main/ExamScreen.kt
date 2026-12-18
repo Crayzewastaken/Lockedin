@@ -8,6 +8,7 @@ import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.Icons
 import kotlinx.coroutines.launch
@@ -186,6 +187,12 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                 val last = watch { Practice.scores(e.id).lastOrNull() }
                 com.lockedin.morning.ui.theme.Group {
                     LineRow(Icons.Rounded.Quiz, "Practice test", last?.let { "Last score: ${it.percent}%" } ?: "Questions from the cards of this exam", onClick = { onOpen("test/${e.id}") }, end = { More() })
+                    if (e.notes.isNotEmpty()) {
+                        GroupLine()
+                        val blurt = remember(e.id) { com.lockedin.morning.learn.Blurt.last(e.id) }
+                        LineRow(Icons.Rounded.EditNote, "Blurt", blurt?.let { "Last time your text held $it% of the cards" } ?: "Write all you know. See what you missed",
+                            onClick = { onOpen("blurt/${e.id}") }, end = { More() })
+                    }
                     if (e.notes.isNotEmpty() && !e.past(today)) {
                         GroupLine()
                         LineRow(Icons.Rounded.Bolt, "Cram", "Up to ${Exams.CRAM} cards, the weakest first. Missed cards come back until you know them",

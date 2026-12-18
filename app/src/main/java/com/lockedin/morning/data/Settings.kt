@@ -226,6 +226,8 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var warmedUp by str("")
     /** The exams that you crammed for today: the day, then the ids. */
     var crammed by str("")
+    /** The last blurt result of each exam: lines of "id=percent". */
+    var blurts by str("")
     /** Read aloud: seconds to think, the speed in percent, and how many cards. */
     var listenThink by int(5)
     var listenSpeed by int(100)

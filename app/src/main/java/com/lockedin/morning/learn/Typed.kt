@@ -23,7 +23,7 @@ object Typed {
         .trim().split(' ').filter { it.isNotEmpty() && it !in ARTICLES }.joinToString(" ")
 
     /** One answer can hold choices: "Paris / Lutetia", "H2O; water", "Rome or Roma". */
-    private fun choices(answer: String) =
+    fun choices(answer: String) =
         (listOf(answer) + answer.split(Regex("\\s*(/|;|\\bor\\b)\\s*"))).map(::norm).filter { it.isNotEmpty() }.distinct()
 
     fun score(typed: String, answer: String): Int {

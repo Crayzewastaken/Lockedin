@@ -60,6 +60,9 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(81, listOf(
+            Item("✏️", "Blurt", "An exam page has Blurt. Write all you know in 5 minutes, without notes. The app shows which cards your text holds, and you review the rest."),
+        )),
         Note(80, listOf(
             Item("⚡", "Cram the night before", "The day before an exam, Today offers Cram. You go through up to 40 cards of the exam, the weakest first. A missed card comes back until you know it."),
             Item("🎓", "Exam countdown on the widget", "The sky widget shows your next exam when it is 2 weeks away or less."),
@@ -281,6 +284,7 @@ object WhatsNew {
             Item("📅", "Exam season", "With 2 or more exams, Study → Coming up shows all of them on one time line. Green is the share of chapters done. The line is today."),
             Item("📅", "Your study days", "On an exam page, one square for each day to the exam. Green: you studied for it. Gold: the exam."),
             Item("📄", "Revision sheet", "On an exam page, tap Revision sheet. You get a PDF with all the cards of the exam. Fold it on the line to test yourself."),
+            Item("✏️", "Blurt", "On an exam page, write all you remember. A ring shows how many of the cards your text holds. Then review the missed ones."),
             Item("⚡", "Cram", "The day before an exam, Today shows Cram. An exam page has it too. Missed cards come back until you know them all."),
             Item("🎓", "Exam countdown", "The sky widget on your home screen shows your next exam in the last 2 weeks."),
             Item("🎓", "Exam warm-up", "On the day of an exam that has cards, Today shows Warm up. You review up to 10 cards of the exam, the hardest first, and then you are ready."),
