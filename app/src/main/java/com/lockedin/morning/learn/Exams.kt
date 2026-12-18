@@ -191,5 +191,23 @@ object Exams {
     suspend fun warmup(e: Exam): List<com.lockedin.morning.data.Card> =
         if (e.notes.isEmpty()) emptyList() else App.db.cards().hardestOf(e.notes.toList(), 10).shuffled()
 
+    /** Up to [CRAM] cards of [e] for a cram the day before, the weakest first. */
+    suspend fun cram(e: Exam): List<com.lockedin.morning.data.Card> =
+        if (e.notes.isEmpty()) emptyList() else App.db.cards().cramOf(e.notes.toList(), CRAM)
+    const val CRAM = 40
+
+    /** Exams tomorrow that have cards and that you did not cram for today. */
+    fun tomorrow(): List<Exam> {
+        val t = Time.todayDate()
+        val done = s.crammed.split("\n").let { if (it.first() == Time.format(t)) it.drop(1).toSet() else emptySet() }
+        return all().filter { it.daysLeft(t) == 1 && it.notes.isNotEmpty() && it.id !in done }
+    }
+
+    fun crammed(id: String) {
+        val day = Time.format(Time.todayDate())
+        val had = s.crammed.split("\n").let { if (it.first() == day) it.drop(1) else emptyList() }
+        s.crammed = (listOf(day) + had + id).distinct().joinToString("\n")
+    }
+
     fun inDays(n: Int) = when { n == 0 -> "today"; n == 1 -> "tomorrow"; n < 0 -> "over"; else -> "in $n days" }
 }

@@ -127,6 +127,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
     val waitingFor = remember(now / 3000) { com.lockedin.morning.guard.Morning.run { if (GuardService.isRunning() && waiting()) nextAlarm() else 0L } }
     val sessions by App.db.study().all().collectAsState(emptyList())
     val examToday = watch { com.lockedin.morning.learn.Exams.today() }
+    val examTomorrow = watch { com.lockedin.morning.learn.Exams.tomorrow() }
     val examTell = watch { com.lockedin.morning.learn.Exams.toTell() }
     var telling by remember { mutableStateOf<com.lockedin.morning.learn.Exams.Exam?>(null) }
     val plan = planOf(sessions, min)
@@ -152,6 +153,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
             if (waits.any) part { RoomCards(waits) }
             examTell.firstOrNull()?.let { e -> part { Banner("How did ${e.title} go?", "Tell the app in 10 seconds. Your next exam goes better.", tone.Sky, "Tell") { telling = e } } }
             examToday.forEach { e -> part { Banner("${e.title} exam today", "Warm up for 5 minutes with its hardest cards.", tone.Gold, "Warm up") { onGrow("warmup/${e.id}") } } }
+            examTomorrow.forEach { e -> part { Banner("${e.title} exam tomorrow", "Cram its cards tonight. Missed cards come back until you know them.", tone.Gold, "Cram") { onGrow("cram/${e.id}") } } }
             part(4) { NowStep(plan, min, today, onReview, onGrow) }
             part { DayList(plan, sessions.filter { it.day == Time.today() }.sumOf { it.sec } / 60, today, onReview, onLearn, onGrow) }
             part { Score(today) }

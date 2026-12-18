@@ -224,6 +224,8 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var explained by str("")
     /** The exams that you warmed up for today: the day, then the ids. */
     var warmedUp by str("")
+    /** The exams that you crammed for today: the day, then the ids. */
+    var crammed by str("")
     /** Read aloud: seconds to think, the speed in percent, and how many cards. */
     var listenThink by int(5)
     var listenSpeed by int(100)

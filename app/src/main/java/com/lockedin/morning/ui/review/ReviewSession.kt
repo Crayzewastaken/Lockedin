@@ -62,7 +62,7 @@ import kotlinx.coroutines.launch
  * [limit] caps the number of cards. [onFinish] gets (reviewed, right).
  */
 @Composable
-fun ReviewSession(limit: Int, modifier: Modifier = Modifier, load: (suspend () -> List<Card>)? = null, onFinish: (Int, Int) -> Unit) {
+fun ReviewSession(limit: Int, modifier: Modifier = Modifier, repeatMissed: Boolean = false, load: (suspend () -> List<Card>)? = null, onFinish: (Int, Int) -> Unit) {
     val scope = rememberCoroutineScope()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var cards by remember { mutableStateOf<List<Card>?>(null) }
@@ -126,8 +126,8 @@ fun ReviewSession(limit: Int, modifier: Modifier = Modifier, load: (suspend () -
                     if (rating > Fsrs.AGAIN) right++
                     if (card.lapses < com.lockedin.morning.learn.Hard.LAPSES && updated.lapses >= com.lockedin.morning.learn.Hard.LAPSES)
                         android.widget.Toast.makeText(ctx, "You forgot this card ${updated.lapses} times. Make it easier later: Study, then Hard cards.", android.widget.Toast.LENGTH_LONG).show()
-                    // A missed card comes back once more at the end of this session.
-                    val again = rating == Fsrs.AGAIN && card.id !in requeued
+                    // A missed card comes back once more at the end of this session (in cram mode: until you know it).
+                    val again = rating == Fsrs.AGAIN && (repeatMissed || card.id !in requeued)
                     if (again) {
                         requeued.add(card.id)
                         cards = list + updated

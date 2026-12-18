@@ -231,6 +231,8 @@ interface CardDao {
     /** Pocket cards: a due flashcard with a short answer that fits in a notification. */
     @Query("SELECT * FROM cards WHERE suspended = 0 AND state != 0 AND due <= :now AND kind = 'flash' AND length(back) <= 200 ORDER BY due ASC LIMIT 1") suspend fun pocket(now: Long): Card?
     /** All cards of an exam, for the revision sheet. */
+    /** Cram the day before an exam: its cards, the weakest first. */
+    @Query("SELECT * FROM cards WHERE videoId IN (:ids) AND suspended = 0 ORDER BY lapses DESC, difficulty DESC, due ASC LIMIT :limit") suspend fun cramOf(ids: List<String>, limit: Int): List<Card>
     @Query("SELECT * FROM cards WHERE videoId IN (:ids) ORDER BY videoId, id") suspend fun ofVideos(ids: List<String>): List<Card>
 }
 

@@ -129,6 +129,7 @@ fun MainScaffold() {
             composable("listen") { ListenScreen(onBack = { nav.popBackStack() }) }
             composable("timetable") { TimetableScreen(onBack = { nav.popBackStack() }, onStudy = { nav.navigate("study") { launchSingleTop = true } }) }
             composable("homework") { HomeworkScreen(onBack = { nav.popBackStack() }, onStudy = { nav.navigate("study") { launchSingleTop = true } }) }
+            composable("cram/{id}") { e -> CramScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) }
             composable("warmup/{id}") { e -> WarmupScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) }
             composable("hard") { HardScreen(onBack = { nav.popBackStack() }) }
             composable("cards") { CardsScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(it) }) }

@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.Icons
 import kotlinx.coroutines.launch
@@ -185,6 +186,11 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                 val last = watch { Practice.scores(e.id).lastOrNull() }
                 com.lockedin.morning.ui.theme.Group {
                     LineRow(Icons.Rounded.Quiz, "Practice test", last?.let { "Last score: ${it.percent}%" } ?: "Questions from the cards of this exam", onClick = { onOpen("test/${e.id}") }, end = { More() })
+                    if (e.notes.isNotEmpty() && !e.past(today)) {
+                        GroupLine()
+                        LineRow(Icons.Rounded.Bolt, "Cram", "Up to ${Exams.CRAM} cards, the weakest first. Missed cards come back until you know them",
+                            onClick = { onOpen("cram/${e.id}") }, end = { More() })
+                    }
                     GroupLine()
                     LineRow(Icons.Rounded.PhotoCamera, "Make cards from a book page", if (e.notes.isEmpty()) "Cards that you make here come back before the exam"
                         else "${e.notes.size} ${if (e.notes.size == 1) "set" else "sets"} of cards. All come back once more from ${e.reviewFrom.format(DateTimeFormatter.ofPattern("d MMM"))}",

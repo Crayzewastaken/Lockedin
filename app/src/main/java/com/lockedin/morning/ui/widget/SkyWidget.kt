@@ -58,7 +58,7 @@ import kotlin.math.sin
 data class SkySpan(val start: Int, val end: Int, val argb: Int, val solid: Boolean)
 
 /** What the sky widget shows: the minute it was drawn, today's parts and the next one. */
-data class SkyData(val min: Int = 720, val spans: List<SkySpan> = emptyList(), val next: String = "", val streak: Int = 0, val doneToday: Boolean = false)
+data class SkyData(val min: Int = 720, val spans: List<SkySpan> = emptyList(), val next: String = "", val streak: Int = 0, val doneToday: Boolean = false, val exam: String = "")
 
 object SkyWidgetData {
     suspend fun load(): SkyData {
@@ -73,7 +73,10 @@ object SkyWidgetData {
         val next = (mine.filter { it.start > min }.map { it.start to it.name } + blocks.filter { it.start > min }.map { it.start to it.need.name.substringAfter(' ') })
             .minByOrNull { it.first }?.let { "${it.second} at ${Time.hhmm(it.first)}" } ?: ""
         val w = Widget.state.value
-        return SkyData(min, spans, next, w.streak, w.lessonDone)
+        val t = Time.todayDate()
+        val exam = com.lockedin.morning.learn.Exams.all().firstOrNull { it.daysLeft(t) in 0..14 }
+            ?.let { "${it.title} ${com.lockedin.morning.learn.Exams.inDays(it.daysLeft(t))}" } ?: ""
+        return SkyData(min, spans, next, w.streak, w.lessonDone, exam)
     }
 }
 
@@ -170,7 +173,8 @@ private fun SkyContent(d: SkyData) {
         Image(ImageProvider(bmp), "Today's sky", GlanceModifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
         Column(GlanceModifier.fillMaxSize().padding(start = 14.dp, end = 12.dp, top = 10.dp)) {
             Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(Time.todayDate().format(java.time.format.DateTimeFormatter.ofPattern(if (big) "EEEE d MMMM" else "EEE d MMM")),
+                // On a small widget an exam in the next 2 weeks takes the place of the date.
+                Text(if (!big && d.exam.isNotEmpty()) "🎓 ${d.exam}" else Time.todayDate().format(java.time.format.DateTimeFormatter.ofPattern(if (big) "EEEE d MMMM" else "EEE d MMM")),
                     GlanceModifier.defaultWeight(), style = TextStyle(color = soft, fontSize = 12.sp), maxLines = 1)
                 Row(GlanceModifier.background(dim).cornerRadius(12.dp).padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                     Image(ImageProvider(R.drawable.ic_w_flame), "Days in a row", GlanceModifier.size(14.dp),
@@ -181,6 +185,9 @@ private fun SkyContent(d: SkyData) {
             Text(greet(d.min), style = TextStyle(color = white, fontSize = if (big) 24.sp else 19.sp, fontWeight = FontWeight.Bold), maxLines = 1)
             Text(d.next.ifEmpty { if (d.spans.isEmpty()) "Add your classes: Study, then Timetable" else "Nothing more planned today" },
                 style = TextStyle(color = soft, fontSize = 12.sp), maxLines = 1)
+            if (big && d.exam.isNotEmpty()) Row(GlanceModifier.padding(top = 6.dp).background(dim).cornerRadius(12.dp).padding(horizontal = 9.dp, vertical = 3.dp)) {
+                Text("🎓 ${d.exam}", style = TextStyle(color = white, fontSize = 12.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+            }
             Spacer(GlanceModifier.defaultWeight())
         }
     }
