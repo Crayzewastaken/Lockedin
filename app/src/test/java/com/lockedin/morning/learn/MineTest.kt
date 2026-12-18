@@ -24,4 +24,25 @@ class MineTest {
         assertTrue(Recall.isStudy(Mine.id(null)))
         assertTrue(Notes.isNote(Mine.id(null)))
     }
+
+    @Test fun pastedListOneCardPerLine() {
+        val p = Mine.parseList("""
+            der Hund - the dog
+            la mesa	the table
+            H2O; water
+            Capital of France: Paris
+            just a line
+            • 2 + 2 = 4
+        """.trimIndent())
+        assertEquals(5, p.cards.size)
+        assertEquals(1, p.skipped)
+        assertEquals(Mine.QA("der Hund", "the dog"), p.cards[0])
+        assertEquals(Mine.QA("la mesa", "the table"), p.cards[1])
+        assertEquals(Mine.QA("Capital of France", "Paris"), p.cards[3])
+        assertEquals(Mine.QA("2 + 2", "4"), p.cards[4])
+    }
+
+    @Test fun bothWays() {
+        assertEquals(listOf(Mine.QA("a", "b"), Mine.QA("b", "a")), Mine.both(listOf(Mine.QA("a", "b"))))
+    }
 }

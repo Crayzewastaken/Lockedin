@@ -298,6 +298,7 @@ interface StudyDao {
     @Query("SELECT * FROM study WHERE day LIKE :like") suspend fun inYear(like: String): List<StudySession>
     @Query("SELECT * FROM study ORDER BY t DESC LIMIT 1000") fun all(): Flow<List<StudySession>>
     @Query("SELECT * FROM study ORDER BY t DESC LIMIT 200") suspend fun recent(): List<StudySession>
+    @Query("SELECT * FROM study WHERE day >= :from ORDER BY t") fun since(from: String): Flow<List<StudySession>>
 }
 
 // ====================================================================== database

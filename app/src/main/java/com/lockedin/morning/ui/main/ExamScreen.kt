@@ -172,7 +172,9 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                 }
                 Spacer(Modifier.height(6.dp))
                 ExamRoad(e, today)
-                Spacer(Modifier.height(14.dp))
+                Spacer(Modifier.height(12.dp))
+                ExamDays(e, today)
+                Spacer(Modifier.height(16.dp))
                 if (!e.past(today)) {
                     Text(e.say(today), style = MaterialTheme.typography.titleMedium)
                     Text(Exams.summary(e, today), style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 2.dp, bottom = 12.dp))

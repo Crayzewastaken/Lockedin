@@ -60,6 +60,11 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(75, listOf(
+            Item("📝", "Paste a list", "Write a new card → A list. Paste one card on each line, like \"der Hund - the dog\". All become cards at once."),
+            Item("🔁", "Ask both ways", "For words in another language: a second card asks from the answer to the question."),
+            Item("📅", "Your study days", "An exam page shows a square for each day to the exam. Green squares are days that you studied for it."),
+        )),
         Note(74, listOf(
             Item("🃏", "All cards", "See every card in one list, with how sure you are to know it now. Search, change, pause or delete. Study → All cards."),
             Item("✏️", "Write your own cards", "Write a question and an answer. Or paste a sentence and tap the words to hide: each word makes a gap card."),
@@ -254,9 +259,11 @@ object WhatsNew {
             Item("🌅", "Sky widget", "Settings → Appearance → Add sky widget. It shows the sky of this hour, with the sun at the time now and your classes and study blocks on its way."),
             Item("🧠", "Hard cards", "Study → Hard cards. It shows the cards that you forgot 3 times or more. Change a card, pause it, or with an AI key split it into small cards or add a memory hook. A changed card starts again as new."),
             Item("📊", "Coming back", "Study → Memory. A bar for each of the next 14 days shows how many cards come back. Late cards count for today."),
+            Item("📅", "Your study days", "On an exam page, one square for each day to the exam. Green: you studied for it. Gold: the exam."),
             Item("📄", "Revision sheet", "On an exam page, tap Revision sheet. You get a PDF with all the cards of the exam. Fold it on the line to test yourself."),
             Item("🎓", "Exam warm-up", "On the day of an exam that has cards, Today shows Warm up. You review up to 10 cards of the exam, the hardest first, and then you are ready."),
             Item("💡", "After an exam", "A day after an exam, Today asks how it went: hard, so-so or good. Write one thing to do differently. The New exam page shows it the next time."),
+            Item("📝", "Paste a list", "All cards → Write a new card → A list. One card on each line: question, then a dash, semicolon, equals sign or tab, then the answer."),
             Item("🃏", "All cards", "Study → All cards. The arc shows how sure you are to know a card now. Weak cards come first. A fix to the text keeps what you remember."),
             Item("✏️", "Write your own cards", "All cards → Write a new card. A question and an answer, or a sentence with gaps. Pick an exam, and the cards come back before it."),
             Item("✏️", "Type the answer", "Settings → Review. Short answers ask you to type them. We check the answer and suggest a rating."),

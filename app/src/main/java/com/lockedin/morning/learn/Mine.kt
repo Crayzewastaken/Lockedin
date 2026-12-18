@@ -42,6 +42,27 @@ object Mine {
         }
     }
 
+    /** A list pasted from notes or another app: one card on each line, "question - answer". */
+    data class Parsed(val cards: List<QA>, /** Lines with no answer. */ val skipped: Int)
+
+    private val SEPARATORS = listOf(Regex("\t"), Regex("\\s*;\\s*"), Regex("\\s+[-–—]\\s+"), Regex("\\s*=\\s*"), Regex(":\\s+"))
+
+    fun parseList(text: String): Parsed {
+        val lines = text.lines().map { it.trim().removePrefix("•").removePrefix("* ").trim() }.filter { it.isNotEmpty() }
+        val out = mutableListOf<QA>()
+        var skipped = 0
+        for (l in lines) {
+            val sep = SEPARATORS.firstOrNull { it.containsMatchIn(l) }
+            val parts = sep?.split(l, 2)
+            if (parts == null || parts.size < 2 || parts[0].isBlank() || parts[1].isBlank()) { skipped++; continue }
+            out.add(QA(parts[0].trim().take(MAX), parts[1].trim().take(MAX)))
+        }
+        return Parsed(out.distinct(), skipped)
+    }
+
+    /** "Ask both ways": for each card, also a card from the answer to the question. Good for words in another language. */
+    fun both(cards: List<QA>) = cards.flatMap { listOf(it, QA(it.back, it.front)) }
+
     /** Saves the cards as new cards. Returns how many. */
     suspend fun add(exam: Exams.Exam?, cards: List<QA>): Int = withContext(Dispatchers.IO) {
         val ok = cards.map { QA(it.front.trim().take(MAX), it.back.trim().take(MAX)) }.filter { it.front.isNotEmpty() && it.back.isNotEmpty() }

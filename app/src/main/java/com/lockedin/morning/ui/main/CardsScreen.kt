@@ -253,7 +253,10 @@ private fun CardSheet(c: Card, onClose: () -> Unit, onSave: (String, String) -> 
 fun NewCardScreen(onBack: () -> Unit) = GrowPage("New card", onBack) { pad ->
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var gap by rememberSaveable { mutableStateOf(false) }
+    // 0: a question and an answer, 1: gaps in a sentence, 2: a list, one card on each line.
+    var mode by rememberSaveable { mutableStateOf(0) }
+    var list by rememberSaveable { mutableStateOf("") }
+    var both by rememberSaveable { mutableStateOf(false) }
     var front by rememberSaveable { mutableStateOf("") }
     var back by rememberSaveable { mutableStateOf("") }
     var sentence by rememberSaveable { mutableStateOf("") }
@@ -264,24 +267,48 @@ fun NewCardScreen(onBack: () -> Unit) = GrowPage("New card", onBack) { pad ->
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val done = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
     val hide = androidx.compose.foundation.text.KeyboardActions(onDone = { focus.clearFocus() })
-    val made = if (gap) Mine.gaps(sentence, hidden) else listOf(Mine.QA(front, back)).filter { it.front.isNotBlank() && it.back.isNotBlank() }
+    val parsed = remember(list) { Mine.parseList(list) }
+    val base = when (mode) {
+        1 -> Mine.gaps(sentence, hidden)
+        2 -> parsed.cards
+        else -> listOf(Mine.QA(front, back)).filter { it.front.isNotBlank() && it.back.isNotBlank() }
+    }
+    val made = if (both && mode != 1) Mine.both(base) else base
 
     fun save() {
         val exam = exams.firstOrNull { it.id == examId }
         scope.launch {
             val n = Mine.add(exam, made)
             Toast.makeText(ctx, if (n == 1) "Card saved. It comes in your next review." else "$n cards saved. They come in your next review.", Toast.LENGTH_SHORT).show()
-            front = ""; back = ""; sentence = ""; hidden = emptySet()
+            front = ""; back = ""; sentence = ""; hidden = emptySet(); list = ""
         }
     }
 
     Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SelectChip("Question and answer", !gap) { gap = false }
-            SelectChip("Gaps in a sentence", gap) { gap = true }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SelectChip("Question and answer", mode == 0) { mode = 0 }
+            SelectChip("Gaps in a sentence", mode == 1) { mode = 1 }
+            SelectChip("A list", mode == 2) { mode = 2 }
         }
         Spacer(Modifier.height(16.dp))
-        if (!gap) {
+        if (mode == 2) {
+            OutlinedTextField(list, { list = it.take(20_000) }, Modifier.fillMaxWidth(), label = { Text("One card on each line") },
+                placeholder = { Text("der Hund - the dog\nH2O; water") }, minLines = 6, maxLines = 14, shape = RoundedCornerShape(16.dp))
+            Text(
+                when {
+                    list.isBlank() -> "Paste a list from your notes or a word list. Put the question, then a dash, a semicolon, an equals sign or a tab, then the answer."
+                    parsed.skipped > 0 -> "${parsed.cards.size} cards. ${parsed.skipped} ${if (parsed.skipped == 1) "line has" else "lines have"} no answer, so ${if (parsed.skipped == 1) "it is" else "they are"} not used."
+                    else -> "${parsed.cards.size} ${if (parsed.cards.size == 1) "card" else "cards"}."
+                },
+                style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp),
+            )
+            parsed.cards.take(3).forEach { m ->
+                AppCard(Modifier.fillMaxWidth().padding(top = 8.dp), padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(m.front, style = MaterialTheme.typography.titleSmall)
+                    Text(m.back, style = MaterialTheme.typography.bodyMedium, color = tone.Gold, modifier = Modifier.padding(top = 2.dp))
+                }
+            }
+        } else if (mode == 0) {
             OutlinedTextField(front, { front = it.take(Mine.MAX) }, Modifier.fillMaxWidth(), label = { Text("Question") }, minLines = 2, shape = RoundedCornerShape(16.dp))
             Spacer(Modifier.height(10.dp))
             OutlinedTextField(back, { back = it.take(Mine.MAX) }, Modifier.fillMaxWidth(), label = { Text("Answer") }, minLines = 2, shape = RoundedCornerShape(16.dp),
@@ -316,6 +343,13 @@ fun NewCardScreen(onBack: () -> Unit) = GrowPage("New card", onBack) { pad ->
                     Text(m.back, style = MaterialTheme.typography.bodyMedium, color = tone.Gold, modifier = Modifier.padding(top = 6.dp))
                 }
             }
+        }
+        if (mode != 1) Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Ask both ways", style = MaterialTheme.typography.titleSmall)
+                Text("Also a card from the answer to the question. Good for words in another language.", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+            }
+            androidx.compose.material3.Switch(both, { both = it })
         }
         if (exams.isNotEmpty()) {
             Text("For an exam", style = MaterialTheme.typography.labelLarge, color = extra.muted, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
