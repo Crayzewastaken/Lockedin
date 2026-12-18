@@ -136,7 +136,7 @@ fun ReviewScreen(pad: PaddingValues, onOpen: (String) -> Unit) {
         }
         if (total == 0) item { Text("Finish a lesson, write down what you studied or photograph a book page. Each makes cards.", style = MaterialTheme.typography.bodyMedium, color = extra.muted) }
         item {
-            SectionTitle("Coming up", action = "Add") { add = true }
+            SectionTitle("Coming up", action = "Week", onAction = { onOpen("week") }, second = "Add", onSecond = { add = true })
             ExamSeason(exams, date, onOpen)
             Group {
                 val rows = (exams.map { it.day to it } + tasks.map { it.day to it }).sortedBy { it.first }

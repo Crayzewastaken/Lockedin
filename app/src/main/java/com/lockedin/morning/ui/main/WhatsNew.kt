@@ -60,6 +60,9 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(83, listOf(
+            Item("🗓️", "Week plan", "Study → Coming up → Week. You see your next 7 days: classes and study blocks for each exam. Tap Add to your calendar to send the blocks to your calendar app."),
+        )),
         Note(82, listOf(
             Item("🎒", "Exam-day kit", "An exam page has Exam-day kit. Tick what you pack: pens, calculator, ID. Add your own items. Today reminds you the day before."),
         )),
@@ -287,6 +290,7 @@ object WhatsNew {
             Item("📅", "Exam season", "With 2 or more exams, Study → Coming up shows all of them on one time line. Green is the share of chapters done. The line is today."),
             Item("📅", "Your study days", "On an exam page, one square for each day to the exam. Green: you studied for it. Gold: the exam."),
             Item("📄", "Revision sheet", "On an exam page, tap Revision sheet. You get a PDF with all the cards of the exam. Fold it on the line to test yourself."),
+            Item("🗓️", "Week plan", "Study → Coming up → Week. It shows the next 7 days with your classes and your study blocks. Tap Add to your calendar to send them to your calendar app."),
             Item("🎒", "Exam-day kit", "On an exam page, tap Exam-day kit. Tick each thing that you pack. On the day before the exam, Today tells you what is left."),
             Item("✏️", "Blurt", "On an exam page, write all you remember. A ring shows how many of the cards your text holds. Then review the missed ones."),
             Item("⚡", "Cram", "The day before an exam, Today shows Cram. An exam page has it too. Missed cards come back until you know them all."),
