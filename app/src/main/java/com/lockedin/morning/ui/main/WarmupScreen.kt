@@ -22,13 +22,14 @@ import com.lockedin.morning.learn.Exams
 import com.lockedin.morning.learn.Progress
 import com.lockedin.morning.ui.review.ReviewSession
 import com.lockedin.morning.ui.theme.BigButton
+import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.Medal
 import com.lockedin.morning.ui.theme.extra
 import com.lockedin.morning.ui.theme.tone
 
 /** On the day of an exam: a short review of its hardest cards, then good luck. */
 @Composable
-fun WarmupScreen(id: String, onBack: () -> Unit) = GrowPage("Warm up", onBack) { pad ->
+fun WarmupScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit = {}) = GrowPage("Warm up", onBack) { pad ->
     val e = remember(id) { Exams.byId(id) }
     var result by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     Column(Modifier.fillMaxSize().padding(pad)) {
@@ -57,6 +58,8 @@ fun WarmupScreen(id: String, onBack: () -> Unit) = GrowPage("Warm up", onBack) {
             )
             Spacer(Modifier.height(24.dp))
             BigButton("Done", Modifier.fillMaxWidth(), onClick = onBack)
+            Spacer(Modifier.height(10.dp))
+            GhostButton("Breathe for 1 minute", onClick = { onOpen("calm") })
         }
     }
 }

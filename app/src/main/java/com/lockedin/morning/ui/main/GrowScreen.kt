@@ -187,7 +187,7 @@ fun GrowScreen(onBack: () -> Unit, onOpen: (String) -> Unit) = GrowPage("Grow", 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Tile("💬", "Coach", "Talk it through", Modifier.weight(1f)) { onOpen("coach") }
-                Tile("🌬️", "Breathe", "2 calm minutes", Modifier.weight(1f)) { onOpen("calm") }
+                Tile("🌬️", "Breathe", "1 to 5 calm minutes", Modifier.weight(1f)) { onOpen("calm") }
             }
         }
         item { GoalSection() }

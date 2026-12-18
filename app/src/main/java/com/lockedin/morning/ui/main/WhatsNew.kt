@@ -60,6 +60,9 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(85, listOf(
+            Item("🧘", "Calm", "Study → Calm, or You → Calm. Pick a breathing pattern and a length, and follow the circle. Each day, tell the app how you feel about your exams. The answer stays on your phone. A graph shows the last 14 days."),
+        )),
         Note(84, listOf(
             Item("⏱️", "Past paper", "On an exam page, tap Past paper. Set the time and the marks, and write a real paper on paper. The phone shows the time left and the mark that you should be at. When you finish, type your score to see how you do over time."),
         )),
@@ -293,6 +296,7 @@ object WhatsNew {
             Item("📅", "Exam season", "With 2 or more exams, Study → Coming up shows all of them on one time line. Green is the share of chapters done. The line is today."),
             Item("📅", "Your study days", "On an exam page, one square for each day to the exam. Green: you studied for it. Gold: the exam."),
             Item("📄", "Revision sheet", "On an exam page, tap Revision sheet. You get a PDF with all the cards of the exam. Fold it on the line to test yourself."),
+            Item("🧘", "Calm", "Breathe with a circle that grows and shrinks, and tell the app how you feel about your exams. It reminds you when an exam is near. The answers stay on your phone."),
             Item("⏱️", "Past paper", "On an exam page, tap Past paper. The phone times a real paper and shows the mark that you should be at. Type your score at the end and see it grow."),
             Item("🗓️", "Week plan", "Study → Coming up → Week. It shows the next 7 days with your classes and your study blocks. Tap Add to your calendar to send them to your calendar app."),
             Item("🎒", "Exam-day kit", "On an exam page, tap Exam-day kit. Tick each thing that you pack. On the day before the exam, Today tells you what is left."),

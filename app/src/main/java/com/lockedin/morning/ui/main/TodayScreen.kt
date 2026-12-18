@@ -136,6 +136,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
         }.map { it to com.lockedin.morning.learn.Kit.packed(it.id).let { (a, b) -> b - a } }.filter { it.second > 0 }
     }
     val examTell = watch { com.lockedin.morning.learn.Exams.toTell() }
+    val calmDue = watch { com.lockedin.morning.learn.Calm.due(Time.todayDate(), com.lockedin.morning.learn.Exams.all(), com.lockedin.morning.learn.Calm.today() != null) }
     var telling by remember { mutableStateOf<com.lockedin.morning.learn.Exams.Exam?>(null) }
     val plan = planOf(sessions, min)
     val list = rememberLazyListState()
@@ -159,6 +160,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
             }
             if (waits.any) part { RoomCards(waits) }
             examTell.firstOrNull()?.let { e -> part { Banner("How did ${e.title} go?", "Tell the app in 10 seconds. Your next exam goes better.", tone.Sky, "Tell") { telling = e } } }
+            if (calmDue) part { Banner("Exams soon. How do you feel?", "Tell the app in 5 seconds. A short breathing session can help.", tone.Sky, "Check in") { onGrow("calm") } }
             examToday.forEach { e -> part { Banner("${e.title} exam today", "Warm up for 5 minutes with its hardest cards.", tone.Gold, "Warm up") { onGrow("warmup/${e.id}") } } }
             examTomorrow.forEach { e -> part { Banner("${e.title} exam tomorrow", "Cram its cards tonight. Missed cards come back until you know them.", tone.Gold, "Cram") { onGrow("cram/${e.id}") } } }
             kitLeft.forEach { (e, left) -> part { Banner("Pack for ${e.title}", "$left ${if (left == 1) "thing is" else "things are"} not in your bag yet.", tone.Sky, "Pack") { onGrow("kit/${e.id}") } } }

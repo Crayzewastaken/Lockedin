@@ -253,6 +253,8 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     /** The day you last used an idea from a lesson, and the day you last did a breathing session. */
     var ideaDay by str("")
     var calmDay by str("")
+    /** Calm (see learn/Calm.kt): JSON of the daily stress check-ins, day to 1..5. Stays on the phone. */
+    var stress by str("")
 
     // ---------- Weekly report notification
     var weeklyReport by bool(true)
