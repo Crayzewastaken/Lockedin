@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.lock
 
+import com.lockedin.morning.ui.theme.tone
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -57,7 +58,6 @@ import com.lockedin.morning.guard.StudyService
 import com.lockedin.morning.ui.main.chosenSubject
 import com.lockedin.morning.ui.main.studySubjects
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.Ring
 import com.lockedin.morning.ui.theme.SelectChip
@@ -144,15 +144,11 @@ private fun Running() {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(72.dp))
-        val color = if (resting) Brand.Sky else if (running) Brand.Mint else if (silent && live.mic == Study.Mic.BLOCKED) Brand.Gold else Brand.Rose
-        Ring(if (resting) pause / (Study.breakMin(App.lock.studyEvery) * 60f) else 1f - left / goal.toFloat(), Modifier.size(230.dp), color = color, stroke = 12.dp) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(if (resting) "☕" else subject.substringBefore(' ').ifBlank { "📖" }, fontSize = 30.sp)
-                Text(Time.clock(if (resting) pause else left), style = MaterialTheme.typography.displayMedium)
-                Text(if (resting) "break" else if (running) "left" else "stopped", style = MaterialTheme.typography.labelLarge, color = if (running || resting) extra.muted else color)
-            }
+        val color = if (resting) tone.Sky else if (running) tone.Gold else tone.Rose
+        com.lockedin.morning.ui.main.SunTimer(if (resting) 1f - pause / (Study.breakMin(App.lock.studyEvery) * 60f) else 1f - left / goal.toFloat(), color, still = !running && !resting) {
+            Text(if (resting) "break" else if (running) "left" else "stopped", style = MaterialTheme.typography.titleMedium, color = if (running || resting) extra.muted else color, modifier = Modifier.padding(top = 24.dp))
+            Text(Time.clock(if (resting) pause else left), style = MaterialTheme.typography.displayLarge)
         }
-        Spacer(Modifier.height(18.dp))
         Text(if (resting) "Take a break" else subject.substringAfter(' '), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
         val (title, text) = when {
             resting -> "${Time.clock(left)} of study left" to "Stand up, drink water and look far away. The phone stays locked, so your eyes can rest too."
@@ -169,7 +165,7 @@ private fun Running() {
         }
         Text(title, color = color, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
         Text(text, color = extra.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
-        if (!resting && next > 0) Text("Break in $next min", style = MaterialTheme.typography.labelLarge, color = Brand.Sky, modifier = Modifier.padding(top = 10.dp))
+        if (!resting && next > 0) Text("Break in $next min", style = MaterialTheme.typography.labelLarge, color = tone.Sky, modifier = Modifier.padding(top = 10.dp))
         com.lockedin.morning.ui.main.FriendTimer(Modifier.padding(top = 18.dp))
         if (resting) {
             Spacer(Modifier.height(20.dp))
@@ -265,7 +261,7 @@ private fun Due() {
     val snoozes = Study.snoozesLeft()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Spacer(Modifier.height(90.dp))
-        Text("📖", fontSize = 56.sp)
+        com.lockedin.morning.ui.theme.Medal("📖")
         Text("Time to study", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.padding(top = 10.dp))
         Text("${(left + 59) / 60} min, without your phone. It opens when the time is done.", color = extra.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(20.dp))
@@ -273,7 +269,7 @@ private fun Due() {
             studySubjects().forEach { SelectChip(Study.label(it), it == subject) { s.studySubject = it } }
         }
         Spacer(Modifier.height(24.dp))
-        val kinds = listOf(Study.SILENT to "🤫 Start silent study", Study.TIMER to "⏱️ Start the plain timer").sortedBy { it.first != s.studyKind }
+        val kinds = listOf(Study.SILENT to "Start silent study", Study.TIMER to "Start the plain timer").sortedBy { it.first != s.studyKind }
         BigButton(kinds[0].second) { start(kinds[0].first, subject, left) }
         Spacer(Modifier.height(10.dp))
         GhostButton(kinds[1].second) { start(kinds[1].first, subject, left) }

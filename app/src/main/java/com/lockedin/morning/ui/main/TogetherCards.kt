@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import android.content.Intent
 import android.os.SystemClock
 import android.widget.Toast
@@ -51,7 +52,6 @@ import com.lockedin.morning.guard.Together
 import com.lockedin.morning.ui.lock.rememberStudyStart
 import com.lockedin.morning.ui.theme.AppCard
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.Ring
 import com.lockedin.morning.ui.theme.SelectChip
 import com.lockedin.morning.ui.theme.extra
@@ -227,7 +227,7 @@ fun AskDialog(minutes: Int, kind0: String, friend: String? = null, onFriends: ()
                         SelectChip("🤫 Silent study", kind == Study.SILENT) { kind = Study.SILENT }
                         SelectChip("⏱️ Plain timer", kind == Study.TIMER) { kind = Study.TIMER }
                     }
-                    if (friends != null) error?.let { Text(it, color = Brand.Rose, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp)) }
+                    if (friends != null) error?.let { Text(it, color = tone.Rose, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp)) }
                 }
             }
         },
@@ -264,8 +264,8 @@ fun FriendTimer(modifier: Modifier = Modifier) {
     LaunchedEffect(Unit) { while (true) { now = SystemClock.elapsedRealtime(); delay(1000) } }
     val f = Together.friend(r, now)
     val color = when (f.state) {
-        Together.Is.RUNS, Together.Is.DONE -> Brand.Mint
-        Together.Is.STOPPED, Together.Is.LEFT -> Brand.Rose
+        Together.Is.RUNS, Together.Is.DONE -> tone.Mint
+        Together.Is.STOPPED, Together.Is.LEFT -> tone.Rose
         else -> extra.muted
     }
     val left = Time.clock(r.sec - f.sec)
@@ -277,11 +277,11 @@ fun FriendTimer(modifier: Modifier = Modifier) {
                 Text(r.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text(when (f.state) {
                     Together.Is.COMING -> "Not here yet"
-                    Together.Is.RUNS -> "Studying · $left left"
-                    Together.Is.STOPPED -> "Timer stopped · $left left"
+                    Together.Is.RUNS -> "Studying, $left left"
+                    Together.Is.STOPPED -> "Timer stopped, $left left"
                     Together.Is.DONE -> "Done ✓ ${r.sec / 60} min"
                     Together.Is.LEFT -> "Stopped early, after " + if (f.sec < 60) "${f.sec} s" else "${f.sec / 60} of ${r.sec / 60} min"
-                    Together.Is.LOST -> "No signal · $left left"
+                    Together.Is.LOST -> "No signal, $left left"
                 }, style = MaterialTheme.typography.bodySmall, color = color)
             }
         }

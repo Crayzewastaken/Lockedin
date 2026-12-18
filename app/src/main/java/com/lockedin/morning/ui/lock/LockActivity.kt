@@ -83,6 +83,7 @@ class LockActivity : ComponentActivity() {
         setContent {
             LockTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    com.lockedin.morning.ui.main.LockSky(com.lockedin.morning.core.Time.minuteOfDay())
                     val d = done
                     if (d != null) {
                         var recall by remember(d) { mutableStateOf(false) }
@@ -188,7 +189,7 @@ class LockActivity : ComponentActivity() {
         runOnUiThread {
             val n = App.lock.studyStops
             val quiet = if (!Study.silent()) "" else when (n) { 0 -> " The room was quiet all the time."; 1 -> " Voices stopped the timer once."; else -> " Voices stopped the timer $n times." }
-            if (route.screen == Guard.SCREEN_STUDY) done = DoneInfo("📖", "Study done", "${row.sec / 60} min · ${row.subject}.$quiet", xp, study = row)
+            if (route.screen == Guard.SCREEN_STUDY) done = DoneInfo("📖", "Study done", "${row.sec / 60} min of ${com.lockedin.morning.ui.theme.splitPic(row.subject).second}.$quiet", xp, study = row)
         }
     }
 
@@ -209,6 +210,8 @@ class LockActivity : ComponentActivity() {
 
     @Suppress("DEPRECATION")
     private fun hideBars() {
+        // The sky goes up to the edge, also next to the camera.
+        if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= 30) android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS else android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
         if (Build.VERSION.SDK_INT >= 30) {
             window.insetsController?.let {
                 it.hide(WindowInsets.Type.systemBars())

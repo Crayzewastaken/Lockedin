@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
@@ -41,7 +42,6 @@ import com.lockedin.morning.learn.Ai
 import com.lockedin.morning.learn.Recall
 import com.lockedin.morning.ui.theme.AppCard
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.extra
 import kotlinx.coroutines.launch
@@ -95,7 +95,7 @@ fun RecallForm(row: StudySession, modifier: Modifier = Modifier, onClose: () -> 
             CheckCards(list, error, { cards = it }) { good ->
                 // The save also finishes when a lock closes this screen.
                 App.scope.launch { Recall.save(row, text, good) }
-                Toast.makeText(ctx, "Saved · +${Recall.XP} XP. Your cards are in Review.", Toast.LENGTH_LONG).show()
+                Toast.makeText(ctx, "Saved, +${Recall.XP} XP. Your cards are in Review.", Toast.LENGTH_LONG).show()
                 onClose()
             }
         }
@@ -110,13 +110,13 @@ fun CheckCards(list: List<Recall.QA>, error: String?, onChange: (List<Recall.QA>
     val good = list.filter { it.front.isNotBlank() && it.back.isNotBlank() }
     Text("Check your cards", style = MaterialTheme.typography.headlineMedium)
     Text("Correct them if you need to. They come back in Review just before you forget them.", color = extra.muted, modifier = Modifier.padding(top = 6.dp))
-    error?.let { Text("The AI did not write the cards ($it). The app made simple ones.", style = MaterialTheme.typography.bodySmall, color = Brand.Gold, modifier = Modifier.padding(top = 8.dp)) }
+    error?.let { Text("The AI did not write the cards ($it). The app made simple ones.", style = MaterialTheme.typography.bodySmall, color = tone.Gold, modifier = Modifier.padding(top = 8.dp)) }
     Spacer(Modifier.height(14.dp))
     list.forEachIndexed { i, c ->
         fun edit(n: Recall.QA) { onChange(list.toMutableList().also { it[i] = n }) }
         AppCard(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("CARD ${i + 1}", style = MaterialTheme.typography.labelSmall, color = extra.muted, modifier = Modifier.weight(1f))
+                Text("Card ${i + 1}", style = MaterialTheme.typography.labelLarge, color = extra.muted, modifier = Modifier.weight(1f))
                 IconButton(onClick = { onChange(list.filterIndexed { k, _ -> k != i }) }, Modifier.size(32.dp)) { Icon(Icons.Rounded.Close, "Remove card ${i + 1}", tint = extra.muted) }
             }
             OutlinedTextField(c.front, { edit(c.copy(front = it.take(400))) }, Modifier.fillMaxWidth(), label = { Text("Question") })

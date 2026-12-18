@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,7 +47,6 @@ import androidx.compose.ui.unit.dp
 import com.lockedin.morning.core.Time
 import com.lockedin.morning.learn.Report
 import com.lockedin.morning.ui.theme.AppCard
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.SectionTitle
 import com.lockedin.morning.ui.theme.extra
 import java.time.format.TextStyle
@@ -60,7 +60,7 @@ fun ReportScreen(onBack: () -> Unit) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Weekly report") },
+                title = { Text("Weekly report", style = MaterialTheme.typography.headlineMedium) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
                 actions = {
                     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -112,7 +112,7 @@ fun ReportScreen(onBack: () -> Unit) {
                 AppCard(Modifier.fillMaxWidth()) {
                     PairBars(w.days)
                     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Legend(Brand.Mint, "Learning"); Spacer(Modifier.width(16.dp)); Legend(Brand.Rose, "Distracting apps")
+                        Legend(tone.Mint, "Learning"); Spacer(Modifier.width(16.dp)); Legend(tone.Rose, "Distracting apps")
                     }
                 }
             }
@@ -123,10 +123,10 @@ fun ReportScreen(onBack: () -> Unit) {
                     w.apps.forEach { a ->
                         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(a.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${Time.hm(a.sec.toLong())} · ${a.opens} opens", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                            Text("${Time.hm(a.sec.toLong())}, ${a.opens} opens", style = MaterialTheme.typography.bodySmall, color = extra.muted)
                         }
                         Box(Modifier.padding(top = 4.dp, bottom = 4.dp).fillMaxWidth().height(6.dp).clip(CircleShape).background(extra.stroke)) {
-                            Box(Modifier.fillMaxWidth(a.sec.toFloat() / max).height(6.dp).clip(CircleShape).background(Brand.Rose))
+                            Box(Modifier.fillMaxWidth(a.sec.toFloat() / max).height(6.dp).clip(CircleShape).background(tone.Rose))
                         }
                     }
                 }
@@ -142,15 +142,15 @@ private fun Headline(w: Report.Week) {
     val c = Report.change(w.now.distractSec, w.before.distractSec)
     val (title, color) = when {
         c == null -> "Your first week" to MaterialTheme.colorScheme.primary
-        c <= -5 -> "${-c}% less screen time" to Brand.Mint
-        c >= 5 -> "$c% more screen time" to Brand.Rose
+        c <= -5 -> "${-c}% less screen time" to tone.Mint
+        c >= 5 -> "$c% more screen time" to tone.Rose
         else -> "Steady week" to MaterialTheme.colorScheme.primary
     }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(color.copy(alpha = 0.13f)).padding(18.dp)) {
-        Text("LAST 7 DAYS", style = MaterialTheme.typography.labelMedium, color = extra.muted)
+        Text("Last 7 days", style = MaterialTheme.typography.titleSmall, color = extra.muted)
         Text(title, style = MaterialTheme.typography.headlineSmall, color = color, fontWeight = FontWeight.Bold)
         Text(Report.headline(w), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-        Text("${w.now.activeDays} of 7 days with a lesson or 10+ reviews · ${w.now.xp} XP", style = MaterialTheme.typography.bodySmall,
+        Text("${w.now.activeDays} of 7 days with a lesson or 10+ reviews, ${w.now.xp} XP", style = MaterialTheme.typography.bodySmall,
             color = extra.muted, modifier = Modifier.padding(top = 6.dp))
     }
 }
@@ -165,7 +165,7 @@ private fun StatTile(label: String, value: String, change: Int?, higherIsBetter:
         if (change != null) {
             val good = if (higherIsBetter) change >= 0 else change <= 0
             Text("${if (change >= 0) "▲" else "▼"} ${kotlin.math.abs(change)}% vs last week", style = MaterialTheme.typography.labelSmall,
-                color = if (change == 0) extra.muted else if (good) Brand.Mint else Brand.Rose)
+                color = if (change == 0) extra.muted else if (good) tone.Mint else tone.Rose)
         } else Text("No data last week", style = MaterialTheme.typography.labelSmall, color = extra.muted)
     }
 }
@@ -177,8 +177,8 @@ private fun PairBars(days: List<Report.Day>) {
     Row(Modifier.fillMaxWidth().height(130.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
         days.forEach { d ->
             Row(Modifier.weight(1f).fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.Bottom) {
-                Box(Modifier.weight(1f).fillMaxHeight((d.learnSec.toFloat() / max).coerceAtLeast(0.02f)).clip(RoundedCornerShape(4.dp)).background(Brand.Mint))
-                Box(Modifier.weight(1f).fillMaxHeight((d.distractSec.toFloat() / max).coerceAtLeast(0.02f)).clip(RoundedCornerShape(4.dp)).background(Brand.Rose))
+                Box(Modifier.weight(1f).fillMaxHeight((d.learnSec.toFloat() / max).coerceAtLeast(0.02f)).clip(RoundedCornerShape(4.dp)).background(tone.Mint))
+                Box(Modifier.weight(1f).fillMaxHeight((d.distractSec.toFloat() / max).coerceAtLeast(0.02f)).clip(RoundedCornerShape(4.dp)).background(tone.Rose))
             }
         }
     }
@@ -203,7 +203,7 @@ private fun Reasons(reasons: List<Pair<String, Int>>) {
     AppCard(Modifier.fillMaxWidth()) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             reasons.forEach { (r, n) ->
-                Text("$r · $n", style = MaterialTheme.typography.labelLarge,
+                Text("$r, $n", style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(extra.cardHigh).padding(horizontal = 12.dp, vertical = 8.dp))
             }
         }

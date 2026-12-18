@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.lock
 
+import com.lockedin.morning.ui.theme.tone
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -63,7 +64,6 @@ import com.lockedin.morning.learn.Ai
 import com.lockedin.morning.learn.Lessons
 import com.lockedin.morning.learn.Progress
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.Pill
 import com.lockedin.morning.ui.theme.Thumb
@@ -120,7 +120,7 @@ private fun Picking(onExit: () -> Unit) {
                 Text("Finding today's lesson…", style = MaterialTheme.typography.titleLarge)
                 Text("Picking a fresh video from your channels.", color = extra.muted, modifier = Modifier.padding(top = 6.dp))
             } else {
-                Text("📡", fontSize = 48.sp)
+                com.lockedin.morning.ui.theme.Medal("📡")
                 Spacer(Modifier.height(12.dp))
                 Text("Couldn't find a video", style = MaterialTheme.typography.titleLarge)
                 Text(error!!, color = extra.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
@@ -219,8 +219,8 @@ private fun VideoPhase(onExit: () -> Unit) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val behind = state.furthest - state.current > 5
                         Text(
-                            if (behind) "${Time.clock(state.current.toInt())} · furthest ${Time.clock(state.furthest.toInt())}"
-                            else "${Time.clock(state.furthest.toInt())} / ${Time.clock(d)} · ${Time.clock((d - state.furthest.toInt()).coerceAtLeast(0))} left",
+                            if (behind) "${Time.clock(state.current.toInt())}, furthest ${Time.clock(state.furthest.toInt())}"
+                            else "${Time.clock(state.furthest.toInt())} / ${Time.clock(d)}, ${Time.clock((d - state.furthest.toInt()).coerceAtLeast(0))} left",
                             color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f),
                         )
                         PackBadge(packState.first == videoId, packState.second)
@@ -261,9 +261,9 @@ private fun VideoPhase(onExit: () -> Unit) {
 private fun PackBadge(mine: Boolean, s: Lessons.PackState) {
     val (text, color) = when {
         !mine -> "Preparing quiz" to Color.White.copy(alpha = 0.6f)
-        s is Lessons.PackState.Ready -> "Quiz ready ✓" to Brand.Mint
+        s is Lessons.PackState.Ready -> "Quiz ready ✓" to tone.Mint
         s is Lessons.PackState.Working -> "Writing quiz…" to Color.White.copy(alpha = 0.7f)
-        s is Lessons.PackState.Failed -> "Quiz will retry" to Brand.Gold
+        s is Lessons.PackState.Failed -> "Quiz will retry" to tone.Gold
         else -> "Preparing quiz" to Color.White.copy(alpha = 0.6f)
     }
     Text(text, color = color, style = MaterialTheme.typography.labelMedium)
@@ -294,11 +294,11 @@ private fun Intro(onExit: () -> Unit, onStart: () -> Unit) {
             val unit = remember(genre) {
                 com.lockedin.morning.learn.Paths.current()?.takeIf { genre.startsWith("path:${it.id}:") }?.let { p ->
                     val i = genre.substringAfterLast(':').toIntOrNull() ?: 0
-                    "${p.title.uppercase()} · UNIT ${i + 1} OF ${p.units.size}"
+                    "${p.title}, unit ${i + 1} of ${p.units.size}"
                 }
             }
-            Text(unit ?: if (l.videosDone > 0) "NEXT VIDEO · ${l.videosDone + 1} OF ${s.videosPerSession}" else "TODAY'S LESSON",
-                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(unit ?: if (l.videosDone > 0) "Next video, ${l.videosDone + 1} of ${s.videosPerSession}" else "Today's lesson",
+                style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(14.dp))
             Thumb(l.videoId, Modifier.fillMaxWidth(), corner = 22.dp)
             Spacer(Modifier.height(18.dp))
@@ -306,9 +306,9 @@ private fun Intro(onExit: () -> Unit, onStart: () -> Unit) {
             Text(l.videoChannel, color = extra.muted, modifier = Modifier.padding(top = 4.dp))
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (l.videoDuration > 0) Pill("⏱ ${Time.hm(l.videoDuration.toLong())}")
-                Pill("🧠 ${Lessons.quizCount(l.videoDuration)} questions", color = Brand.Mint)
-                Pill("⚡ +${(l.videoDuration / 60).coerceAtLeast(1) + 10} XP", color = Brand.Gold)
+                if (l.videoDuration > 0) Pill("${Time.hm(l.videoDuration.toLong())}")
+                Pill("${Lessons.quizCount(l.videoDuration)} questions", color = tone.Mint)
+                Pill("+${(l.videoDuration / 60).coerceAtLeast(1) + 10} XP", color = tone.Gold)
             }
             Spacer(Modifier.height(18.dp))
             Text("Watch to the end, then score ${s.passPercent}% on the quiz.", color = extra.muted)
@@ -342,8 +342,6 @@ private fun QuizPhase(onExit: () -> Unit, onDone: (DoneInfo) -> Unit) {
         }
         is Lessons.PackState.Failed -> LockScaffold(onExit) {
             Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center) {
-                Text("✍️", fontSize = 44.sp)
-                Spacer(Modifier.height(12.dp))
                 Text("Couldn't write the quiz", style = MaterialTheme.typography.titleLarge)
                 Text(st.error, color = extra.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
                 Spacer(Modifier.height(16.dp))
@@ -389,21 +387,22 @@ private fun QuizRunner(pack: Ai.Pack, onExit: () -> Unit, onPassed: (Int, Int) -
             val passed = correct >= need
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
                 Spacer(Modifier.height(80.dp))
-                Text(if (passed) "🎉" else "💪", fontSize = 56.sp)
-                Text(if (passed) "$correct/${qs.size} — passed!" else "$correct/${qs.size} — not yet", style = MaterialTheme.typography.headlineLarge)
-                Text(if (passed) "Nice work." else "You need $need right. Here's what you missed — then go again.",
+                com.lockedin.morning.ui.theme.Medal(if (passed) "🎉" else "🔁", tint = if (passed) tone.Mint else tone.Gold)
+                Spacer(Modifier.height(14.dp))
+                Text(if (passed) "$correct of ${qs.size} right" else "$correct of ${qs.size}, not yet", style = MaterialTheme.typography.headlineLarge)
+                Text(if (passed) "You passed the quiz." else "You need $need right. Read what you missed, then try again.",
                     color = extra.muted, modifier = Modifier.padding(top = 6.dp))
                 Spacer(Modifier.height(18.dp))
                 missed.forEach { q ->
                     Column(Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(16.dp)).background(extra.card).padding(14.dp)) {
                         Text(q.q, style = MaterialTheme.typography.titleSmall)
-                        Text("Answer: ${q.options[q.answer]}", color = Brand.Mint, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                        Text("Answer: ${q.options[q.answer]}", color = tone.Mint, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
                         if (q.explain.isNotBlank()) Text(q.explain, color = extra.muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
                         if (q.at.isNotBlank() && q.at !in q.explain) Text("At ${q.at} in the video", color = extra.muted, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
                 Spacer(Modifier.height(16.dp))
-                if (passed) BigButton("Continue", color = Brand.Mint, textColor = Color(0xFF00281A)) { onPassed(correct, qs.size) }
+                if (passed) BigButton("Continue", color = tone.Mint) { onPassed(correct, qs.size) }
                 else BigButton("Try again") { l.quizRound = round + 1; round++ }
                 Spacer(Modifier.height(24.dp))
             }
@@ -414,7 +413,7 @@ private fun QuizRunner(pack: Ai.Pack, onExit: () -> Unit, onPassed: (Int, Int) -
             Spacer(Modifier.height(64.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LinearProgressIndicator(progress = { index.toFloat() / qs.size }, modifier = Modifier.weight(1f).height(8.dp).clip(CircleShape),
-                    color = Brand.Mint, trackColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+                    color = tone.Mint, trackColor = MaterialTheme.colorScheme.surfaceContainerHighest)
                 Text("  ${index + 1}/${qs.size}", style = MaterialTheme.typography.labelLarge, color = extra.muted)
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -439,12 +438,12 @@ private fun QuizRunner(pack: Ai.Pack, onExit: () -> Unit, onPassed: (Int, Int) -
                 val right = picked == q.answer
                 Column(
                     Modifier.fillMaxWidth().padding(bottom = 16.dp).clip(RoundedCornerShape(20.dp))
-                        .background((if (right) Brand.Mint else Brand.Rose).copy(alpha = 0.14f)).padding(16.dp),
+                        .background((if (right) tone.Mint else tone.Rose).copy(alpha = 0.14f)).padding(16.dp),
                 ) {
-                    Text(if (right) "Correct!" else "Not quite", color = if (right) Brand.Mint else Brand.Rose, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(if (right) "Correct!" else "Not quite", color = if (right) tone.Mint else tone.Rose, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     if (q.explain.isNotBlank()) Text(q.explain, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
-                    BigButton(if (index == qs.lastIndex) "See result" else "Next", color = if (right) Brand.Mint else Brand.Rose,
-                        textColor = if (right) Color(0xFF00281A) else Color.White) {
+                    BigButton(if (index == qs.lastIndex) "See result" else "Next", color = if (right) tone.Mint else tone.Rose,
+                        textColor = com.lockedin.morning.ui.theme.onColor(if (right) tone.Mint else MaterialTheme.colorScheme.primary)) {
                         if (index == qs.lastIndex) finished = true else index++
                     }
                 }
@@ -458,7 +457,7 @@ enum class OptionState { Idle, Right, Wrong, Faded }
 
 @Composable
 fun OptionRow(text: String, state: OptionState, onClick: () -> Unit) {
-    val color = when (state) { OptionState.Right -> Brand.Mint; OptionState.Wrong -> Brand.Rose; else -> extra.stroke }
+    val color = when (state) { OptionState.Right -> tone.Mint; OptionState.Wrong -> tone.Rose; else -> extra.stroke }
     Box(
         Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(16.dp))
             .background(if (state == OptionState.Right || state == OptionState.Wrong) color.copy(alpha = 0.16f) else extra.card)
@@ -509,7 +508,7 @@ private fun ExplainPhase(onExit: () -> Unit, onDone: (DoneInfo) -> Unit) {
     LockScaffold(onExit) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp)) {
             Spacer(Modifier.height(72.dp))
-            Text(if (isSummary) "WRITE WHAT YOU LEARNED" else "BONUS · EXPLAIN IT BACK", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            Text(if (isSummary) "Write what you learned" else "Bonus: explain it back", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(10.dp))
             Text(if (isSummary) "Summarise the video in your own words." else (pack?.explainPrompt ?: "Explain the main idea in your own words."),
                 style = MaterialTheme.typography.headlineSmall)
@@ -520,7 +519,7 @@ private fun ExplainPhase(onExit: () -> Unit, onDone: (DoneInfo) -> Unit) {
                 value = text, onValueChange = { if (grade == null) text = it }, minLines = 6, modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Type like you're explaining it to a friend…") }, shape = RoundedCornerShape(18.dp),
             )
-            Text("$words words", color = if (words >= minWords) Brand.Mint else extra.muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
+            Text("$words words", color = if (words >= minWords) tone.Mint else extra.muted, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 6.dp))
             Spacer(Modifier.height(16.dp))
             val g = grade
             when {
@@ -536,7 +535,7 @@ private fun ExplainPhase(onExit: () -> Unit, onDone: (DoneInfo) -> Unit) {
                     CircularProgressIndicator(Modifier.size(22.dp)); Spacer(Modifier.width(12.dp)); Text("Grading…")
                 }
                 else -> {
-                    gradeError?.let { Text(it, color = Brand.Gold, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 10.dp)) }
+                    gradeError?.let { Text(it, color = tone.Gold, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(bottom = 10.dp)) }
                     BigButton(if (isSummary || !Ai.configured()) "Submit" else "Submit for feedback", enabled = words >= minWords) {
                         if (isSummary || !Ai.configured() || gradeError != null) {
                             scope.launch { Lessons.saveExplain(videoId, text, null); finish(5) }

@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -102,28 +101,18 @@ private fun Swatch(name: String, brush: Brush, selected: Boolean, pro: Boolean =
     }
 }
 
-/** A tiny "Today" card in the chosen theme. */
+/** A small Today page in the chosen theme. */
 @Composable
 private fun Preview() {
-    val hero = LocalHero.current
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.background)
-            .border(1.dp, extra.stroke, RoundedCornerShape(22.dp)).padding(14.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.LocalFireDepartment, null, tint = extra.streak, modifier = Modifier.size(22.dp))
-            Text(" 12", style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.weight(1f))
-            Text("Level 4", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.clip(CircleShape).background(MaterialTheme.colorScheme.primary).padding(horizontal = 10.dp, vertical = 4.dp))
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(MaterialTheme.colorScheme.background).border(1.dp, extra.stroke, MaterialTheme.shapes.large)) {
+        com.lockedin.morning.ui.main.SkyScene(600, emptyList(), Modifier.fillMaxWidth().height(150.dp)) {
+            Text("Good morning", style = MaterialTheme.typography.headlineSmall, color = Color.White, modifier = Modifier.padding(16.dp))
         }
-        Spacer(Modifier.height(10.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Brush.linearGradient(hero)).padding(14.dp)) {
-            Text("TODAY'S LESSON", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.75f))
-            Text("Watch, recall, remember.", style = MaterialTheme.typography.titleMedium, color = Color.White)
-            Spacer(Modifier.height(8.dp))
-            Text("Start lesson", style = MaterialTheme.typography.labelLarge, color = hero[1], textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White).padding(vertical = 8.dp))
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Start lesson", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary, textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primary).padding(vertical = 10.dp))
+            Text("Review", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)).padding(vertical = 10.dp))
         }
     }
 }

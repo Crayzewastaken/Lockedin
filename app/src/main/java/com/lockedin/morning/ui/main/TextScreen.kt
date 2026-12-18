@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +49,6 @@ import com.lockedin.morning.learn.Texts
 import com.lockedin.morning.ui.theme.AppCard
 import com.lockedin.morning.ui.theme.Bar
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.Ring
 import com.lockedin.morning.ui.theme.SectionTitle
@@ -71,7 +71,7 @@ fun TextsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) = GrowPage("Learn 
         items(all.sortedBy { it.learned.isNotEmpty() }, key = { it.id }) { t ->
             AppCard(Modifier.fillMaxWidth(), onClick = { onOpen("text/${t.id}") }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Ring(t.fraction, Modifier.size(48.dp), color = Brand.Mint, stroke = 5.dp) { Text(if (t.learned.isNotEmpty()) "✓" else "🧠", fontSize = 18.sp, color = Brand.Mint) }
+                    Ring(t.fraction, Modifier.size(48.dp), color = tone.Mint, stroke = 5.dp) { Text(if (t.learned.isNotEmpty()) "✓" else "🧠", fontSize = 18.sp, color = tone.Mint) }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(t.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -119,8 +119,8 @@ fun TextScreen(id: String, onBack: () -> Unit) {
         val part = if (step.part < 0) t.text else t.parts[step.part]
         Column(Modifier.fillMaxSize().padding(pad).imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             if (t.learned.isNotEmpty() && !again && !saying) {
-                AppCard(Modifier.fillMaxWidth(), color = Brand.Mint.copy(alpha = 0.14f)) {
-                    Text("You know it by heart", style = MaterialTheme.typography.titleLarge, color = Brand.Mint)
+                AppCard(Modifier.fillMaxWidth(), color = tone.Mint.copy(alpha = 0.14f)) {
+                    Text("You know it by heart", style = MaterialTheme.typography.titleLarge, color = tone.Mint)
                     Text("It comes back in Review just before you would forget it.", style = MaterialTheme.typography.bodyMedium)
                 }
                 Spacer(Modifier.height(16.dp))
@@ -130,8 +130,8 @@ fun TextScreen(id: String, onBack: () -> Unit) {
                 Spacer(Modifier.height(10.dp))
                 GhostButton("Learn it again from the start") { Texts.setStep(id, 0); again = true }
             } else {
-                Bar((t.step + 1) / t.steps.size.toFloat(), color = Brand.Mint)
-                Text("Step ${t.step + 1} of ${t.steps.size}" + if (step.part >= 0) " · part ${step.part + 1} of ${t.parts.size}" else if (t.parts.size > 1) " · the whole text" else "",
+                Bar((t.step + 1) / t.steps.size.toFloat(), color = tone.Mint)
+                Text("Step ${t.step + 1} of ${t.steps.size}" + if (step.part >= 0) ", part ${step.part + 1} of ${t.parts.size}" else if (t.parts.size > 1) ", the whole text" else "",
                     style = MaterialTheme.typography.labelMedium, color = extra.muted, modifier = Modifier.padding(top = 8.dp, bottom = 14.dp))
                 if (step.show == Texts.Show.NONE) Say(t, onFail = { Texts.setStep(id, t.step - 1) }, onBack = onBack, onAgain = { again = false })
                 else {
@@ -149,7 +149,7 @@ fun TextScreen(id: String, onBack: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(30.dp))
-            GhostButton(if (sure) "Tap again to delete" else "Delete this text", color = Brand.Rose) { if (sure) { Texts.remove(id); onBack() } else sure = true }
+            GhostButton(if (sure) "Tap again to delete" else "Delete this text", color = tone.Rose) { if (sure) { Texts.remove(id); onBack() } else sure = true }
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -166,7 +166,7 @@ private fun Words(text: String, show: Texts.Show) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         words.forEachIndexed { i, w ->
             if (!gone[i]) Text(w, style = style)
-            else if (i in open) Text(w, style = style, color = Brand.Gold)
+            else if (i in open) Text(w, style = style, color = tone.Gold)
             else {
                 val first = if (show == Texts.Show.LETTERS) w.indexOfFirst { it.isLetterOrDigit() } + 1 else 0
                 Box(Modifier.clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).clickable { open = open + i }.padding(horizontal = 4.dp)
@@ -203,16 +203,16 @@ private fun Say(t: Texts.Text, onFail: () -> Unit, onBack: () -> Unit, onAgain: 
     }
     val percent = Texts.percent(r)
     val pass = percent >= Texts.PASS
-    Text(if (pass) "You know it: $percent%" else "Almost: $percent%", style = MaterialTheme.typography.headlineSmall, color = if (pass) Brand.Mint else Brand.Gold)
+    Text(if (pass) "You know it: $percent%" else "Almost: $percent%", style = MaterialTheme.typography.headlineSmall, color = if (pass) tone.Mint else tone.Gold)
     Text(if (pass) (if (xp > 0) "+$xp XP. " else "") + "It comes back in Review, so you do not forget it." else "You need ${Texts.PASS}%. The red words were not there, or not in the right place.",
         style = MaterialTheme.typography.bodyMedium, color = extra.muted)
     Spacer(Modifier.height(14.dp))
     val words = Texts.words(t.text)
     Text(buildAnnotatedString {
-        words.forEachIndexed { i, w -> if (i > 0) append(" "); if (r[i]) append(w) else withStyle(SpanStyle(color = Brand.Rose, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) { append(w) } }
+        words.forEachIndexed { i, w -> if (i > 0) append(" "); if (r[i]) append(w) else withStyle(SpanStyle(color = tone.Rose, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)) { append(w) } }
     }, style = MaterialTheme.typography.titleLarge)
     Spacer(Modifier.height(20.dp))
-    if (pass) BigButton("Done", color = Brand.Mint) { onAgain(); onBack() }
+    if (pass) BigButton("Done", color = tone.Mint) { onAgain(); onBack() }
     else {
         BigButton("Try again") { said = ""; ok = null }
         Spacer(Modifier.height(10.dp))

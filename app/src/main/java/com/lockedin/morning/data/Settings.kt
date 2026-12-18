@@ -86,8 +86,8 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var pathLibrary by str("[]")
     /** system | light | dark | black */
     var themeMode by str("system")
-    /** iris | ocean | forest | sunset | rose | teal | gold | dynamic */
-    var accent by str("iris")
+    /** dawn | iris | ocean | forest | sunset | rose | teal | gold | dynamic */
+    var accent by str("dawn")
     var name by str("")
     /** Master switch. Off = no lesson lock, no gate, no focus blocking. */
     var enabled by bool(true)
@@ -215,6 +215,13 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     /** Minutes of study a day, at most. */
     var planMost by int(120)
     var planTell by bool(true)
+    /** Homework (JSON, see learn/Homework.kt). */
+    var homework by str("[]")
+    /** The hour at which you study best, or -1 (see learn/Hours.kt). The plan puts hard work there, if [planPeak]. */
+    var bestHour by int(-1)
+    var planPeak by bool(true)
+    /** The topics that you explained today: the day, then the ids. */
+    var explained by str("")
     /** Read aloud: seconds to think, the speed in percent, and how many cards. */
     var listenThink by int(5)
     var listenSpeed by int(100)
@@ -357,6 +364,8 @@ class LockState(ctx: Context) : KvStore(ctx, "lock") {
     var studyPlanFrom by int(0)
     /** The exam and the chapter of this session: "id\nchapter" (empty = none). */
     var studyExam by str("")
+    /** The homework of this session (its id, or empty). */
+    var studyTask by str("")
     /** Time that already counts, and since when the clock runs (elapsedRealtime; 0 = it is stopped). */
     var studyAccMs by long(0L)
     var studySince by long(0L)

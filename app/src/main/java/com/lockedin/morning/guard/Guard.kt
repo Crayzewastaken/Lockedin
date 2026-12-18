@@ -139,7 +139,7 @@ object Guard {
         if (completed) {
             com.lockedin.morning.core.Haptics.tick(App.ctx)
             com.lockedin.morning.core.ReminderWorker.notify(App.ctx, "✅ Focus done: $mins min",
-                if (l.focusTask.isNotBlank()) "${l.focusTask} · +$xp XP" else "+$xp XP. Take a short break.", id = 17)
+                if (l.focusTask.isNotBlank()) "${l.focusTask}, +$xp XP" else "+$xp XP. Take a short break.", id = 17)
         }
         l.focusUntil = 0L
         l.focusStartedAt = 0L
@@ -214,7 +214,7 @@ object Guard {
         if (focusActive()) endFocus(false, alert = false)
         scheduleActive()?.let { l.scheduleSkipUntil = Schedules.endsAt(it) }
         l.exitWaitUntil = 0L
-        Progress.log("exit", "Emergency exit", reason + if (pauseHours > 0) " · paused ${pauseHours}h" else "")
+        Progress.log("exit", "Emergency exit", reason + if (pauseHours > 0) ", paused ${pauseHours}h" else "")
     }
 
     fun pause(hours: Int) {

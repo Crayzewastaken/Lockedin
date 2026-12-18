@@ -27,6 +27,8 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         cheers()
         recap()
         exam()
+        homework()
+        com.lockedin.morning.learn.Hours.refresh()
         Pro.refresh()
         Pro.autoBackup()
         com.lockedin.morning.learn.Lessons.prefetchAsync()
@@ -52,6 +54,15 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         val n = com.lockedin.morning.learn.Exams.run { notice(Time.todayDate(), coming()) } ?: return
         s.sp.edit().putString("examDay", Time.today()).apply()
         notify(applicationContext, n.first, n.second, open = "study", id = 26)
+    }
+
+    /** Homework that is due tomorrow, today or late. Once a day, from 3pm. */
+    private fun homework() {
+        val s = App.settings
+        if (!s.onboarded || s.isPaused() || Time.hour() !in 15..20 || s.sp.getString("taskDay", "") == Time.today()) return
+        val n = com.lockedin.morning.learn.Homework.run { notice(Time.todayDate(), open()) } ?: return
+        s.sp.edit().putString("taskDay", Time.today()).apply()
+        notify(applicationContext, n.first, n.second, open = "homework", id = 32)
     }
 
     /** New cheers from friends, and keep this phone's numbers on the leaderboard fresh. */
@@ -94,7 +105,7 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         val d = App.db.days().get(Time.today())
         val learn = ((d?.watchSec ?: 0) + (d?.reviews ?: 0) * 10) / 60
         val distract = (d?.distractSec ?: 0) / 60
-        val text = "$learn min learning · $distract min distracting · ${Pickups.today()} pickups"
+        val text = "$learn min learning, $distract min distracting, ${Pickups.today()} pickups"
         // People who use Grow get the evening check-in in the same notice, not a second one.
         val grow = App.db.grow()
         val ask = grow.checkin(Time.today()) == null && (grow.habitsNow().isNotEmpty() || grow.checkinsNow(Time.daysAgo(30)).isNotEmpty())

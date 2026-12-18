@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import android.app.Activity
 import android.content.Intent
 import android.speech.RecognizerIntent
@@ -107,7 +108,7 @@ fun GrowCard(onOpen: (String) -> Unit) {
 
     AppCard(Modifier.fillMaxWidth(), onClick = { onOpen("grow") }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("🌱 Grow", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            com.lockedin.morning.ui.theme.PicText("🌱 Grow", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             Pill("Open")
         }
         if (goal == null && list.isEmpty() && exp == null)
@@ -127,7 +128,7 @@ fun GrowCard(onOpen: (String) -> Unit) {
         val i = idea
         if (i != null && ideaDay != day) Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("💡 Use it today", style = MaterialTheme.typography.labelMedium, color = Brand.Gold)
+                com.lockedin.morning.ui.theme.PicText("💡 Use it today", style = MaterialTheme.typography.labelMedium, color = tone.Gold)
                 Text(i.text, style = MaterialTheme.typography.bodyMedium, maxLines = 4)
             }
             TextButton(onClick = { Grow.ideaDone(i.text) }) { Text("I did it") }
@@ -147,7 +148,7 @@ internal fun HabitRow(h: Habit, done: Boolean, sub: String? = null, onEdit: (() 
             }.padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(26.dp).clip(CircleShape).background(if (done) Brand.Mint else extra.muted.copy(alpha = 0.25f)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(26.dp).clip(CircleShape).background(if (done) tone.Mint else extra.muted.copy(alpha = 0.25f)), contentAlignment = Alignment.Center) {
                 if (done) Text("✓", color = Brand.Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
             Spacer(Modifier.width(12.dp))
@@ -168,7 +169,7 @@ internal fun GrowPage(title: String, onBack: () -> Unit, content: @Composable (P
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(title = { Text(title) },
+            TopAppBar(title = { Text(title, style = MaterialTheme.typography.headlineMedium) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background))
         },
@@ -200,7 +201,7 @@ fun GrowScreen(onBack: () -> Unit, onOpen: (String) -> Unit) = GrowPage("Grow", 
 @Composable
 private fun Tile(emoji: String, title: String, sub: String, modifier: Modifier, onClick: () -> Unit) {
     AppCard(modifier, onClick = onClick) {
-        Text(emoji, fontSize = 26.sp)
+        com.lockedin.morning.ui.theme.Pic(emoji, 26.dp)
         Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp))
         Text(sub, style = MaterialTheme.typography.bodySmall, color = extra.muted)
     }
@@ -232,8 +233,8 @@ private fun GoalSection() {
             Text("Week ${goal.week}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
             Text("$done of ${goal.perWeek} steps", style = MaterialTheme.typography.labelLarge, color = extra.muted)
         }
-        Bar(done.toFloat() / goal.perWeek, color = Brand.Mint)
-        if (goal.learned.isNotBlank()) Text("🔁 ${goal.learned}", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 10.dp))
+        Bar(done.toFloat() / goal.perWeek, color = tone.Mint)
+        if (goal.learned.isNotBlank()) com.lockedin.morning.ui.theme.PicText("🔁 ${goal.learned}", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 10.dp))
         Spacer(Modifier.height(14.dp))
         when {
             goal.reviewDue() -> {
@@ -251,11 +252,11 @@ private fun GoalSection() {
                     Grow.DONE -> "✓ Done today. " + goal.totalDone().let { if (it == 1) "Your first step." else "$it steps in total." }
                     Grow.HARD -> "That step comes back tomorrow, at ${goal.minutes} minutes."
                     else -> "No problem. The same step comes back tomorrow."
-                }, style = MaterialTheme.typography.bodyMedium, color = if (t.result == Grow.DONE) Brand.Mint else MaterialTheme.colorScheme.onSurface)
+                }, style = MaterialTheme.typography.bodyMedium, color = if (t.result == Grow.DONE) tone.Mint else MaterialTheme.colorScheme.onSurface)
                 TextButton(onClick = { Grow.undoToday() }, contentPadding = PaddingValues(0.dp)) { Text("Undo") }
             }
             else -> {
-                Text("TODAY · ${goal.minutes} MIN", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                Text("Today, ${goal.minutes} min", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 Text(goal.steps.getOrElse(goal.next) { "" }, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
                 BigButton("Done", height = 50.dp) { Grow.record(Grow.DONE) }
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -372,7 +373,7 @@ private fun HabitsSection() {
                 h.cue.takeIf { it.isNotBlank() }?.let { "After $it" },
                 if (streak > 1) "🔥 $streak in a row" else null,
                 if (!due) "Not planned today" else null,
-            ).joinToString(" · ").ifBlank { null }
+            ).joinToString(", ").ifBlank { null }
             HabitRow(h, mine.any { it.day == day }, sub) { edit = h }
             HabitWeek(h, mine)
         }
@@ -390,7 +391,7 @@ private fun HabitWeek(h: Habit, done: List<HabitMark>) {
             val d = Time.todayDate().minusDays(n.toLong())
             val on = Time.format(d) in days
             Box(Modifier.size(width = 18.dp, height = 6.dp).clip(CircleShape)
-                .background(if (on) Brand.Mint else extra.muted.copy(alpha = if (Grow.dueOn(h, d) && Time.format(d) >= h.createdDay) 0.35f else 0.12f)))
+                .background(if (on) tone.Mint else extra.muted.copy(alpha = if (Grow.dueOn(h, d) && Time.format(d) >= h.createdDay) 0.35f else 0.12f)))
         }
     }
 }
@@ -428,7 +429,7 @@ private fun HabitDialog(h: Habit, onClose: () -> Unit) {
                             .clickable { name = i.name; emoji = i.emoji; cue = i.cue }.padding(vertical = 10.dp))
                     }
                 } else TextButton(onClick = { App.scope.launch { App.db.grow().upsert(h.copy(archived = true)) }; onClose() },
-                    contentPadding = PaddingValues(0.dp), modifier = Modifier.padding(top = 8.dp)) { Text("Remove habit", color = Brand.Rose) }
+                    contentPadding = PaddingValues(0.dp), modifier = Modifier.padding(top = 8.dp)) { Text("Remove habit", color = tone.Rose) }
             }
         },
         confirmButton = {
@@ -454,7 +455,7 @@ private fun CheckinSection() {
     SectionTitle("Check-in", action = if (saved != null && !open) "Change" else null) { open = true }
     AppCard(Modifier.fillMaxWidth()) {
         if (saved != null && !open) {
-            Text("✓ Checked in today", style = MaterialTheme.typography.titleMedium, color = Brand.Mint)
+            Text("✓ Checked in today", style = MaterialTheme.typography.titleMedium, color = tone.Mint)
             if (saved.note.isNotBlank()) Text("\"${saved.note}\"", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
             WeekFaces(list)
             return@AppCard
@@ -535,7 +536,7 @@ private fun ExperimentSection() {
                 val o = out ?: return@AppCard
                 val text = Grow.resultText(cur.metric, o)
                 Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 8.dp),
-                    color = if (o.verdict == Grow.Verdict.HELPED) Brand.Mint else MaterialTheme.colorScheme.onSurface)
+                    color = if (o.verdict == Grow.Verdict.HELPED) tone.Mint else MaterialTheme.colorScheme.onSurface)
                 Text("You did it on ${cur.did.size} of ${Grow.EXPERIMENT_DAYS} days. One week is a hint, not proof.", style = MaterialTheme.typography.bodySmall, color = extra.muted)
                 Spacer(Modifier.height(12.dp))
                 BigButton("Keep it as a habit", height = 50.dp) {
@@ -546,9 +547,9 @@ private fun ExperimentSection() {
                 Spacer(Modifier.height(8.dp))
                 GhostButton("Finish") { Grow.closeExperiment(text) }
             } else {
-                Text("Day ${cur.dayNumber()} of ${Grow.EXPERIMENT_DAYS} · watching ${cur.metric.label}", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                Text("Day ${cur.dayNumber()} of ${Grow.EXPERIMENT_DAYS}, watching ${cur.metric.label}", style = MaterialTheme.typography.bodySmall, color = extra.muted)
                 Spacer(Modifier.height(8.dp))
-                Bar(cur.dayNumber().toFloat() / Grow.EXPERIMENT_DAYS, color = Brand.Sky)
+                Bar(cur.dayNumber().toFloat() / Grow.EXPERIMENT_DAYS, color = tone.Sky)
                 SwitchRow("I did it today", Time.today() in cur.did) { Grow.markExperiment(it) }
                 out?.takeIf { it.verdict != Grow.Verdict.UNKNOWN }?.let {
                     Text("So far: ${Grow.num(cur.metric, it.before)} → ${Grow.num(cur.metric, it.after)} a day", style = MaterialTheme.typography.bodyMedium)
@@ -597,7 +598,7 @@ private fun ExperimentDialog(onClose: () -> Unit) {
                 base?.takeIf { it < 3 }?.let {
                     Text("The app has $it ${if (it == 1) "day" else "days"} of data on this from the last week. It needs 3 to compare. " +
                         if (metric.checkin) "For a clear result, check in for 3 days first." else "For a clear result, start in ${3 - it} ${if (it == 2) "day" else "days"}.",
-                        style = MaterialTheme.typography.bodySmall, color = Brand.Gold, modifier = Modifier.padding(top = 12.dp))
+                        style = MaterialTheme.typography.bodySmall, color = tone.Gold, modifier = Modifier.padding(top = 12.dp))
                 }
             }
         },
@@ -620,7 +621,7 @@ private fun HelpsSection() {
             n < 8 -> {
                 Text("Check in on ${8 - n} more ${if (n == 7) "day" else "days"} to see what goes with your better days.", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(10.dp))
-                Bar(n / 8f, color = Brand.Gold)
+                Bar(n / 8f, color = tone.Gold)
             }
             l.isNullOrEmpty() -> Text("No clear pattern yet. Keep checking in.", style = MaterialTheme.typography.bodyMedium)
             else -> {
@@ -628,7 +629,7 @@ private fun HelpsSection() {
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Days when ${it.what}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                         Text("${if (it.diff > 0) "+" else "−"}${"%.1f".format(kotlin.math.abs(it.diff))} mood", style = MaterialTheme.typography.labelLarge,
-                            color = if (it.diff > 0) Brand.Mint else Brand.Rose, modifier = Modifier.padding(start = 10.dp))
+                            color = if (it.diff > 0) tone.Mint else tone.Rose, modifier = Modifier.padding(start = 10.dp))
                     }
                 }
                 Text("From $n check-ins, on a scale of 1 to 5. These things happen together. That is not proof that one causes the other.",

@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,7 +43,6 @@ import com.lockedin.morning.data.CardKind
 import com.lockedin.morning.data.VideoStatus
 import com.lockedin.morning.ui.theme.AppCard
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.Pill
 import com.lockedin.morning.ui.theme.SectionTitle
@@ -79,11 +79,11 @@ fun VideoScreen(id: String, onBack: () -> Unit, onQuiz: () -> Unit) {
                     Spacer(Modifier.height(12.dp))
                 }
                 Text(v.title, style = MaterialTheme.typography.headlineSmall)
-                Text(if (study) "Study · ${com.lockedin.morning.core.Time.dayOf(v.completedAt)}" else v.channel, style = MaterialTheme.typography.bodyMedium, color = extra.muted)
+                Text(if (study) "Study, ${com.lockedin.morning.core.Time.dayOf(v.completedAt)}" else v.channel, style = MaterialTheme.typography.bodyMedium, color = extra.muted)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (v.quizTotal > 0) Pill("Quiz ${v.quizScore}/${v.quizTotal}", color = Brand.Mint)
-                    if (v.explainScore >= 0) Pill("Explained ${v.explainScore}/100", color = Brand.Sky)
+                    if (v.quizTotal > 0) Pill("Quiz ${v.quizScore}/${v.quizTotal}", color = tone.Mint)
+                    if (v.explainScore >= 0) Pill("Explained ${v.explainScore}/100", color = tone.Sky)
                     if (cards.isNotEmpty()) Pill("${cards.size} cards")
                 }
                 Spacer(Modifier.height(14.dp))
@@ -95,7 +95,7 @@ fun VideoScreen(id: String, onBack: () -> Unit, onQuiz: () -> Unit) {
                 if (!com.lockedin.morning.learn.Notes.isNote(v.id)) GhostButton("Open on YouTube") { openUrl(ctx, "https://www.youtube.com/watch?v=${v.id}") }
                 if (v.status == VideoStatus.QUEUED) {
                     Spacer(Modifier.height(10.dp))
-                    BigButton("Remove from queue", color = Brand.Rose.copy(alpha = 0.2f), textColor = Brand.Rose, height = 50.dp) {
+                    BigButton("Remove from queue", color = tone.Rose.copy(alpha = 0.2f), textColor = tone.Rose, height = 50.dp) {
                         scope.launch { App.db.videos().delete(v.id); onBack() }
                     }
                 }
@@ -134,11 +134,11 @@ fun VideoScreen(id: String, onBack: () -> Unit, onQuiz: () -> Unit) {
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(extra.card).padding(14.dp)) {
                     Text(if (c.kind == CardKind.MCQ) "QUIZ" else "FLASHCARD", style = MaterialTheme.typography.labelSmall, color = extra.muted)
                     Text(c.front, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp))
-                    Text("→ ${c.back}", style = MaterialTheme.typography.bodyMedium, color = Brand.Mint, modifier = Modifier.padding(top = 6.dp))
+                    Text("→ ${c.back}", style = MaterialTheme.typography.bodyMedium, color = tone.Mint, modifier = Modifier.padding(top = 6.dp))
                 }
             }
             if (study) item {
-                GhostButton(if (sure) "Tap again to delete" else "Delete this note and its cards", color = Brand.Rose) {
+                GhostButton(if (sure) "Tap again to delete" else "Delete this note and its cards", color = tone.Rose) {
                     if (sure) scope.launch { com.lockedin.morning.learn.Recall.delete(v.id); onBack() } else sure = true
                 }
             }

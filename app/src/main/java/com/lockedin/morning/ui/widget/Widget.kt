@@ -8,7 +8,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.layout.size
+import com.lockedin.morning.R
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
@@ -127,14 +132,15 @@ class LockedInWidget : GlanceAppWidget() {
     }
 }
 
-internal val bg = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF181A22))
-internal val fg = ColorProvider(day = Color(0xFF14151B), night = Color(0xFFECECF2))
-internal val muted = ColorProvider(day = Color(0xFF6B6F80), night = Color(0xFFA6A8B8))
-private val flame = ColorProvider(day = Color(0xFFE0681A), night = Color(0xFFFF8A3D))
-internal val mint = ColorProvider(day = Color(0xFF119A62), night = Color(0xFF3DDC97))
-internal val iris = ColorProvider(day = Color(0xFF5A3CE8), night = Color(0xFF7C5CFF))
+internal val bg = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF14213A))
+internal val fg = ColorProvider(day = Color(0xFF14213A), night = Color(0xFFEAF0FA))
+internal val muted = ColorProvider(day = Color(0xFF53627C), night = Color(0xFF9FB0CC))
+private val flame = ColorProvider(day = Color(0xFFB8470E), night = Color(0xFFFF9D5C))
+internal val mint = ColorProvider(day = Color(0xFF0B7A4F), night = Color(0xFF5FD6A0))
+internal val light = ColorProvider(day = Color(0xFF1F4E96), night = Color(0xFFFFC765))
+internal val onLight = ColorProvider(day = Color.White, night = Color(0xFF14213A))
 internal val clearBg = ColorProvider(day = Color(0x66FFFFFF), night = Color(0x66000000))
-internal val track = ColorProvider(day = Color(0x225A3CE8), night = Color(0x337C5CFF))
+internal val track = ColorProvider(day = Color(0x261F4E96), night = Color(0x33FFFFFF))
 
 @Composable
 private fun Content(d: WidgetData) {
@@ -145,9 +151,11 @@ private fun Content(d: WidgetData) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("🔥 ${d.streak}", style = TextStyle(color = flame, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+            Image(ImageProvider(R.drawable.ic_w_flame), "Days in a row", GlanceModifier.size(20.dp), colorFilter = ColorFilter.tint(flame))
+            Text(" ${d.streak}", style = TextStyle(color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold))
             Spacer(GlanceModifier.width(10.dp))
-            Text("⚡ ${d.xp}/${d.goal}", style = TextStyle(color = fg, fontSize = 15.sp, fontWeight = FontWeight.Medium))
+            Image(ImageProvider(R.drawable.ic_w_bolt), "XP today", GlanceModifier.size(18.dp), colorFilter = ColorFilter.tint(light))
+            Text(" ${d.xp} of ${d.goal}", style = TextStyle(color = fg, fontSize = 15.sp, fontWeight = FontWeight.Medium))
             if (wide) {
                 Spacer(GlanceModifier.defaultWeight())
                 if (d.week.isEmpty()) Text("Locked In", style = TextStyle(color = muted, fontSize = 12.sp))
@@ -155,25 +163,25 @@ private fun Content(d: WidgetData) {
                     d.week.forEachIndexed { i, on ->
                         // Glance keeps 10 children per row at most: pad the dots, no spacers.
                         Text("●", GlanceModifier.padding(start = if (i == 0) 0.dp else 3.dp),
-                            style = TextStyle(color = if (on) mint else if (i == 6) muted else track, fontSize = 11.sp))
+                            style = TextStyle(color = if (on) light else if (i == 6) muted else track, fontSize = 11.sp))
                     }
                 }
             } else {
                 Spacer(GlanceModifier.width(10.dp))
-                Text(if (d.lessonDone) "✓" else "•", style = TextStyle(color = if (d.lessonDone) mint else iris, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+                if (d.lessonDone) Image(ImageProvider(R.drawable.ic_w_check), "Lesson done", GlanceModifier.size(18.dp), colorFilter = ColorFilter.tint(mint))
             }
         }
         if (!wide) return@Column
         Spacer(GlanceModifier.height(8.dp))
         LinearProgressIndicator(
             progress = (d.xp.toFloat() / d.goal.coerceAtLeast(1)).coerceIn(0f, 1f),
-            modifier = GlanceModifier.fillMaxWidth().height(6.dp), color = iris, backgroundColor = track,
+            modifier = GlanceModifier.fillMaxWidth().height(6.dp), color = light, backgroundColor = track,
         )
         Spacer(GlanceModifier.height(10.dp))
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(GlanceModifier.defaultWeight()) {
                 Text("Lesson", style = TextStyle(color = muted, fontSize = 11.sp))
-                Text(if (d.lessonDone) "Done ✓" else if (d.lessonSkipped) "Skipped" else "Waiting", style = TextStyle(color = if (d.lessonDone) mint else fg, fontSize = 15.sp, fontWeight = FontWeight.Bold))
+                Text(if (d.lessonDone) "Done" else if (d.lessonSkipped) "Skipped" else "Waiting", style = TextStyle(color = if (d.lessonDone) mint else fg, fontSize = 15.sp, fontWeight = FontWeight.Bold))
             }
             if (d.bankOn) Column(GlanceModifier.defaultWeight()) {
                 Text("Screen-time bank", style = TextStyle(color = muted, fontSize = 11.sp), maxLines = 1)

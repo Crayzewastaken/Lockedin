@@ -32,7 +32,7 @@ Friends uses Firebase Cloud Messaging from Google, so that a notice arrives at o
 
 ## AI
 
-If you add your own AI key, the text of a lesson, your answers, what you write after a study session, the text of a book page that you photograph, your goal and the numbers for the coach go from your phone to that company (Google, Groq, OpenRouter or Anthropic). With Pro and no Gemini key, they go through our server to Google. Our server counts the requests and does not save the text. Check-in notes are never sent.
+If you add your own AI key, the text of a lesson, your answers, what you write after a study session, the text of a book page that you photograph, what you say in Explain it back with the cards of that topic, your goal and the numbers for the coach go from your phone to that company (Google, Groq, OpenRouter or Anthropic). With Pro and no Gemini key, they go through our server to Google. Our server counts the requests and does not save the text. Check-in notes are never sent.
 
 ## Videos and web pages
 

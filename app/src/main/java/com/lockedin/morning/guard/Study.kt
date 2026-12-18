@@ -12,6 +12,7 @@ import com.lockedin.morning.core.ReminderWorker
 import com.lockedin.morning.core.Time
 import com.lockedin.morning.data.StudySession
 import com.lockedin.morning.learn.Exams
+import com.lockedin.morning.learn.Homework
 import com.lockedin.morning.learn.Plans
 import com.lockedin.morning.learn.Progress
 import com.lockedin.morning.ui.lock.LockActivity
@@ -67,12 +68,16 @@ object Study {
     /** The home screen widget asked for a start. The Study page does it. */
     val wantStart = MutableStateFlow(false)
 
+    /** Minutes that another page chose for the Study page. 0 = none. */
+    val wantMin = MutableStateFlow(0)
+
     /** The permission question may open on top of the lock until this time. */
     @Volatile var askUntil = 0L
 
     /** The words for a subject. For a reading plan, the next part: "📖 John 3". A plan that is finished or gone gives the plain subject. */
     fun label(subject: String): String {
         if (subject.startsWith("exam:")) return Exams.byKey(subject)?.label() ?: SUBJECTS[1]
+        if (subject.startsWith("task:")) return Homework.byKey(subject)?.label() ?: SUBJECTS[2]
         if (!subject.startsWith("plan:")) return subject
         val p = Plans.byKey(subject) ?: return SUBJECTS[1]
         return if (p.done) (if (p.kind == Plans.BIBLE) SUBJECTS[0] else "${p.emoji} ${p.title}") else "${p.emoji} ${p.next()}"
@@ -98,6 +103,7 @@ object Study {
         l.studyPlan = plan?.id ?: ""
         l.studyPlanFrom = plan?.pos ?: 0
         l.studyExam = Exams.byKey(subject)?.let { e -> e.open.firstOrNull()?.let { "${e.id}\n${it.name}" } } ?: ""
+        l.studyTask = Homework.byKey(subject)?.id ?: ""
         l.studySubject = label(subject)
         l.studyGoalSec = sec.coerceAtLeast(60)
         l.studyAccMs = 0L
@@ -185,7 +191,7 @@ object Study {
         if (l.studyBreakEnd == 0L) return
         l.studyBreakEnd = 0L
         if (!silent()) resume()
-        if (tell) ReminderWorker.notify(App.ctx, "📖 Back to study", "${Time.clock(leftSec())} left · ${l.studySubject}", open = "study", id = ID_BREAK)
+        if (tell) ReminderWorker.notify(App.ctx, "📖 Back to study", "${Time.clock(leftSec())} left, ${l.studySubject}", open = "study", id = ID_BREAK)
         else App.ctx.getSystemService(android.app.NotificationManager::class.java)?.cancel(ID_BREAK)
     }
 
@@ -212,13 +218,14 @@ object Study {
         val row = StudySession(day = day, t = Time.now(), subject = l.studySubject, kind = l.studyKind, sec = sec, stops = l.studyStops, reached = reached)
         if (done || sec >= 60) {
             App.scope.launch { App.db.study().insert(row) }
+            if (l.studyTask.isNotEmpty()) Homework.add(l.studyTask, mins)
             Progress.bump { it.copy(focusMin = it.focusMin + mins, xp = it.xp + xp) }
         }
         Progress.log("study", if (done) "Study done: $mins min (+$xp XP)" else "Study ended early: $mins min", l.studySubject)
         if (done) {
             Dates.studied(l.studyDaySec)
             Haptics.tick(App.ctx)
-            ReminderWorker.notify(App.ctx, "✅ Study done: $mins min", "${l.studySubject} · +$xp XP", open = "study", id = 22)
+            ReminderWorker.notify(App.ctx, "✅ Study done: $mins min", "${l.studySubject}, +$xp XP", open = "study", id = 22)
             LockActivity.current?.onStudyDone(row, xp)
         }
     }

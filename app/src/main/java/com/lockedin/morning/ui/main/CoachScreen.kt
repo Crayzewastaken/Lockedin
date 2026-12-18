@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -54,7 +55,6 @@ import com.lockedin.morning.learn.Ai
 import com.lockedin.morning.learn.Grow
 import com.lockedin.morning.ui.theme.AppCard
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.SelectChip
 import com.lockedin.morning.ui.theme.extra
@@ -196,7 +196,7 @@ fun CalmScreen(onBack: () -> Unit) = GrowPage("Breathe", onBack) { pad ->
     Column(Modifier.fillMaxSize().padding(pad).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (!running) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { BREATHS.forEach { b -> SelectChip(b.name, b == kind) { kind = b; done = false } } }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(270.dp).graphicsLayer { scaleX = size.value; scaleY = size.value }.clip(CircleShape).background(Brand.Sky.copy(alpha = 0.25f)))
+            Box(Modifier.size(270.dp).graphicsLayer { scaleX = size.value; scaleY = size.value }.clip(CircleShape).background(tone.Sky.copy(alpha = 0.25f)))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(if (running) PHASES[phase] else if (done) "Well done" else "Ready?", style = MaterialTheme.typography.headlineSmall)
                 if (running) Text(Time.clock(left), style = MaterialTheme.typography.bodyMedium, color = extra.muted)

@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import android.os.SystemClock
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +44,6 @@ import com.lockedin.morning.guard.Together
 import com.lockedin.morning.ui.lock.rememberStudyStart
 import com.lockedin.morning.ui.theme.AppCard
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.Ring
 import com.lockedin.morning.ui.theme.SelectChip
 import com.lockedin.morning.ui.theme.extra
@@ -83,11 +83,11 @@ fun HallCard(r: Social.Room) {
     }
     AppCard(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("👥", fontSize = 34.sp)
+            com.lockedin.morning.ui.theme.Pic("👥", 32.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text("${r.name} studies now", style = MaterialTheme.typography.titleMedium)
-                Text(r.people.filter { it.state == "run" || it.state == "stop" }.joinToString(", ") { "${it.emoji} ${it.name}" } + " · ${how(r)}", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                Text(r.people.filter { it.state == "run" || it.state == "stop" }.joinToString(", ") { "${it.emoji} ${it.name}" } + ", ${how(r)}", style = MaterialTheme.typography.bodySmall, color = extra.muted)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -110,7 +110,7 @@ fun DateNowCard(d: Social.StudyDate) {
                 Text(if (d.accepted) "Time to study with ${d.name}" else "${d.name} wants to study with you each week", style = MaterialTheme.typography.titleMedium)
                 Text("${Dates.label(d)}, ${d.sec / 60} min, ${if (d.silent) "silent study" else "plain timer"}", style = MaterialTheme.typography.bodySmall, color = extra.muted)
                 if (!d.accepted) Text("If you say yes, both phones ask you at that time.", style = MaterialTheme.typography.bodySmall, color = extra.muted)
-                if (d.streak > 0) Text("🔥 ${d.streak} in a row together", style = MaterialTheme.typography.bodySmall, color = Brand.Flame)
+                if (d.streak > 0) com.lockedin.morning.ui.theme.PicText("🔥 ${d.streak} in a row together", style = MaterialTheme.typography.bodySmall, color = tone.Flame)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -142,8 +142,8 @@ fun DateCard(d: Social.StudyDate) {
             Column(Modifier.weight(1f)) {
                 Text("${d.name}, ${d.sec / 60} min", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(Dates.label(d), style = MaterialTheme.typography.bodySmall, color = extra.muted)
-                if (!d.accepted) Text(if (d.mine) "Waiting for a yes" else "Waiting for your answer", style = MaterialTheme.typography.bodySmall, color = Brand.Gold)
-                else Text(if (d.streak > 0) "🔥 ${d.streak} in a row together" else "The streak starts when both of you study on a day", style = MaterialTheme.typography.bodySmall, color = if (d.streak > 0) Brand.Flame else extra.muted)
+                if (!d.accepted) Text(if (d.mine) "Waiting for a yes" else "Waiting for your answer", style = MaterialTheme.typography.bodySmall, color = tone.Gold)
+                else Text(if (d.streak > 0) "🔥 ${d.streak} in a row together" else "The streak starts when both of you study on a day", style = MaterialTheme.typography.bodySmall, color = if (d.streak > 0) tone.Flame else extra.muted)
             }
         }
     }
@@ -159,7 +159,7 @@ fun DateCard(d: Social.StudyDate) {
             }
         },
         confirmButton = { TextButton(onClick = { open = false; sure = false }) { Text("Done") } },
-        dismissButton = { TextButton(enabled = !busy, onClick = { if (sure) go { Social.answerDate(d.id, false); open = false } else sure = true }) { Text(if (sure) "Tap again to stop" else "Stop", color = Brand.Rose) } },
+        dismissButton = { TextButton(enabled = !busy, onClick = { if (sure) go { Social.answerDate(d.id, false); open = false } else sure = true }) { Text(if (sure) "Tap again to stop" else "Stop", color = tone.Rose) } },
     )
     if (change) DateDialog(d.friendId, d.sec / 60, if (d.silent) Study.SILENT else Study.TIMER, onFriends = { change = false }) { change = false }
 }
@@ -205,8 +205,8 @@ fun DateDialog(friend: String?, minutes: Int, kind0: String, onFriends: () -> Un
                         SelectChip("🤫 Silent study", kind == Study.SILENT) { kind = Study.SILENT }
                         SelectChip("⏱️ Plain timer", kind == Study.TIMER) { kind = Study.TIMER }
                     }
-                    if (who != null && friend == null && dates.any { it.friendId == who }) Text("You have a fixed time with this friend already. This changes it.", style = MaterialTheme.typography.bodySmall, color = Brand.Gold, modifier = Modifier.padding(top = 10.dp))
-                    if (friends != null) error?.let { Text(it, color = Brand.Rose, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp)) }
+                    if (who != null && friend == null && dates.any { it.friendId == who }) Text("You have a fixed time with this friend already. This changes it.", style = MaterialTheme.typography.bodySmall, color = tone.Gold, modifier = Modifier.padding(top = 10.dp))
+                    if (friends != null) error?.let { Text(it, color = tone.Rose, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp)) }
                 }
             }
         },
@@ -262,7 +262,7 @@ fun HallDialog(minutes: Int, kind0: String, group: Long?, onFriends: () -> Unit,
                         SelectChip("🤫 Silent study", kind == Study.SILENT) { kind = Study.SILENT }
                         SelectChip("⏱️ Plain timer", kind == Study.TIMER) { kind = Study.TIMER }
                     }
-                    if (gs != null) error?.let { Text(it, color = Brand.Rose, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp)) }
+                    if (gs != null) error?.let { Text(it, color = tone.Rose, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp)) }
                 }
             }
         },
@@ -291,15 +291,15 @@ fun HallTimers(r: Social.Room, modifier: Modifier = Modifier) {
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     LaunchedEffect(Unit) { while (true) { now = SystemClock.elapsedRealtime(); delay(1000) } }
     AppCard(modifier.fillMaxWidth(), padding = PaddingValues(14.dp)) {
-        Text("👥 ${r.name}", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        com.lockedin.morning.ui.theme.PicText("👥 ${r.name}", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (r.people.isEmpty()) Text("Nobody else is here yet. Your group sees that you study, and they can join.", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 4.dp))
         r.people.chunked(4).forEach { row ->
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { m ->
                     val f = Together.friend(r, m, now)
                     val color = when (f.state) {
-                        Together.Is.RUNS, Together.Is.DONE -> Brand.Mint
-                        Together.Is.STOPPED, Together.Is.LEFT -> Brand.Rose
+                        Together.Is.RUNS, Together.Is.DONE -> tone.Mint
+                        Together.Is.STOPPED, Together.Is.LEFT -> tone.Rose
                         else -> extra.muted
                     }
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {

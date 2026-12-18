@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -96,16 +97,11 @@ private fun JoinPane(pad: PaddingValues) {
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = pad.calculateBottomPadding() + 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        item { Text("Friends", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.statusBarsPadding().padding(top = 12.dp)) }
         item {
-            AppCard(Modifier.fillMaxWidth()) {
-                Text("🏆", fontSize = 44.sp)
-                Spacer(Modifier.height(8.dp))
-                Text("Learn with friends", style = MaterialTheme.typography.headlineSmall)
-                Spacer(Modifier.height(6.dp))
-                Text("See your friends' streaks and XP, and cheer them on. Each week you also join a league of 20 learners. " +
-                    "The top 5 move up a tier on Monday.", style = MaterialTheme.typography.bodyMedium, color = extra.muted)
-            }
+            Text("Friends", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.statusBarsPadding().padding(top = 12.dp, bottom = 12.dp))
+            Town(Modifier.fillMaxWidth().height(170.dp).clip(MaterialTheme.shapes.large))
+            Text("Learn with friends", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+            Text("See who is up and studying, and cheer them on. Each week you also join a league of 20 learners. The top 5 go up on Monday.", color = extra.muted)
         }
         item {
             AppCard(Modifier.fillMaxWidth()) {
@@ -195,10 +191,10 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
             }
         }
         error?.let { e ->
-            item { AppCard(Modifier.fillMaxWidth(), color = Brand.Rose.copy(alpha = 0.15f)) { Text(e, color = Brand.Rose) } }
+            item { AppCard(Modifier.fillMaxWidth(), color = tone.Rose.copy(alpha = 0.15f)) { Text(e, color = tone.Rose) } }
         }
         if (cheers.isNotEmpty()) item {
-            AppCard(Modifier.fillMaxWidth(), color = Brand.Gold.copy(alpha = 0.15f)) {
+            AppCard(Modifier.fillMaxWidth(), color = tone.Gold.copy(alpha = 0.15f)) {
                 Text(if (cheers.any { it.note != null }) "News from friends" else "New cheers", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 cheers.takeLast(5).forEach { c ->
@@ -250,8 +246,8 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
                 val n = lg.members.size
                 itemsIndexed(lg.members, key = { _, p -> "l" + p.id }) { i, p ->
                     val zone = when {
-                        i < 5 && p.weekXp > 0 -> Brand.Mint
-                        n >= 10 && i >= n - 5 -> Brand.Rose
+                        i < 5 && p.weekXp > 0 -> tone.Mint
+                        n >= 10 && i >= n - 5 -> tone.Rose
                         else -> null
                     }
                     PersonRow(i + 1, p, zone) { if (!p.me && friends?.any { it.id == p.id } == true) picked = p }
@@ -272,7 +268,7 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
             title = { Text("${p.emoji} ${p.name}") },
             text = {
                 Column {
-                    Text("🔥 ${p.streak} day streak · Level ${p.level} · ${p.totalXp} XP", style = MaterialTheme.typography.bodyMedium)
+                    com.lockedin.morning.ui.theme.PicText("🔥 ${p.streak} day streak, Level ${p.level}, ${p.totalXp} XP", style = MaterialTheme.typography.bodyMedium)
                     Text(if (p.lessonToday) "Did today's lesson ✓" else "No lesson yet today", style = MaterialTheme.typography.bodySmall, color = extra.muted)
                     val isPartner = friends?.firstOrNull { it.id == p.id }?.partner == true
                     Spacer(Modifier.height(10.dp))
@@ -290,8 +286,8 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
                         Text(if (isPartner) "Stop being partners" else "Make accountability partner")
                         if (!isPartner && !com.lockedin.morning.core.Pro.active) { Spacer(Modifier.width(6.dp)); ProBadge() }
                     }
-                    TextButton(onClick = { picked = null; study = p }) { Text("📖 Study together now") }
-                    TextButton(onClick = { picked = null; weekly = p }) { Text("📅 Study together each week") }
+                    TextButton(onClick = { picked = null; study = p }) { com.lockedin.morning.ui.theme.PicText("📖 Study together now") }
+                    TextButton(onClick = { picked = null; weekly = p }) { com.lockedin.morning.ui.theme.PicText("📅 Study together each week") }
                     if (challenges.none { it.friendId == p.id }) {
                         Text("Both of you do the morning lock for 7 days. Each of you sees the other's days.",
                             style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp))
@@ -301,7 +297,7 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
                                 val msg = try { Social.askChallenge(p.id); "Challenge sent to ${p.name}" } catch (x: Exception) { x.message }
                                 Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show()
                             }
-                        }) { Text("☀️ Start a 7-day morning challenge") }
+                        }) { com.lockedin.morning.ui.theme.PicText("☀️ Start a 7-day morning challenge") }
                     }
                     Spacer(Modifier.height(14.dp))
                     Text("Send a cheer", style = MaterialTheme.typography.titleSmall)
@@ -324,7 +320,7 @@ private fun SocialPane(pad: PaddingValues, onSettings: () -> Unit) {
                 TextButton(onClick = {
                     scope.launch { try { Social.removeFriend(p.id) } catch (x: Exception) { Toast.makeText(ctx, x.message, Toast.LENGTH_SHORT).show() } }
                     picked = null
-                }) { Text("Remove friend", color = Brand.Rose) }
+                }) { Text("Remove friend", color = tone.Rose) }
             },
         )
     }
@@ -350,7 +346,7 @@ private fun ChallengeCard(c: Social.Challenge) {
         }
     }
     AppCard(Modifier.fillMaxWidth()) {
-        Text("☀️ Morning challenge with ${c.emoji} ${c.name}", style = MaterialTheme.typography.titleMedium)
+        com.lockedin.morning.ui.theme.PicText("☀️ Morning challenge with ${c.emoji} ${c.name}", style = MaterialTheme.typography.titleMedium)
         val start = c.start?.let { Time.parse(it) }
         when {
             start == null && c.mine -> {
@@ -376,7 +372,7 @@ private fun ChallengeCard(c: Social.Challenge) {
                 Spacer(Modifier.height(8.dp))
                 DayDots("You", start, c.me, today)
                 DayDots(c.name, start, c.them, today)
-                if (!lockOn && !over) Text("Your morning lock is off. Turn it on in Settings → Morning lock.", color = Brand.Rose, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
+                if (!lockOn && !over) Text("Your morning lock is off. Turn it on in Settings → Morning lock.", color = tone.Rose, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 6.dp))
                 TextButton(onClick = { if (over) answer(false) else stop = true }, enabled = !busy) { Text(if (over) "Clear" else "Stop the challenge") }
             }
         }
@@ -385,7 +381,7 @@ private fun ChallengeCard(c: Social.Challenge) {
         onDismissRequest = { stop = false },
         title = { Text("Stop the challenge?") },
         text = { Text("It stops for ${c.name} too.") },
-        confirmButton = { TextButton(onClick = { stop = false; answer(false) }) { Text("Stop", color = Brand.Rose) } },
+        confirmButton = { TextButton(onClick = { stop = false; answer(false) }) { Text("Stop", color = tone.Rose) } },
         dismissButton = { TextButton(onClick = { stop = false }) { Text("Keep going") } },
     )
 }
@@ -398,7 +394,7 @@ private fun DayDots(name: String, start: java.time.LocalDate, done: List<String>
             val d = start.plusDays(i)
             val ok = Time.format(d) in done
             Box(Modifier.padding(start = 6.dp).size(24.dp).clip(CircleShape)
-                .background(if (ok) Brand.Mint else if (d.isBefore(today)) Brand.Rose.copy(alpha = 0.25f) else extra.cardHigh), contentAlignment = Alignment.Center) {
+                .background(if (ok) tone.Mint else if (d.isBefore(today)) tone.Rose.copy(alpha = 0.25f) else extra.cardHigh), contentAlignment = Alignment.Center) {
                 Text(if (ok) "✓" else if (d.isBefore(today)) "✕" else "", fontSize = 12.sp, color = if (ok) Brand.Ink else extra.muted)
             }
         }
@@ -426,7 +422,7 @@ private fun CodeCard(code: String, onAdded: () -> Unit) {
     AppCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("YOUR FRIEND CODE", style = MaterialTheme.typography.labelMedium, color = extra.muted)
+                Text("Your friend code", style = MaterialTheme.typography.titleSmall, color = extra.muted)
                 Text(code, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, letterSpacing = 4.sp,
                     modifier = Modifier.clickable {
                         ctx.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Friend code", code))
@@ -455,11 +451,11 @@ private fun LeagueHeader(lg: Social.League) {
     val endsIn = remember(lg.ends) { Social.minutesAgo(lg.ends)?.let { -it } ?: 0 }
     AppCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(Progress.TIER_EMOJI[lg.tier.coerceIn(0, 5)], fontSize = 36.sp)
+            com.lockedin.morning.ui.theme.Medal("🥇", 48.dp, TIER_COLORS[lg.tier.coerceIn(0, 5)])
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("${Progress.TIERS[lg.tier.coerceIn(0, 5)]} league", style = MaterialTheme.typography.titleLarge)
-                Text("${lg.members.size} learners · ends in ${endsIn / 1440}d ${(endsIn % 1440) / 60}h",
+                Text("${lg.members.size} learners, ends in ${endsIn / 1440}d ${(endsIn % 1440) / 60}h",
                     style = MaterialTheme.typography.bodySmall, color = extra.muted)
             }
         }
@@ -479,10 +475,10 @@ private fun PersonRow(rank: Int, p: Social.Person, zone: Color?, onClick: () -> 
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             OneLine(if (p.me) "${p.name} (you)" else p.name, style = MaterialTheme.typography.titleSmall)
-            OneLine("🔥 ${p.streak} · Lv ${p.level}" + (if (p.lessonToday) " · lesson ✓" else "") + (if (!p.me) " · ${Social.seen(p.lastSeen)}" else ""),
+            OneLine("🔥 ${p.streak}, Lv ${p.level}" + (if (p.lessonToday) ", lesson ✓" else "") + (if (!p.me) ", ${Social.seen(p.lastSeen)}" else ""),
                 style = MaterialTheme.typography.bodySmall, color = extra.muted)
         }
-        Text("${p.weekXp} XP", style = MaterialTheme.typography.titleSmall, color = Brand.Gold)
+        Text("${p.weekXp} XP", style = MaterialTheme.typography.titleSmall, color = tone.Gold)
     }
 }
 
@@ -531,13 +527,13 @@ private fun GroupHeader(g: Social.Group) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(g.name, style = MaterialTheme.typography.titleMedium)
-            Text("Code ${g.code} · ${g.members.size} ${if (g.members.size == 1) "person" else "people"} · this week", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+            Text("Code ${g.code}, ${g.members.size} ${if (g.members.size == 1) "person" else "people"}, this week", style = MaterialTheme.typography.bodySmall, color = extra.muted)
         }
         TextButton(onClick = {
             ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
                 .putExtra(Intent.EXTRA_TEXT, Social.groupInviteText(g)), "Invite to ${g.name}"))
         }) { Text("Invite") }
-        TextButton(onClick = { leaving = true }) { Text("Leave", color = Brand.Rose) }
+        TextButton(onClick = { leaving = true }) { Text("Leave", color = tone.Rose) }
     }
     var study by remember { mutableStateOf(false) }
     com.lockedin.morning.ui.theme.GhostButton("📖 Study with this group", Modifier.padding(vertical = 6.dp)) { study = true }
@@ -549,7 +545,7 @@ private fun GroupHeader(g: Social.Group) {
         confirmButton = { TextButton(onClick = {
             leaving = false
             scope.launch { try { Social.leaveGroup(g.id) } catch (e: Exception) { Toast.makeText(ctx, e.message, Toast.LENGTH_SHORT).show() } }
-        }) { Text("Leave", color = Brand.Rose) } },
+        }) { Text("Leave", color = tone.Rose) } },
         dismissButton = { TextButton(onClick = { leaving = false }) { Text("Cancel") } },
     )
 }

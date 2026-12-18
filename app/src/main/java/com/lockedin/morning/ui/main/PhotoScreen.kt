@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -44,7 +45,6 @@ import com.lockedin.morning.learn.Exams
 import com.lockedin.morning.learn.Photo
 import com.lockedin.morning.learn.Recall
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.extra
 import kotlinx.coroutines.launch
@@ -105,7 +105,7 @@ fun PhotoScreen(exam: String?, onBack: () -> Unit) = GrowPage("Cards from a book
                     style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp))
                 Spacer(Modifier.height(18.dp))
             }
-            error?.let { Text(it, color = Brand.Gold, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 14.dp)) }
+            error?.let { Text(it, color = tone.Gold, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 14.dp)) }
             val b = busy
             if (b != null) Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp); Spacer(Modifier.width(12.dp)); Text(b)

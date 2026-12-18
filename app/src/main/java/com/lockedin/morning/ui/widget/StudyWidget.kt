@@ -5,7 +5,6 @@ import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,7 +21,6 @@ import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
-import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -55,8 +53,6 @@ class StudyWidget : GlanceAppWidget() {
     }
 }
 
-private val white = ColorProvider(day = Color.White, night = Color.White)
-
 @Composable
 private fun Content(d: WidgetData) {
     val ctx = LocalContext.current
@@ -73,22 +69,22 @@ private fun Content(d: WidgetData) {
     ) {
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(GlanceModifier.defaultWeight()) {
-                Text(if (wide) "📖 $min" else min, style = TextStyle(color = if (done) mint else fg, fontSize = if (wide) 16.sp else 13.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+                Text(min, style = TextStyle(color = if (done) mint else fg, fontSize = if (wide) 16.sp else 13.sp, fontWeight = FontWeight.Bold), maxLines = 1)
                 if (wide) Text(d.studySubject, style = TextStyle(color = muted, fontSize = 13.sp), maxLines = 1)
             }
             Spacer(GlanceModifier.width(8.dp))
-            Box(GlanceModifier.height(40.dp).background(iris).cornerRadius(20.dp).padding(horizontal = if (wide) 18.dp else 12.dp).clickable(go("@study")), contentAlignment = Alignment.Center) {
-                Text(if (d.studyOn) "Open" else "Start", style = TextStyle(color = white, fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+            Box(GlanceModifier.height(40.dp).background(light).cornerRadius(20.dp).padding(horizontal = if (wide) 18.dp else 12.dp).clickable(go("@study")), contentAlignment = Alignment.Center) {
+                Text(if (d.studyOn) "Open" else "Start", style = TextStyle(color = onLight, fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
             }
         }
         if (!tall) return@Column
         if (d.studyGoal > 0) {
             Spacer(GlanceModifier.height(10.dp))
-            LinearProgressIndicator((d.studyMin.toFloat() / d.studyGoal).coerceIn(0f, 1f), GlanceModifier.fillMaxWidth().height(6.dp), color = if (done) mint else iris, backgroundColor = track)
+            LinearProgressIndicator((d.studyMin.toFloat() / d.studyGoal).coerceIn(0f, 1f), GlanceModifier.fillMaxWidth().height(6.dp), color = if (done) mint else light, backgroundColor = track)
         }
         if (d.exam.isNotEmpty()) {
             Spacer(GlanceModifier.height(8.dp))
-            Text("🎓 ${d.exam}", style = TextStyle(color = muted, fontSize = 12.sp), maxLines = 1)
+            Text(d.exam, style = TextStyle(color = muted, fontSize = 12.sp), maxLines = 1)
         }
     }
 }

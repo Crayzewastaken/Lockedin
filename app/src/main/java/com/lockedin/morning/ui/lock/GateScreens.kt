@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.lock
 
+import com.lockedin.morning.ui.theme.tone
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -49,7 +50,6 @@ import com.lockedin.morning.guard.Guard
 import com.lockedin.morning.learn.Progress
 import com.lockedin.morning.ui.review.ReviewSession
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.SelectChip
 import com.lockedin.morning.ui.theme.extra
@@ -121,17 +121,17 @@ fun GateScreen(pkg: String, timesUp: Boolean, onClose: () -> Unit, onExit: () ->
                 Spacer(Modifier.height(28.dp))
                 Text("Opening $app", style = MaterialTheme.typography.headlineSmall)
                 Text(when {
-                    minToday > 0 -> "$minToday min here today · open #${opensToday + 1}"
+                    minToday > 0 -> "$minToday min here today, open #${opensToday + 1}"
                     opensToday > 0 -> "Open #${opensToday + 1} today. The pause grows each time."
                     else -> "Take one slow breath first."
                 },
                     color = extra.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
                 Spacer(Modifier.height(32.dp))
-                BigButton("Back out  (+2 XP)", color = Brand.Mint, textColor = Color(0xFF00281A)) { backOut() }
+                BigButton("Back out  (+2 XP)", color = tone.Mint) { backOut() }
                 return@Column
             }
 
-            Text(if (timesUp) "⏰" else "🤔", fontSize = 52.sp)
+            com.lockedin.morning.ui.theme.Medal(if (timesUp) "⏰" else "🤔")
             Spacer(Modifier.height(10.dp))
             Text(if (timesUp) "Your time on $app is up" else "What do you want to do on $app?",
                 style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
@@ -143,7 +143,7 @@ fun GateScreen(pkg: String, timesUp: Boolean, onClose: () -> Unit, onExit: () ->
                 Spacer(Modifier.height(18.dp))
             }
             if (s.bankEnabled) {
-                Text("${bank / 60} min left in your screen-time bank today", color = if (bank >= 300) extra.muted else Brand.Gold,
+                Text("${bank / 60} min left in your screen-time bank today", color = if (bank >= 300) extra.muted else tone.Gold,
                     style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(14.dp))
             }
@@ -153,10 +153,10 @@ fun GateScreen(pkg: String, timesUp: Boolean, onClose: () -> Unit, onExit: () ->
                     color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 14.dp))
             }
 
-            BigButton("Back out  (+2 XP)", color = Brand.Mint, textColor = Color(0xFF00281A)) { backOut() }
+            BigButton("Back out  (+2 XP)", color = tone.Mint) { backOut() }
             Spacer(Modifier.height(10.dp))
             BigButton("Review 5 cards  (earn time)", color = if (bored) MaterialTheme.colorScheme.primary else extra.cardHigh,
-                textColor = if (bored) Color.White else MaterialTheme.colorScheme.onSurface) { reviewing = true }
+                textColor = if (bored) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface) { reviewing = true }
             Spacer(Modifier.height(18.dp))
 
             val choices = if (timesUp) listOf(5, 10) else listOf(5, 10, 15)
@@ -167,7 +167,7 @@ fun GateScreen(pkg: String, timesUp: Boolean, onClose: () -> Unit, onExit: () ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 choices.forEach { m ->
                     val affordable = !s.bankEnabled || bank >= m * 60
-                    GhostButton(if (affordable) "$m min" else "$m min 🔒", Modifier.weight(1f),
+                    GhostButton(if (affordable) "$m min" else "$m min", Modifier.weight(1f),
                         color = if (canPick && affordable) MaterialTheme.colorScheme.onSurface else extra.muted) {
                         if (canPick && affordable) open(m)
                     }
@@ -213,7 +213,7 @@ fun FocusBlock(pkg: String, onClose: () -> Unit, onExit: () -> Unit) {
     LaunchedEffect(Unit) { while (left > 0) { delay(1000); left = secsLeft() }; onClose() }
     LockScaffold(onExit) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("🎯", fontSize = 56.sp)
+            com.lockedin.morning.ui.theme.Medal("🎯")
             Spacer(Modifier.height(12.dp))
             Text(if (sched != null && !Guard.focusActive()) "${sched.name} time" else "You're in focus mode", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
             Text(if (sched != null && !Guard.focusActive()) "${Guard.appName(ctx, pkg)} is blocked until ${Time.hhmm(sched.endMin)}." else "${Guard.appName(ctx, pkg)} is blocked until the timer ends.", color = extra.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
@@ -221,7 +221,7 @@ fun FocusBlock(pkg: String, onClose: () -> Unit, onExit: () -> Unit) {
             if (task.isNotBlank() && Guard.focusActive()) Text("You're working on: $task", style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center, modifier = Modifier.padding(top = 14.dp))
             Spacer(Modifier.height(24.dp))
-            Text(Time.clock(left), style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+            Text(Time.clock(left), style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(32.dp))
             BigButton("Back to work") { Guard.goHome(ctx); onClose() }
         }
@@ -234,7 +234,7 @@ fun LimitBlock(pkg: String, onClose: () -> Unit, onExit: () -> Unit) {
     val lim = remember { Guard.limits()[pkg] ?: 0 }
     LockScaffold(onExit) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("⌛", fontSize = 56.sp)
+            com.lockedin.morning.ui.theme.Medal("⌛", tint = tone.Rose)
             Spacer(Modifier.height(12.dp))
             Text("Daily limit reached", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
             Text("You used ${Guard.appName(ctx, pkg)} for ${Time.hm(lim * 60L)} today. It opens again tomorrow.",
@@ -249,14 +249,14 @@ fun LimitBlock(pkg: String, onClose: () -> Unit, onExit: () -> Unit) {
 fun DoneScreen(info: DoneInfo, onRecall: () -> Unit = {}, onClose: () -> Unit) {
     Box(Modifier.fillMaxSize().padding(24.dp)) {
         Column(Modifier.align(Alignment.Center).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(info.emoji, fontSize = 72.sp)
+            com.lockedin.morning.ui.theme.Medal(info.emoji, 112.dp, if (info.emoji == "📖") tone.Mint else MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(12.dp))
             Text(info.title, style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
             Text(info.message, color = extra.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp))
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (info.xp > 0) Reward("⚡", "+${info.xp} XP", Brand.Gold)
-                if (info.earnedMin > 0) Reward("⏳", "+${info.earnedMin} min", Brand.Mint)
+                if (info.xp > 0) Reward("⚡", "+${info.xp} XP", tone.Gold)
+                if (info.earnedMin > 0) Reward("⏳", "+${info.earnedMin} min", tone.Mint)
             }
             if (info.study != null) com.lockedin.morning.ui.main.FriendTimer(Modifier.padding(top = 24.dp))
             Spacer(Modifier.height(36.dp))
@@ -269,6 +269,8 @@ fun DoneScreen(info: DoneInfo, onRecall: () -> Unit = {}, onClose: () -> Unit) {
                 }
                 val exam = remember(info) { App.lock.studyExam }
                 if (exam.isNotEmpty()) com.lockedin.morning.ui.main.ExamDone(exam)
+                val task = remember(info) { App.lock.studyTask }
+                if (task.isNotEmpty()) com.lockedin.morning.ui.main.TaskDone(task)
                 BigButton("Write what you learned", onClick = onRecall)
                 Spacer(Modifier.height(10.dp))
                 com.lockedin.morning.ui.theme.GhostButton("Back to my phone", onClick = onClose)
@@ -283,7 +285,7 @@ private fun Reward(emoji: String, text: String, color: Color) {
         Modifier.padding(4.dp).background(color.copy(alpha = 0.14f), androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(emoji, fontSize = 22.sp)
+        com.lockedin.morning.ui.theme.Pic(emoji, 22.dp, color)
         Text(text, color = color, style = MaterialTheme.typography.titleMedium)
     }
 }

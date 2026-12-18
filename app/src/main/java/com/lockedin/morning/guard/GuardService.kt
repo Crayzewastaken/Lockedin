@@ -232,7 +232,7 @@ class GuardService : AccessibilityService() {
         if (want && !studyWanted) {
             if (on && Study.due() && !inCall()) showStudy()
             else com.lockedin.morning.core.ReminderWorker.notify(this, "📖 Time to study",
-                "${Study.label(App.settings.studySubject)} · ${(Study.remainingSec() + 59) / 60} min. Put the phone away after you start.", open = "study", id = 21)
+                "${Study.label(App.settings.studySubject)}, ${(Study.remainingSec() + 59) / 60} min. Put the phone away after you start.", open = "study", id = 21)
         }
         studyWanted = want
     }
@@ -275,7 +275,7 @@ class GuardService : AccessibilityService() {
         Study.startsIn()?.let { m ->
             if (s.sp.getString("studySoon", "") != Time.today()) {
                 s.sp.edit().putString("studySoon", Time.today()).apply()
-                com.lockedin.morning.core.ReminderWorker.notify(this, "📖 Study in $m min", "${Study.label(s.studySubject)} · ${(Study.remainingSec() + 59) / 60} min at ${Time.hhmm(s.studyAtMin)}.", open = "study", id = 21)
+                com.lockedin.morning.core.ReminderWorker.notify(this, "📖 Study in $m min", "${Study.label(s.studySubject)}, ${(Study.remainingSec() + 59) / 60} min at ${Time.hhmm(s.studyAtMin)}.", open = "study", id = 21)
             }
         }
         planHint()
@@ -291,7 +291,7 @@ class GuardService : AccessibilityService() {
     /** "Time for Maths", when a block of today's study plan begins. */
     private fun planHint() {
         val s = App.settings
-        if (!s.planTell || s.classes.length < 5 || Time.now() - planAt in 0 until 55_000) return
+        if (!s.planTell || (s.classes.length < 5 && s.homework.length < 5) || Time.now() - planAt in 0 until 55_000) return
         planAt = Time.now()
         if (Study.on() || inCall() || Guard.inWorkHours() || Guard.lessonHolding() || Morning.holding() || Night.holding() || Schedules.activeNow() != null) return
         App.scope.launch(kotlinx.coroutines.Dispatchers.IO) {

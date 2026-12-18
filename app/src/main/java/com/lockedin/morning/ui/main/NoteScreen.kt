@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -41,7 +42,6 @@ import com.lockedin.morning.ui.lock.OptionRow
 import com.lockedin.morning.ui.lock.OptionState
 import com.lockedin.morning.ui.theme.Bar
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.extra
 import kotlinx.coroutines.launch
@@ -88,9 +88,9 @@ fun NoteScreen(onBack: () -> Unit, onDone: (String) -> Unit) = GrowPage("From yo
             link != null -> "A link. The app opens the page and reads the text."
             text.isBlank() -> ""
             text.length < Notes.MIN_CHARS -> "${text.length} of at least ${Notes.MIN_CHARS} characters"
-            else -> "${text.split(Regex("\\s+")).size} words · about ${Notes.questions(text)} questions"
+            else -> "${text.split(Regex("\\s+")).size} words, about ${Notes.questions(text)} questions"
         }, style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 6.dp))
-        error?.let { Text(it, color = Brand.Rose, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp)) }
+        error?.let { Text(it, color = tone.Rose, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 10.dp)) }
         Spacer(Modifier.height(14.dp))
         BigButton(busy ?: if (link != null) "Read the page" else "Make my lesson", enabled = busy == null && (link != null || text.length >= Notes.MIN_CHARS)) {
             if (link != null) run("Reading the page…") { take(Notes.fromLink(link)) }
@@ -119,7 +119,7 @@ fun QuizScreen(id: String, onBack: () -> Unit) = GrowPage("Quiz", onBack) { pad 
     Column(Modifier.fillMaxSize().padding(pad).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         if (qs.isEmpty()) { Text("The quiz of this lesson is gone.", color = extra.muted); return@Column }
         if (index >= qs.size) {
-            Text(if (right == qs.size) "🎉" else "💪", fontSize = 52.sp)
+            com.lockedin.morning.ui.theme.Medal(if (right == qs.size) "🎉" else "🔁", tint = if (right == qs.size) tone.Mint else tone.Gold)
             Text("$right of ${qs.size} right", style = MaterialTheme.typography.headlineMedium)
             Text(xp?.takeIf { it > 0 }?.let { "+$it XP. The cards are in Review now." } ?: "The cards come back in Review.", color = extra.muted, modifier = Modifier.padding(top = 6.dp, bottom = 20.dp))
             BigButton("Done", onClick = onBack)
@@ -128,7 +128,7 @@ fun QuizScreen(id: String, onBack: () -> Unit) = GrowPage("Quiz", onBack) { pad 
             return@Column
         }
         val q = qs[index]
-        Bar(index / qs.size.toFloat(), Modifier.fillMaxWidth(), color = Brand.Mint)
+        Bar(index / qs.size.toFloat(), Modifier.fillMaxWidth(), color = tone.Mint)
         Spacer(Modifier.height(18.dp))
         Text(q.q, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(16.dp))

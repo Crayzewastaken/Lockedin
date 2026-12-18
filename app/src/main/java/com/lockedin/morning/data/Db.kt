@@ -221,8 +221,11 @@ interface CardDao {
     @Query("SELECT * FROM cards WHERE suspended = 0 AND state != 0 ORDER BY due ASC LIMIT :limit") suspend fun soonest(limit: Int): List<Card>
 }
 
+data class ReviewMark(val t: Long, val rating: Int)
+
 @Dao
 interface ReviewDao {
+    @Query("SELECT t, rating FROM reviews WHERE t >= :from") suspend fun marks(from: Long): List<ReviewMark>
     @Insert suspend fun insert(r: ReviewLog)
     @Query("DELETE FROM reviews WHERE id = (SELECT id FROM reviews WHERE cardId = :cardId ORDER BY t DESC LIMIT 1)") suspend fun deleteLast(cardId: Long)
     @Query("SELECT COUNT(*) FROM reviews WHERE day >= :from") suspend fun countSince(from: String): Int

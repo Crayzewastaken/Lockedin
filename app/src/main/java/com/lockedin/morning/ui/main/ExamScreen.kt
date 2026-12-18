@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -43,7 +44,6 @@ import com.lockedin.morning.learn.Exams
 import com.lockedin.morning.learn.Practice
 import com.lockedin.morning.ui.theme.AppCard
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.Ring
 import com.lockedin.morning.ui.theme.SectionTitle
@@ -53,12 +53,12 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
-private fun nice(d: LocalDate) = d.format(DateTimeFormatter.ofPattern("EEE d MMM yyyy"))
+internal fun nice(d: LocalDate) = d.format(DateTimeFormatter.ofPattern("EEE d MMM yyyy"))
 
 /** A day from today to three years from now. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun PickDay(start: LocalDate, onClose: () -> Unit, onPick: (LocalDate) -> Unit) {
+internal fun PickDay(start: LocalDate, onClose: () -> Unit, onPick: (LocalDate) -> Unit) {
     val today = Time.todayDate()
     fun ms(d: LocalDate) = d.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     val state = rememberDatePickerState(
@@ -101,7 +101,7 @@ fun NewExamScreen(onBack: () -> Unit, onDone: (String) -> Unit) = GrowPage("New 
         item {
             AppCard(Modifier.fillMaxWidth(), onClick = { pick = true }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("📅", fontSize = 24.sp)
+                    com.lockedin.morning.ui.theme.Pic("📅", 24.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(if (day == null) "Choose the day of the exam" else nice(day), style = MaterialTheme.typography.titleMedium)
@@ -148,7 +148,7 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
             item {
                 AppCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Ring(e.fraction, Modifier.size(84.dp), color = Brand.Mint, stroke = 8.dp) {
+                        Ring(e.fraction, Modifier.size(84.dp), color = tone.Mint, stroke = 8.dp) {
                             Text(if (e.past(today)) "–" else "${e.daysLeft(today)}", style = MaterialTheme.typography.headlineSmall)
                         }
                         Spacer(Modifier.width(16.dp))
@@ -167,7 +167,7 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                     Spacer(Modifier.height(10.dp))
                 }
                 val last = watch { Practice.scores(e.id).lastOrNull() }
-                GhostButton("📝 Practice test" + (last?.let { " · last score ${it.percent}%" } ?: "")) { onOpen("test/${e.id}") }
+                GhostButton("📝 Practice test" + (last?.let { ", last score ${it.percent}%" } ?: "")) { onOpen("test/${e.id}") }
                 Spacer(Modifier.height(10.dp))
                 GhostButton("📷 Make cards from a book page") { onOpen("photo/${e.id}") }
                 Text(if (e.notes.isEmpty()) "Cards that you make here or after a study session come back before the exam."
@@ -188,7 +188,7 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                 Spacer(Modifier.height(18.dp))
                 GhostButton("Change the day") { pick = true }
                 Spacer(Modifier.height(10.dp))
-                GhostButton(if (sure) "Tap again to delete" else "Delete this exam", color = Brand.Rose) { if (sure) { Exams.remove(e.id); onBack() } else sure = true }
+                GhostButton(if (sure) "Tap again to delete" else "Delete this exam", color = tone.Rose) { if (sure) { Exams.remove(e.id); onBack() } else sure = true }
                 if (sure) Text("Your cards stay in Review.", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 6.dp))
             }
         }
@@ -202,7 +202,7 @@ fun ExamCard(e: Exams.Exam, onOpen: () -> Unit) {
     val today = Time.todayDate()
     AppCard(Modifier.fillMaxWidth(), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Ring(e.fraction, Modifier.size(48.dp), color = Brand.Mint, stroke = 5.dp) { Text(if (e.past(today)) "✓" else Exams.EMOJI, fontSize = 18.sp) }
+            Ring(e.fraction, Modifier.size(48.dp), color = tone.Mint, stroke = 5.dp) { Text(if (e.past(today)) "✓" else Exams.EMOJI, fontSize = 18.sp) }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(if (e.past(today)) e.title else "${e.title} ${Exams.inDays(e.daysLeft(today))}", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -218,8 +218,8 @@ fun ExamDone(key: String) {
     val id = key.substringBefore('\n'); val name = key.substringAfter('\n')
     val c = watch { Exams.byId(id)?.chapters?.firstOrNull { it.name == name } } ?: return
     val done = c.done.isNotEmpty()
-    Text(if (done) "$name is done" else "Did you finish $name?", style = MaterialTheme.typography.titleMedium, color = if (done) Brand.Mint else MaterialTheme.colorScheme.onSurface)
+    Text(if (done) "$name is done" else "Did you finish $name?", style = MaterialTheme.typography.titleMedium, color = if (done) tone.Mint else MaterialTheme.colorScheme.onSurface)
     Spacer(Modifier.height(10.dp))
-    GhostButton(if (done) "Undo" else "✓ Yes, it is done", color = if (done) extra.muted else Brand.Mint) { Exams.setDone(id, name, !done) }
+    GhostButton(if (done) "Undo" else "✓ Yes, it is done", color = if (done) extra.muted else tone.Mint) { Exams.setDone(id, name, !done) }
     Spacer(Modifier.height(24.dp))
 }

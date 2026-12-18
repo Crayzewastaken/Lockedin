@@ -32,8 +32,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
@@ -111,10 +117,63 @@ fun AppCard(
     )
 }
 
+/** Rows that belong together: one surface, with a line between the rows. Use it with [LineRow]. */
+@Composable
+fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(extra.card).padding(vertical = 4.dp), content = content)
+
+@Composable
+fun GroupLine(start: Dp = 54.dp) = Box(Modifier.fillMaxWidth().padding(start = start, end = 16.dp).height(1.dp).background(extra.stroke.copy(alpha = 0.6f)))
+
+/** A row in a [Group]: an icon, one or two lines of text, and something at the end. */
+@Composable
+fun LineRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector?, title: String, sub: String? = null, tint: Color = MaterialTheme.colorScheme.primary,
+    faded: Boolean = false, onClick: (() -> Unit)? = null, lead: (@Composable () -> Unit)? = null, end: (@Composable () -> Unit)? = null,
+) = Row(
+    Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    if (lead != null || icon != null) {
+        Box(Modifier.width(24.dp), contentAlignment = Alignment.Center) {
+            if (lead != null) lead() else if (icon != null) androidx.compose.material3.Icon(icon, null, Modifier.size(24.dp), tint = if (faded) extra.muted else tint)
+        }
+        Spacer(Modifier.width(14.dp))
+    }
+    Column(Modifier.weight(1f)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = if (faded) extra.muted else MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (!sub.isNullOrBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = extra.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+    if (end != null) { Spacer(Modifier.width(10.dp)); end() }
+}
+
+/** A few views of one page next to each other. The marked one slides to the new place. */
+@Composable
+fun Tabs(names: List<String>, at: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
+    val x by animateFloatAsState(at.toFloat(), spring(stiffness = 600f, dampingRatio = 0.85f), label = "tab")
+    val mark = MaterialTheme.colorScheme.surfaceContainerHighest
+    Row(
+        modifier.fillMaxWidth().clip(CircleShape).background(extra.card).padding(4.dp).drawBehind {
+            val w = size.width / names.size
+            drawRoundRect(mark, Offset(w * x, 0f), Size(w, size.height), CornerRadius(size.height / 2))
+        }.selectableGroup(),
+    ) {
+        names.forEachIndexed { i, n ->
+            Box(Modifier.weight(1f).clip(CircleShape).selectable(i == at, role = Role.Tab) { onPick(i) }.heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
+                Text(n, style = MaterialTheme.typography.labelLarge, color = if (i == at) MaterialTheme.colorScheme.onSurface else extra.muted, maxLines = 1)
+            }
+        }
+    }
+}
+
+/** The end of a row that opens a page. */
+@Composable
+fun More() = androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.ChevronRight, null, Modifier.size(20.dp), tint = extra.muted)
+
 @Composable
 fun SectionTitle(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: (() -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), style = MaterialTheme.typography.labelMedium, color = extra.muted, modifier = Modifier.weight(1f))
+    Row(modifier.fillMaxWidth().padding(top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
         if (action != null && onAction != null) {
             Text(action, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAction).padding(horizontal = 6.dp, vertical = 2.dp))
@@ -128,9 +187,9 @@ fun BigButton(
     text: String,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary,
-    textColor: Color = if (color.luminance() > 0.5f) Color(0xFF14151B) else Color.White,
+    textColor: Color = onColor(color),
     enabled: Boolean = true,
-    height: Dp = 58.dp,
+    height: Dp = 54.dp,
     onClick: () -> Unit,
 ) {
     val source = remember { MutableInteractionSource() }
@@ -141,13 +200,13 @@ fun BigButton(
             .scale(scale)
             .fillMaxWidth()
             .heightIn(min = height)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(if (enabled) color else color.copy(alpha = 0.35f))
             .clickable(source, null, enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (enabled) textColor else textColor.copy(alpha = 0.6f), style = MaterialTheme.typography.titleMedium,
+        PicText(text, color = if (enabled) textColor else textColor.copy(alpha = 0.6f), style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
 }
@@ -155,11 +214,11 @@ fun BigButton(
 @Composable
 fun GhostButton(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface, onClick: () -> Unit) {
     Box(
-        modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp))
-            .border(1.dp, extra.stroke, RoundedCornerShape(16.dp)).clickable(onClick = onClick)
+        modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp))
+            .border(1.dp, extra.stroke, RoundedCornerShape(14.dp)).clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = color, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center) }
+    ) { PicText(text, color = color, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center) }
 }
 
 /** Ring that fills to [fraction]. */
@@ -197,7 +256,7 @@ fun Bar(fraction: Float, modifier: Modifier = Modifier, color: Color = MaterialT
 fun Stat(value: String, label: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface, emoji: String? = null) {
     Column(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (emoji != null) { Text(emoji, fontSize = 20.sp); Spacer(Modifier.width(6.dp)) }
+            if (emoji != null) { Pic(emoji, 20.dp); Spacer(Modifier.width(6.dp)) }
             Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold, color = color, maxLines = 1)
         }
         Text(label, style = MaterialTheme.typography.bodySmall, color = extra.muted, maxLines = 1)
@@ -207,8 +266,8 @@ fun Stat(value: String, label: String, modifier: Modifier = Modifier, color: Col
 @Composable
 fun Pill(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary, filled: Boolean = false) {
     Box(
-        modifier.clip(CircleShape).background(if (filled) color else color.copy(alpha = 0.15f)).padding(horizontal = 10.dp, vertical = 4.dp),
-    ) { Text(text, color = if (filled) Color.White else color, style = MaterialTheme.typography.labelMedium, maxLines = 1) }
+        modifier.clip(CircleShape).background(if (filled) color else color.copy(alpha = 0.14f)).padding(horizontal = 12.dp, vertical = 6.dp),
+    ) { Text(text, color = if (filled) onColor(color) else color, style = MaterialTheme.typography.labelMedium, maxLines = 1) }
 }
 
 @Composable
@@ -220,7 +279,7 @@ fun SelectChip(text: String, selected: Boolean, modifier: Modifier = Modifier, o
             .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+        PicText(text, style = MaterialTheme.typography.labelLarge, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
     }
 }
 
@@ -228,7 +287,7 @@ fun SelectChip(text: String, selected: Boolean, modifier: Modifier = Modifier, o
 fun Thumb(videoId: String, modifier: Modifier = Modifier, corner: Dp = 14.dp) {
     Box(modifier.aspectRatio(16f / 9f).clip(RoundedCornerShape(corner)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
         if (com.lockedin.morning.learn.Notes.isNote(videoId))
-            Text("📄", fontSize = 34.sp, modifier = Modifier.align(Alignment.Center))
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Description, null, Modifier.align(Alignment.Center).size(30.dp), tint = extra.muted)
         else if (videoId.isNotEmpty()) AsyncImage(model = YouTube.thumb(videoId), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     }
 }
@@ -390,7 +449,7 @@ fun ExitDialog(what: String, strict: Boolean = false, lesson: Boolean = false, n
                         } else if (waitLeft > 0) {
                             Text("You can leave in ${waitLeft / 60}:${"%02d".format(waitLeft % 60)}. You can close this and keep going.",
                                 style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                        } else Text("The wait is over.", style = MaterialTheme.typography.labelLarge, color = Brand.Mint)
+                        } else Text("The wait is over.", style = MaterialTheme.typography.labelLarge, color = tone.Mint)
                     }
                 }
                 Text("Emergency? Calls and alarms always work.", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 10.dp))

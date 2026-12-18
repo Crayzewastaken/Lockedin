@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -62,7 +63,7 @@ private val HOUR = 46.dp
 private val RULER = 34.dp
 
 /** The same subject has the same colour each day. */
-private fun tint(name: String, classes: List<Timetable.Lesson>): Color {
+internal fun tint(name: String, classes: List<Timetable.Lesson>): Color {
     val n = name.trim().lowercase()
     val i = classes.map { it.name.trim().lowercase() }.distinct().indexOf(n)
     return COLORS[if (i >= 0) i % COLORS.size else COLORS.size - 1 - Math.floorMod(n.hashCode(), 3)]
@@ -71,11 +72,11 @@ private val COLORS = listOf(Brand.Sky, Brand.Gold, Brand.Mint, Brand.Rose, Color
 
 /** Minutes since midnight. It goes on while the screen is open. */
 @Composable
-private fun minute() = produceState(Time.minuteOfDay()) { while (true) { value = Time.minuteOfDay(); delay(10_000) } }.value
+internal fun minute() = produceState(Time.minuteOfDay()) { while (true) { value = Time.minuteOfDay(); delay(10_000) } }.value
 
 @Composable
-private fun planOf(all: List<StudySession>, min: Int): Timetable.Plan {
-    val change = watch { with(App.settings) { listOf(classes, exams, subjectGoals, studySubjects, studyPlans, planFrom, planTo, planMost) } }
+internal fun planOf(all: List<StudySession>, min: Int): Timetable.Plan {
+    val change = watch { with(App.settings) { listOf(classes, exams, homework, subjectGoals, studySubjects, studyPlans, planFrom, planTo, planMost, planPeak, bestHour) } }
     return remember(all, min, change) { Timetable.today(all) }
 }
 
@@ -167,7 +168,7 @@ private fun Week(classes: List<Timetable.Lesson>, plan: Timetable.Plan, now: Int
                             if (b.min >= 25) Text(b.need.name.substringAfter(' '), fontSize = 9.sp, lineHeight = 10.sp, color = t, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    if (now in first * 60..last * 60) Box(Modifier.offset(x = x, y = y(now) - 1.dp).width(col).height(2.dp).background(Brand.Rose))
+                    if (now in first * 60..last * 60) Box(Modifier.offset(x = x, y = y(now) - 1.dp).width(col).height(2.dp).background(tone.Rose))
                 }
             }
         }
@@ -193,7 +194,7 @@ private fun PlanList(plan: Timetable.Plan, classes: List<Timetable.Lesson>, all:
                 Spacer(Modifier.width(12.dp))
                 Text(Time.hhmm(b.start), style = MaterialTheme.typography.titleSmall, maxLines = 1, modifier = Modifier.width(68.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("${b.need.name} · ${b.min} min", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${b.need.name}, ${b.min} min", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(b.need.why, style = MaterialTheme.typography.bodySmall, color = extra.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Pill("Start", filled = i == 0)
@@ -210,10 +211,10 @@ fun TimetableCard(all: List<StudySession>, onOpen: () -> Unit) {
     val next = planOf(all, minute()).blocks.firstOrNull()
     AppCard(Modifier.fillMaxWidth(), onClick = onOpen) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("🗓️", fontSize = 26.sp)
+            com.lockedin.morning.ui.theme.Pic("🗓️", 26.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(if (classes.isEmpty()) "Plan around your classes" else next?.let { "${Time.hhmm(it.start)} · ${it.need.name.substringAfter(' ')}, ${it.min} min" } ?: "Nothing more for today", style = MaterialTheme.typography.titleMedium)
+                Text(if (classes.isEmpty()) "Plan around your classes" else next?.let { "${Time.hhmm(it.start)}, ${it.need.name.substringAfter(' ')}, ${it.min} min" } ?: "Nothing more for today", style = MaterialTheme.typography.titleMedium)
                 Text(if (classes.isEmpty()) "Type your timetable. The app finds the best time to study each day." else next?.need?.why ?: "Tap to see your week.", style = MaterialTheme.typography.bodySmall, color = extra.muted)
             }
         }
@@ -235,9 +236,9 @@ private fun ClassDialog(first: Timetable.Lesson, onClose: () -> Unit) {
                     TimeBox("Starts", c.start, Modifier.weight(1f)) { time = "start" }
                     TimeBox("Ends", c.end, Modifier.weight(1f)) { time = "end" }
                 }
-                if (c.end <= c.start) Text("The end must be after the start.", style = MaterialTheme.typography.bodySmall, color = Brand.Rose, modifier = Modifier.padding(top = 6.dp))
+                if (c.end <= c.start) Text("The end must be after the start.", style = MaterialTheme.typography.bodySmall, color = tone.Rose, modifier = Modifier.padding(top = 6.dp))
                 else Text("Is it at another time on another day? Add it again with the same name.", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 6.dp))
-                if (first.id.isNotEmpty()) TextButton(onClick = { Timetable.remove(first.id); onClose() }) { Text("Delete this class", color = Brand.Rose) }
+                if (first.id.isNotEmpty()) TextButton(onClick = { Timetable.remove(first.id); onClose() }) { Text("Delete this class", color = tone.Rose) }
             }
         },
         confirmButton = { TextButton(enabled = c.name.isNotBlank() && c.days != 0 && c.end > c.start, onClick = { Timetable.save(c.copy(name = c.name.trim())); onClose() }) { Text("Save") } },

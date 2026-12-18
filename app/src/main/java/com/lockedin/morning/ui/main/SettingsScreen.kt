@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -122,13 +123,17 @@ import com.lockedin.morning.guard.GuardService
 import com.lockedin.morning.learn.Ai
 import com.lockedin.morning.ui.theme.AppCard
 import com.lockedin.morning.ui.theme.EXIT_PHRASE
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.SectionTitle
 import com.lockedin.morning.ui.theme.SelectChip
 import com.lockedin.morning.ui.theme.ThemePicker
 import com.lockedin.morning.ui.theme.Themes
 import com.lockedin.morning.ui.theme.extra
+import com.lockedin.morning.ui.theme.Group
+import com.lockedin.morning.ui.theme.GroupLine
+import com.lockedin.morning.ui.theme.LineRow
+import com.lockedin.morning.ui.theme.More
+import androidx.compose.material.icons.rounded.Search
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -140,26 +145,26 @@ private fun live(): Settings {
     return App.settings
 }
 
-/** One tile on the Settings home. Grouped under [group]. */
-private enum class Sec(val title: String, val icon: ImageVector, val tint: Color, val group: String) {
-    DAILY("Daily lesson", Icons.Rounded.School, Brand.Iris, "Learning"),
-    REVIEW("Review", Icons.Rounded.Style, Brand.Mint, "Learning"),
-    SCHED("Schedules", Icons.Rounded.EventAvailable, Brand.Iris, "Focus"),
-    MORNING("Morning lock", Icons.Rounded.WbSunny, Brand.Gold, "Focus"),
-    NIGHT("Night lock", Icons.Rounded.Bedtime, Brand.Iris, "Focus"),
-    STUDY("Study", Icons.AutoMirrored.Rounded.MenuBook, Brand.Mint, "Focus"),
-    GATE("Mindful gate", Icons.Rounded.SelfImprovement, Brand.Flame, "Focus"),
-    LIMITS("Daily limits", Icons.Rounded.HourglassBottom, Brand.Rose, "Focus"),
-    BANK("Screen-time bank", Icons.Rounded.Savings, Brand.Gold, "Focus"),
-    BLOCK("Shorts & Reels", Icons.Rounded.Block, Brand.Rose, "Focus"),
-    STRICT("Strict mode", Icons.Rounded.Lock, Brand.Flame, "Focus"),
-    LOOK("Appearance", Icons.Rounded.Palette, Brand.Iris, "Personal"),
-    FRIENDS("Friends", Icons.Rounded.Group, Brand.Mint, "Personal"),
-    PAUSE("Pause", Icons.Rounded.PauseCircle, Brand.Gold, "App"),
-    PERMS("Permissions", Icons.Rounded.Shield, Brand.Mint, "App"),
-    NOTIFS("Reminders", Icons.Rounded.Notifications, Brand.Gold, "App"),
-    PRIVACY("Privacy", Icons.Rounded.PrivacyTip, Brand.Mint, "App"),
-    ABOUT("Backup & about", Icons.Rounded.Info, Brand.Flame, "App"),
+/** One row on the Settings home, under [group]. */
+private enum class Sec(val title: String, val icon: ImageVector, val group: String, /** More words for the search. */ val words: String) {
+    DAILY("Daily lesson", Icons.Rounded.School, "Learning", "video quiz ai key window alarm"),
+    REVIEW("Review", Icons.Rounded.Style, "Learning", "cards xp goal new"),
+    SCHED("Schedules", Icons.Rounded.EventAvailable, "Focus", "block bedtime work school quiet hours focus"),
+    MORNING("Morning lock", Icons.Rounded.WbSunny, "Focus", "lock alarm wake steps barcode"),
+    NIGHT("Night lock", Icons.Rounded.Bedtime, "Focus", "sleep bed lock"),
+    STUDY("Study", Icons.AutoMirrored.Rounded.MenuBook, "Focus", "timer silent microphone sound break"),
+    GATE("Mindful gate", Icons.Rounded.SelfImprovement, "Focus", "apps sites pause breathe block distracting"),
+    LIMITS("Daily limits", Icons.Rounded.HourglassBottom, "Focus", "minutes apps time"),
+    BANK("Screen-time bank", Icons.Rounded.Savings, "Focus", "earn minutes screen"),
+    BLOCK("Shorts & Reels", Icons.Rounded.Block, "Focus", "shorts reels youtube instagram"),
+    STRICT("Strict mode", Icons.Rounded.Lock, "Focus", "exit type wait"),
+    LOOK("Appearance", Icons.Rounded.Palette, "Personal", "theme dark light colour color widget"),
+    FRIENDS("Friends", Icons.Rounded.Group, "Personal", "social league cheer partner name emoji"),
+    PAUSE("Pause", Icons.Rounded.PauseCircle, "App", "stop holiday"),
+    PERMS("Permissions", Icons.Rounded.Shield, "App", "accessibility battery notifications"),
+    NOTIFS("Reminders", Icons.Rounded.Notifications, "App", "notices recap weekly report evening"),
+    PRIVACY("Privacy", Icons.Rounded.PrivacyTip, "App", "data delete policy"),
+    ABOUT("Backup & about", Icons.Rounded.Info, "App", "export import update anki restore version"),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -173,7 +178,7 @@ fun SettingsScreen(onBack: () -> Unit, start: String? = null) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(open?.title ?: "Settings", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(open?.title ?: "Settings", style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
                     IconButton(onClick = { if (open != null && start == null) openName = null else onBack() }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
                 },
@@ -195,36 +200,32 @@ fun SettingsScreen(onBack: () -> Unit, start: String? = null) {
     }
 }
 
-// ---------- Home: a grid of tiles ----------
+// ---------- Home: one list, in groups ----------
 
 @Composable
 private fun Home(onOpen: (Sec) -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        // Two tiles a row on phones; more on tablets and in landscape. One only on very narrow screens.
-        val usable = maxWidth - 32.dp
-        val cols = when {
-            usable < 280.dp -> 1
-            else -> (usable / 170.dp).toInt().coerceIn(2, 4)
+    var find by rememberSaveable { mutableStateOf("") }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp)) {
+        item {
+            OutlinedTextField(find, { find = it.take(30) }, Modifier.fillMaxWidth().padding(bottom = 12.dp), singleLine = true, placeholder = { Text("Find a setting") },
+                leadingIcon = { Icon(Icons.Rounded.Search, null) }, shape = RoundedCornerShape(14.dp))
         }
-        val groups = Sec.entries.groupBy { it.group }
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp)) {
+        val hits = if (find.isBlank()) null else Sec.entries.filter { x -> (x.title + " " + x.words).split(" ").any { it.startsWith(find.trim(), true) } || x.title.contains(find.trim(), true) }
+        if (hits == null) {
             item { StatusCard() }
             item { ProBanner() }
-            groups.forEach { (name, list) ->
-                item(key = "h-$name") { SectionTitle(name, Modifier.padding(top = 14.dp, start = 4.dp)) }
-                list.chunked(cols).forEachIndexed { i, row ->
-                    item(key = "r-$name-$i") {
-                        Row(
-                            Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(bottom = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            row.forEach { Tile(it, Modifier.weight(1f).fillMaxHeight()) { onOpen(it) } }
-                            repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
-                        }
+        } else if (hits.isEmpty()) item { Text("No setting with “${find.trim()}”. Try another word, for example sound or colour.", color = extra.muted) }
+        (hits?.let { mapOf("" to it) } ?: Sec.entries.groupBy { it.group }).forEach { (name, list) ->
+            if (list.isNotEmpty()) item(key = "g-$name") {
+                if (name.isNotEmpty()) SectionTitle(name, Modifier.padding(top = 8.dp))
+                Group {
+                    list.forEachIndexed { i, sec ->
+                        val (sum, on) = summary(sec)
+                        if (i > 0) GroupLine()
+                        LineRow(sec.icon, sec.title, sum, tint = if (on == false) extra.muted else MaterialTheme.colorScheme.primary, onClick = { onOpen(sec) }, end = { More() })
                     }
                 }
             }
-            item { Spacer(Modifier.height(16.dp)) }
         }
     }
 }
@@ -234,7 +235,7 @@ private fun Home(onOpen: (Sec) -> Unit) {
 private fun ProBanner() {
     live()
     Row(
-        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(20.dp)).background(Brand.Gold.copy(alpha = 0.13f))
+        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(20.dp)).background(tone.Gold.copy(alpha = 0.13f))
             .clickable { openPro() }.padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -254,10 +255,10 @@ private fun ProBanner() {
 private fun StatusCard() {
     val s = live()
     val (title, text, color) = when {
-        !GuardService.isRunning() -> Triple("Not running", "Turn on the accessibility service in Permissions.", Brand.Rose)
-        s.isPaused() -> Triple("Paused", "No lesson lock, gate or blocking until you resume.", Brand.Gold)
-        Guard.inWorkHours() -> Triple("Quiet hours", "Nothing will bother you until ${Time.hhmm(s.workEndMin)}.", Brand.Sky)
-        else -> Triple("Active", "The lesson, the gate and your blockers are on.", Brand.Mint)
+        !GuardService.isRunning() -> Triple("Not running", "Turn on the accessibility service in Permissions.", tone.Rose)
+        s.isPaused() -> Triple("Paused", "No lesson lock, gate or blocking until you resume.", tone.Gold)
+        Guard.inWorkHours() -> Triple("Quiet hours", "Nothing will bother you until ${Time.hhmm(s.workEndMin)}.", tone.Sky)
+        else -> Triple("Active", "The lesson, the gate and your blockers are on.", tone.Mint)
     }
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(color.copy(alpha = 0.13f)).padding(16.dp),
@@ -272,32 +273,6 @@ private fun StatusCard() {
     }
 }
 
-@Composable
-private fun tintFor(c: Color): Color =
-    if (MaterialTheme.colorScheme.background.luminance() > 0.5f) lerp(c, Color.Black, 0.3f) else c
-
-@Composable
-private fun Tile(sec: Sec, modifier: Modifier, onClick: () -> Unit) {
-    val (summary, on) = summary(sec)
-    val tint = tintFor(sec.tint)
-    AppCard(modifier.heightIn(min = 120.dp), padding = PaddingValues(14.dp), onClick = onClick) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(sec.tint.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center,
-            ) { Icon(sec.icon, null, tint = tint, modifier = Modifier.size(24.dp)) }
-            Spacer(Modifier.weight(1f))
-            if (on != null) {
-                Box(Modifier.padding(top = 4.dp).size(9.dp).clip(CircleShape).background(if (on) extra.success else extra.stroke))
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Spacer(Modifier.weight(1f))
-        Text(sec.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(summary, style = MaterialTheme.typography.bodySmall, color = extra.muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
-
 /** Short live summary for a tile, plus on/off (null when the tile has no on/off state). */
 @Composable
 private fun summary(sec: Sec): Pair<String, Boolean?> {
@@ -305,31 +280,31 @@ private fun summary(sec: Sec): Pair<String, Boolean?> {
     val ctx = LocalContext.current
     return when (sec) {
         Sec.DAILY -> (if (s.lessonLock) "${Time.hhmm(s.windowStartHour * 60)}–${Time.hhmm(s.windowEndHour * 60)}" else "Lock is off") to s.lessonLock
-        Sec.REVIEW -> "${s.newCardsPerDay} new a day · ${s.dailyXpGoal} XP goal" to null
+        Sec.REVIEW -> "${s.newCardsPerDay} new a day, ${s.dailyXpGoal} XP goal" to null
         Sec.SCHED -> {
             val list = Schedules.all().filter { it.on }
             val parts = list.map { it.name } + listOfNotNull("Quiet hours".takeIf { s.workEnabled })
-            (parts.joinToString(" · ").ifEmpty { "None set" }) to parts.isNotEmpty()
+            (parts.joinToString(", ").ifEmpty { "None set" }) to parts.isNotEmpty()
         }
         Sec.STRICT -> when (s.exitMode) { "type" -> "Type to exit"; "wait" -> "${s.exitWaitMin}-min wait"; else -> "Hold to exit" } to (s.exitMode != "hold")
         Sec.NOTIFS -> listOfNotNull("Evening".takeIf { s.eveningReminder }, "Recap".takeIf { s.dailyRecap }, "Weekly".takeIf { s.weeklyReport }).joinToString(" + ").ifEmpty { "Off" } to (s.eveningReminder || s.weeklyReport)
         Sec.LIMITS -> Guard.limits().size.let { n -> (if (n == 0) "None set" else "$n app${if (n == 1) "" else "s"}") to (n > 0) }
-        Sec.FRIENDS -> (if (s.socialOn) "On · code ${s.socialCode}" else "Off") to s.socialOn
-        Sec.GATE -> (if (s.gateEnabled) "${s.gatedApps.size} apps · ${if (s.siteBlocking) s.gatedSites.size else 0} sites" else "Off") to s.gateEnabled
+        Sec.FRIENDS -> (if (s.socialOn) "On, code ${s.socialCode}" else "Off") to s.socialOn
+        Sec.GATE -> (if (s.gateEnabled) "${s.gatedApps.size} apps, ${if (s.siteBlocking) s.gatedSites.size else 0} sites" else "Off") to s.gateEnabled
         Sec.MORNING -> (if (s.morningLock) "First ${s.morningMin} min of the day" else "Off") to s.morningLock
         Sec.NIGHT -> (if (s.nightLock) "${Time.hhmm(s.nightFromMin)} to your alarm" else "Off") to s.nightLock
         Sec.STUDY -> (if (s.studyDaily) "${s.studyMin} min at ${Time.hhmm(s.studyAtMin)}" else "Not every day") to s.studyDaily
         Sec.PRIVACY -> "Policy and your data" to null
         Sec.BANK -> (if (s.bankEnabled) "${s.bankFreeMin} free min a day" else "Off") to s.bankEnabled
         Sec.BLOCK -> (listOfNotNull("Shorts".takeIf { s.blockShorts }, "Reels".takeIf { s.blockReels }).joinToString(" + ").ifEmpty { "Off" }) to (s.blockShorts || s.blockReels)
-        Sec.LOOK -> "${Themes.MODES.firstOrNull { it.first == s.themeMode }?.second ?: "System"} · ${if (s.accent == "dynamic") "Wallpaper" else Themes.accent(s.accent).name}" to null
+        Sec.LOOK -> "${Themes.MODES.firstOrNull { it.first == s.themeMode }?.second ?: "System"}, ${if (s.accent == "dynamic") "Wallpaper" else Themes.accent(s.accent).name}" to null
         Sec.PAUSE -> (if (s.isPaused()) "Paused" else "Running") to !s.isPaused()
         Sec.PERMS -> {
             val list = permStates(ctx)
             val ok = list.count { it }
             (if (ok == list.size) "All on" else "$ok of ${list.size} on") to (ok == list.size)
         }
-        Sec.ABOUT -> "Backup · build ${Updater.currentBuild(ctx)}" to null
+        Sec.ABOUT -> "Backup, build ${Updater.currentBuild(ctx)}" to null
     }
 }
 
@@ -407,7 +382,7 @@ private fun DailyPage() {
         Text("Video length", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             LENGTH_PRESETS.forEach { (name, lo, hi) ->
-                SelectChip("$name · $lo–${if (hi >= 240) "240" else hi}m", s.minMinutes == lo && s.maxMinutes == hi) { s.minMinutes = lo; s.maxMinutes = hi }
+                SelectChip("$name, $lo–${if (hi >= 240) "240" else hi}m", s.minMinutes == lo && s.maxMinutes == hi) { s.minMinutes = lo; s.maxMinutes = hi }
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -470,7 +445,7 @@ private fun WorkPage() {
         val s = live()
         val now = Guard.inWorkHours()
         Text(if (now) "Quiet right now." else if (s.workEnabled) "Not in quiet hours right now." else "Quiet hours are off.",
-            style = MaterialTheme.typography.titleSmall, color = if (now) Brand.Sky else MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleSmall, color = if (now) tone.Sky else MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(vertical = 6.dp))
         Hint("A focus session that you start yourself still runs in quiet hours.")
     }
@@ -746,7 +721,7 @@ private fun StudyPage() {
     Card("Study with others") {
         val s = live()
         SwitchRow("Study invites", s.studyInvites, "A notice when a friend asks you to study, or when a group studies. At night, a phone that is not in use stays quiet.") { s.studyInvites = it; com.lockedin.morning.core.Push.sendSoon() }
-        Hint("To ask a friend or a group: Today → Study → With others. You need Friends for this.")
+        Hint("To ask a friend or a group: Study → Set the timer → With others. You need Friends for this.")
     }
     Card("During study") {
         val s = live()
@@ -841,7 +816,7 @@ private fun PausePage() {
         if (s.isPaused()) {
             Text("Paused until ${java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(s.pausedUntil)}.",
                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 6.dp))
-            GhostButton("Resume now", color = Brand.Mint) { Guard.resume() }
+            GhostButton("Resume now", color = tone.Mint) { Guard.resume() }
             Spacer(Modifier.height(6.dp))
         } else {
             Hint("No lesson lock, no gate, no focus blocking while paused.")
@@ -859,7 +834,7 @@ private fun PausePage() {
 private fun AboutPage() {
     val ctx = LocalContext.current
     Card(null) {
-        Text("Locked In · build ${Updater.currentBuild(ctx)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
+        Text("Locked In, build ${Updater.currentBuild(ctx)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 6.dp))
         Hint("Spaced review uses FSRS-6. Your data stays on this phone, unless you turn on something that needs a server. See Settings → Privacy.")
         Spacer(Modifier.height(4.dp))
         var show by remember { mutableStateOf<Boolean?>(null) }
@@ -904,7 +879,7 @@ private fun KeyField(label: String, where: String, value: String, test: String?,
                 }) { Text("Test") }
             }
         }
-        status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (it.startsWith("Works")) Brand.Mint else Brand.Rose) }
+        status?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = if (it.startsWith("Works")) tone.Mint else tone.Rose) }
     }
 }
 
@@ -935,7 +910,7 @@ fun PermRow(title: String, desc: String, ok: Boolean, onFix: () -> Unit) {
             Text(desc, style = MaterialTheme.typography.bodySmall, color = extra.muted)
         }
         Spacer(Modifier.width(10.dp))
-        if (ok) Text("✓ On", color = Brand.Mint, style = MaterialTheme.typography.labelLarge)
+        if (ok) Text("✓ On", color = tone.Mint, style = MaterialTheme.typography.labelLarge)
         else TextButton(onClick = onFix) { Text("Turn on") }
     }
 }
@@ -952,7 +927,7 @@ private fun Updates() {
         Spacer(Modifier.height(8.dp))
         val f = found
         if (f != null) {
-            GhostButton("Download build ${f.build}", color = Brand.Mint) {
+            GhostButton("Download build ${f.build}", color = tone.Mint) {
                 if (!Updater.canInstall(ctx)) {
                     Toast.makeText(ctx, "Allow installs from Locked In, then tap again", Toast.LENGTH_LONG).show()
                     Updater.openInstallPermission(ctx)
@@ -1026,7 +1001,7 @@ private fun SchedulesPage() {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(f.name, style = MaterialTheme.typography.titleSmall)
-                    Text("${Time.hhmm(f.startMin)}–${Time.hhmm(f.endMin)} · ${Schedules.daysLabel(f.days)}",
+                    Text("${Time.hhmm(f.startMin)}–${Time.hhmm(f.endMin)}, ${Schedules.daysLabel(f.days)}",
                         style = MaterialTheme.typography.bodySmall, color = extra.muted)
                 }
                 androidx.compose.material3.Switch(checked = f.on, onCheckedChange = { Schedules.upsert(f.copy(on = it)) })
@@ -1063,7 +1038,7 @@ private fun ScheduleDialog(start: FocusSchedule, onDismiss: () -> Unit) {
                 }
                 if (f.endMin < f.startMin) Hint("Runs overnight. It ends at ${Time.hhmm(f.endMin)} the next day.")
                 DayPicker(f.days) { f = f.copy(days = it) }
-                if (start.id.isNotEmpty()) TextButton(onClick = { Schedules.delete(start.id); onDismiss() }) { Text("Delete schedule", color = Brand.Rose) }
+                if (start.id.isNotEmpty()) TextButton(onClick = { Schedules.delete(start.id); onDismiss() }) { Text("Delete schedule", color = tone.Rose) }
             }
         },
         confirmButton = {
@@ -1163,7 +1138,7 @@ private fun LimitsPage() {
                 }
                 IconButton(onClick = { Guard.setLimit(k, lim - 15) }, enabled = lim > 0) { Text("−", style = MaterialTheme.typography.titleLarge) }
                 Text(if (lim == 0) "Off" else Time.hm(lim * 60L), style = MaterialTheme.typography.titleSmall,
-                    color = if (lim == 0) extra.muted else Brand.Rose, modifier = Modifier.width(64.dp), textAlign = TextAlign.Center)
+                    color = if (lim == 0) extra.muted else tone.Rose, modifier = Modifier.width(64.dp), textAlign = TextAlign.Center)
                 IconButton(onClick = { Guard.setLimit(k, (lim + 15).coerceAtMost(600)) }) { Text("+", style = MaterialTheme.typography.titleLarge) }
             }
         }
@@ -1204,7 +1179,7 @@ private fun FriendsPage() {
     }
     Card("Leave") {
         Hint("Your friend code is ${s.socialCode}. Turn friends off to delete your name, emoji and XP from the server.")
-        GhostButton("Turn off friends", color = Brand.Rose) { leave = true }
+        GhostButton("Turn off friends", color = tone.Rose) { leave = true }
     }
     if (leave) AlertDialog(
         onDismissRequest = { leave = false },
@@ -1212,7 +1187,7 @@ private fun FriendsPage() {
         text = { Text("This deletes your friends data from the server and removes you from your friends' lists and your league.") },
         confirmButton = { TextButton(onClick = { leave = false; scope.launch {
             try { com.lockedin.morning.core.Social.leave() } catch (e: Exception) { Toast.makeText(ctx, "Friends is still on: ${e.message}", Toast.LENGTH_LONG).show() }
-        } }) { Text("Turn off", color = Brand.Rose) } },
+        } }) { Text("Turn off", color = tone.Rose) } },
         dismissButton = { TextButton(onClick = { leave = false }) { Text("Cancel") } },
     )
 }
@@ -1254,7 +1229,7 @@ private fun BackupPage() {
                     scope.launch {
                         try { withContext(Dispatchers.IO) { Backup.restore(ctx, uri) } } catch (e: Exception) { status = "Couldn't restore: ${e.message}" }
                     }
-                }) { Text("Restore", color = Brand.Rose) }
+                }) { Text("Restore", color = tone.Rose) }
             },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
         )

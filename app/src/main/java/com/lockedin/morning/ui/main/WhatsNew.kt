@@ -30,7 +30,23 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.lockedin.morning.App
 import com.lockedin.morning.ui.theme.BigButton
+import com.lockedin.morning.ui.theme.Group
+import com.lockedin.morning.ui.theme.GroupLine
+import com.lockedin.morning.ui.theme.LineRow
+import com.lockedin.morning.ui.theme.Pic
+import com.lockedin.morning.ui.theme.SectionTitle
 import com.lockedin.morning.ui.theme.extra
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 
 /**
  * The popup after an update. Add a [Note] for every release that users should hear about.
@@ -38,23 +54,32 @@ import com.lockedin.morning.ui.theme.extra
  */
 object WhatsNew {
     data class Item(val emoji: String, val title: String, val text: String)
-    data class Note(val build: Int, val items: List<Item>)
+    /** [tour] = also show the whole list of features, because many things moved. */
+    data class Note(val build: Int, val items: List<Item>, val tour: Boolean = false)
     data class Section(val title: String, val items: List<Item>)
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(69, listOf(
+            Item("🌅", "A new look", "The whole app has a new design. Today starts with the sky of this hour. The sun goes over your day, and your classes and study blocks are on its way."),
+            Item("🎓", "A Study tab", "Cards, the timer, exams, homework, the timetable and all ways to learn are now in one place."),
+            Item("📝", "Homework", "Type what it is, when it is due and how long it takes. The app divides the work over the days before. Study → Coming up → Add."),
+            Item("⏰", "Best hours", "See at which hours you remember most. The plan puts exams and homework there. Study → Best hours."),
+            Item("🗣️", "Explain it back", "Explain a topic in your own words, with no notes. You see the points that you left out. Study → Explain it back."),
+            Item("🔎", "Find a setting", "Settings has a search field. Type a word, for example alarm."),
+        ), tour = true),
         Note(68, listOf(
-            Item("🎧", "Read aloud", "Your phone reads your cards to you: the question, time to think, then the answer. It works with the screen off and with the buttons on your headphones. Review → Read aloud."),
-            Item("🗓️", "Timetable", "Type your classes. Each day, the app plans your study around them, from your exams, your goals and the classes of the day. Today → Study → Timetable."),
+            Item("🎧", "Read aloud", "Your phone reads your cards to you: the question, time to think, then the answer. It works with the screen off and with the buttons on your headphones. Study → Read aloud."),
+            Item("🗓️", "Timetable", "Type your classes. Each day, the app plans your study around them, from your exams, your goals and the classes of the day. Study → Timetable."),
             Item("🔕", "Focus in class", "If you want it, distracting apps stay closed during your classes. You find the switch on the Timetable page."),
-            Item("☀️", "Your year in a picture", "Each day is a ray of light, and busy days are long. Choose a style and share it. You → Your year."),
+            Item("☀️", "Your year in a picture", "Each day is a ray of light, and busy days are long. Choose a style and share it. You → Your year in one picture."),
         )),
         Note(67, listOf(
-            Item("📝", "Practice test", "Take a test from your own cards, with a time limit and a score. You see your weak chapters, and your mistakes go to Review. Open Review, or an exam."),
-            Item("🧠", "Learn by heart", "A verse, a poem or a definition. Words go away step by step, until you say it all. The app checks your words. Review → Learn by heart."),
-            Item("☕", "Study breaks", "Choose 15 + 3, 25 + 5 or 50 + 10. The timer stops for your break and starts again by itself. Today → Study → Breaks."),
+            Item("📝", "Practice test", "Take a test from your own cards, with a time limit and a score. You see your weak chapters, and your mistakes go to Review. Study → Practice test, or an exam."),
+            Item("🧠", "Learn by heart", "A verse, a poem or a definition. Words go away step by step, until you say it all. The app checks your words. Study → Learn by heart."),
+            Item("☕", "Study breaks", "Choose 15 + 3, 25 + 5 or 50 + 10. The timer stops for your break and starts again by itself. Study → Set the timer → Breaks."),
             Item("🌧️", "Study sounds", "Rain, waves or noise while the timer runs. They work with no internet. In silent study, use headphones."),
-            Item("🎯", "Goals for each subject", "Set minutes a week for a subject. You see how much a day is left. Today → Study → This week by subject."),
+            Item("🎯", "Goals for each subject", "Set minutes a week for a subject. You see how much a day is left. Study → Set the timer → This week by subject."),
         )),
         Note(66, listOf(
             Item("⚡", "Instant invites", "When a friend asks you to study, the notice comes at once, also when your screen is off. The same is true for group rooms and answers."),
@@ -63,29 +88,29 @@ object WhatsNew {
             Item("🔐", "Privacy", "The notices go through Google with one word and no names. This is on only with Friends. Settings → Privacy has the details."),
         )),
         Note(65, listOf(
-            Item("👥", "Study with a group", "Start a room for your study group. Up to 8 people study at the same time, and you see everyone's timer. Today → Study → With others."),
+            Item("👥", "Study with a group", "Start a room for your study group. Up to 8 people study at the same time, and you see everyone's timer. Study → Set the timer → With others."),
             Item("📅", "Study with a friend each week", "Choose the days and the time. Both phones ask you to study, and you build a streak together."),
             Item("🔥", "A shared streak", "A planned day counts when both of you studied. It does not have to be at the same time. Other days do not break the streak."),
         )),
         Note(64, listOf(
-            Item("🎓", "Exam countdown", "Type the day of your exam and the chapters. The app tells you what to study each day. If you miss a day, it divides the rest again. Today → Study → Exams."),
+            Item("🎓", "Exam countdown", "Type the day of your exam and the chapters. The app tells you what to study each day. If you miss a day, it divides the rest again. Study → Coming up → Add."),
             Item("🧠", "Fresh on exam day", "The cards of your exam come back once more in the last days, so nothing waits until it is too late."),
             Item("📷", "Cards from a book page", "Photograph a page of your textbook. Your phone reads the text, and you get flashcards. Learn → Make cards from a book page."),
             Item("📱", "Study widget", "See today's minutes on your home screen. Tap Start, and the next session begins. Hold the home screen → Widgets → Locked In."),
         )),
         Note(63, listOf(
-            Item("👥", "Study with a friend", "Choose a friend and how long. When they say yes, both timers start, and you see each other's timer. Today → Study → Study with a friend."),
+            Item("👥", "Study with a friend", "Choose a friend and how long. When they say yes, both timers start, and you see each other's timer. Study → Set the timer → Study with a friend."),
             Item("👀", "You see when they stop", "If your friend leaves early, you get a notice. If you leave early, they get one."),
             Item("🔔", "Invites", "An invite comes as a notice when your friend uses their phone. It ends after 15 minutes. Settings → Study turns this off."),
         )),
         Note(60, listOf(
-            Item("🃏", "What did you learn?", "After study, write 1 to 3 things that you remember. They become flashcards, and they come back in Review. You can also do it later: Today → Study → Last sessions."),
-            Item("📖", "Bible reading plans", "Choose John, Proverbs, the whole Bible or any other book. Each study session shows the next chapters. Today → Study → Reading plans."),
+            Item("🃏", "What did you learn?", "After study, write 1 to 3 things that you remember. They become flashcards, and they come back in Review. You can also do it later: Study → Set the timer → Last sessions."),
+            Item("📖", "Bible reading plans", "Choose John, Proverbs, the whole Bible or any other book. Each study session shows the next chapters. Study → Reading plans."),
             Item("📘", "Plans for any book", "Type the name and the pages of your textbook. Choose how many pages you read each time."),
             Item("🕊️", "No lost days", "If you miss a day, the plan waits for you. After a session, you can correct how far you read."),
         )),
         Note(59, listOf(
-            Item("📖", "Study mode", "Put your phone away and study the Bible, a textbook or anything else. The phone is locked until your time is done. Today → Study."),
+            Item("📖", "Study mode", "Put your phone away and study the Bible, a textbook or anything else. The phone is locked until your time is done. Study → Set the timer."),
             Item("🤫", "Silent study", "The timer runs only while the room is quiet. When people talk it stops, and it runs again after 5 seconds of quiet."),
             Item("⏱️", "Plain timer", "Do you read out loud, or is your place loud? Use the timer that you pause yourself."),
             Item("📅", "Study every day", "Choose the minutes, the time and the days. At that time, the phone asks you to study. Settings → Study."),
@@ -132,12 +157,12 @@ object WhatsNew {
             Item("🧭", "Feature tour", "To see every feature, tap All features in Settings → Backup & about."),
         )),
         Note(51, listOf(
-            Item("🟢", "Week dots on the widget", "The large widget shows the last 7 days. Green is a good day."),
+            Item("🟢", "Week dots on the widget", "The large widget shows the last 7 days. A sun is a good day."),
             Item("🌙", "One notice on Sunday", "On Sunday the weekly report comes, and the daily recap does not."),
         )),
         Note(50, listOf(
             Item("↩️", "Undo in Review", "Tapped the wrong rating? Tap Undo."),
-            Item("🟢", "Week dots", "Today shows the last 7 days. A lesson or 10 reviews makes a day green."),
+            Item("🟢", "Week dots", "Today shows the last 7 days. A lesson or 10 reviews makes a good day."),
             Item("⏭️", "Skipped today", "If you leave the lesson without a pass, Today says so. Tap Do it now."),
         )),
         Note(49, listOf(
@@ -154,7 +179,7 @@ object WhatsNew {
             Item("🛡️", "Accessibility service", "Settings → Accessibility → Locked In → On. The lesson, the gate and focus do not work without it. It only checks which app is open. It never reads your messages."),
             Item("🔔", "Notifications", "Allow them for reminders and timers."),
             Item("🔋", "Run in the background", "Allow it, so that Android does not stop the app to save battery. Check all three in Settings → Permissions."),
-            Item("🧭", "The tabs", "Today: lesson, streak and focus. Learn: videos and paths. Review: flashcards. Friends: friends and leagues. You: stats and the weekly report. The gear on Today opens Settings."),
+            Item("🧭", "The tabs", "Today: the next thing to do, and your whole day. Study: cards, the timer, exams, homework and the timetable. Learn: videos and paths. Friends: friends and leagues. You: your level and your numbers. The gear on Today opens Settings."),
         )),
         Section("The daily lesson", listOf(
             Item("🔒", "Morning lesson", "In the morning, your phone locks to a short video and a quiz. Watch to the end. Get 70% right to unlock the phone."),
@@ -171,12 +196,13 @@ object WhatsNew {
         )),
         Section("Remember it", listOf(
             Item("🧠", "Review", "Each lesson makes flashcards. A card comes back just before you would forget it (FSRS-6). Rate each card."),
-            Item("🎧", "Read aloud", "Review → Read aloud. Choose the cards, the time to think and the speed. You can rate a card with I knew it or Forgot. Cards without a rating stay in Review."),
-            Item("📝", "Practice test", "Review → Practice test, or the same button on an exam. You need 4 cards or more. The score comes at the end, and the cards that you missed are due in Review."),
-            Item("🧠", "Learn by heart", "Review → Learn by heart. Add your own text, or pick a Bible verse. At the end, say it or type it. At 90% it becomes a card in Review."),
+            Item("🎧", "Read aloud", "Study → Read aloud. Choose the cards, the time to think and the speed. You can rate a card with I knew it or Forgot. Cards without a rating stay in Review."),
+            Item("📝", "Practice test", "Study → Practice test, or the same button on an exam. You need 4 cards or more. The score comes at the end, and the cards that you missed are due in Review."),
+            Item("🗣️", "Explain it back", "Study → Explain it back. Choose a topic and explain it in your own words, with no notes. You see which points you left out, and their cards are due in Review. With an AI key or Pro, the AI compares the meaning. Without one, the app compares the words."),
+            Item("🧠", "Learn by heart", "Study → Learn by heart. Add your own text, or pick a Bible verse. At the end, say it or type it. At 90% it becomes a card in Review."),
             Item("↩️", "Undo", "Tapped the wrong rating? Tap Undo."),
             Item("🔥", "Streak", "Do a lesson or 10 reviews each day. Each 7 days in a row earns a freeze. A freeze saves your streak on a missed day."),
-            Item("🟢", "Week dots", "The last 7 days, on Today and on the widget. Green is a good day."),
+            Item("☀️", "The week", "The last 7 days, on Today and on the widget. A sun is a good day."),
             Item("⚡", "XP and quests", "Get XP for lessons, reviews, focus and back-outs. Do 3 small quests each day. Set your daily XP goal in Settings → Review."),
         )),
         Section("Grow: improve your days", listOf(
@@ -194,19 +220,21 @@ object WhatsNew {
             Item("🚶", "Prove you are up", "Settings → Morning lock. Walk 30 steps or scan a barcode that you saved, and the morning lock ends early. It still counts as done."),
             Item("🌅", "Morning routine", "Your habits show on the morning lock. Tick them all, and the phone opens 5 minutes early. Choose which ones in Settings → Morning lock."),
             Item("🌙", "Night lock", "Settings → Night lock. The whole phone is locked from bedtime until your last alarm rings, or until the \"Opens by\" time. A change during the night starts the next night."),
-            Item("📖", "Study mode", "Today → Study. Choose what, how long and how, then put your phone away. The phone is locked until the time is done. Settings → Study has the daily plan and allowed apps."),
-            Item("👥", "Study with a friend", "Today → Study → Study with a friend now, or tap a friend in Friends. Both of you study at the same time. You see their timer on your lock screen, and when they stop early."),
-            Item("👥", "Study rooms", "Today → Study → Study with a group now. Your timer starts, and the others in the group can join for as long as somebody studies. 8 people at most."),
-            Item("📅", "Fixed times", "Today → Study → Study with a friend each week. When your friend says yes, both phones ask you at that time. Tap it to change or stop it."),
-            Item("🗓️", "Reading plans", "Today → Study → Reading plans. Pick a part of the Bible, or type a book and its pages. Tap a plan to change your place or the amount."),
-            Item("🎓", "Exams", "Today → Study → Exams. Type the day and the chapters, and tick each chapter when it is done. You get a notice 7, 3 and 1 days before. The cards that you make for an exam come back once more just before it."),
+            Item("📖", "Study mode", "Study → Set the timer. Choose what, how long and how, then put your phone away. The phone is locked until the time is done. Settings → Study has the daily plan and allowed apps."),
+            Item("👥", "Study with a friend", "Study → Set the timer → Study with a friend now, or tap a friend in Friends. Both of you study at the same time. You see their timer on your lock screen, and when they stop early."),
+            Item("👥", "Study rooms", "Study → Set the timer → Study with a group now. Your timer starts, and the others in the group can join for as long as somebody studies. 8 people at most."),
+            Item("📅", "Fixed times", "Study → Set the timer → Study with a friend each week. When your friend says yes, both phones ask you at that time. Tap it to change or stop it."),
+            Item("🗓️", "Reading plans", "Study → Reading plans. Pick a part of the Bible, or type a book and its pages. Tap a plan to change your place or the amount."),
+            Item("🎓", "Exams", "Study → Coming up → Add. Type the day and the chapters, and tick each chapter when it is done. You get a notice 7, 3 and 1 days before. The cards that you make for an exam come back once more just before it."),
             Item("📷", "Cards from a book page", "Learn or Study → Make cards from a book page. Photograph one page or more, correct the text, then check the cards. The picture stays on your phone."),
             Item("📱", "Study widget", "Hold your home screen → Widgets → Locked In. It shows today's minutes and the next subject. Start begins a session at once."),
             Item("🃏", "Study flashcards", "After a session, tap Write what you learned. Check the cards and save them. With an AI key or Pro, the AI writes them from your text. Without one, the app makes simple cards."),
-            Item("🗓️", "Timetable", "Today → Study → Timetable. Add each class with its days and times. The plan for today shows filled classes and outlined study blocks. Tap a block to start. If you start late, the plan moves."),
-            Item("☕", "Breaks", "Today → Study → Breaks. After 15, 25 or 50 minutes, you rest. The phone stays locked, and you can skip a break. There are no breaks when you study with others."),
-            Item("🌧️", "Study sounds", "Today → Study → Sound. Rain, waves, deep noise or soft noise. Your phone makes them itself. You can change the sound during study. In silent study they need headphones."),
-            Item("🎯", "Subject goals", "Today → Study → This week by subject. Tap + Goal and choose minutes a week. Tap a subject to see its last 6 weeks."),
+            Item("📝", "Homework", "Study → Coming up → Add → Homework. Type what it is, the day and how long it takes. The app divides the work over the days before and puts it in the plan for today. You get a notice the day before."),
+            Item("🌅", "Best hours", "Study → Best hours. It shows at which hours you remember most and study in quiet. If you want it, exams and homework go to your best hour in the plan."),
+            Item("🗓️", "Timetable", "Study → Timetable. Add each class with its days and times. The plan for today shows filled classes and outlined study blocks. Tap a block to start. If you start late, the plan moves."),
+            Item("☕", "Breaks", "Study → Set the timer → Breaks. After 15, 25 or 50 minutes, you rest. The phone stays locked, and you can skip a break. There are no breaks when you study with others."),
+            Item("🌧️", "Study sounds", "Study → Set the timer → Sound. Rain, waves, deep noise or soft noise. Your phone makes them itself. You can change the sound during study. In silent study they need headphones."),
+            Item("🎯", "Subject goals", "Study → Set the timer → This week by subject. Tap + Goal and choose minutes a week. Tap a subject to see its last 6 weeks."),
             Item("🤫", "Silent study", "The timer stops when people talk, and runs again when the room is quiet. Your phone checks the sound itself and saves none of it. The plain timer does not listen."),
             Item("🌬️", "Mindful gate", "A breathing pause before distracting apps and sites. It grows each time you open the app that day. Pick a reason to go in, or tap Back out for XP."),
             Item("🏦", "Screen-time bank", "You get 20 free minutes a day. A lesson adds 30 minutes. Each right card adds 1 minute. Gated apps use time from the bank."),
@@ -220,7 +248,7 @@ object WhatsNew {
             Item("⏸️", "Pause", "Turn off the lesson, the gate and focus blocking for a while, for example on a sick day."),
         )),
         Section("Progress and friends", listOf(
-            Item("📈", "You tab", "Your level, streak, heat map and screen time."),
+            Item("📈", "You tab", "Your level is a mountain. The light shows how far you are to the next level. Below it: your numbers, your weeks and your screen time."),
             Item("📊", "Weekly report", "In You: learning time, distracting time, top apps and your reasons. Tap share to send a short text."),
             Item("👋", "Friends", "Friends tab → turn on. Share your code or type a friend's code. Tap a friend to cheer them on."),
             Item("🏆", "Leagues", "Each week you join a league of up to 20 people. Finish in the green zone to move up on Monday."),
@@ -267,43 +295,55 @@ object WhatsNew {
         if (seen == 0) return NOTES.filter { it.build <= current }.take(1) to true
         val notes = since(seen, current)
         if (notes.isEmpty()) { App.settings.seenBuild = current; return null }
-        return notes to false
+        return notes to notes.any { it.tour }
     }
 }
 
 @Composable
 fun WhatsNewDialog(notes: List<WhatsNew.Note>, tour: Boolean, onClose: () -> Unit) {
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 28.dp, bottom = 12.dp)) {
-                    Text(if (notes.isEmpty() && tour) "All features" else "What's new", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    if (notes.isNotEmpty()) {
-                        Text(if (notes.size == 1) "Build ${notes[0].build}" else "Builds ${notes.last().build}–${notes.first().build}",
-                            style = MaterialTheme.typography.bodyMedium, color = extra.muted)
-                        Spacer(Modifier.height(12.dp))
-                        notes.flatMap { it.items }.forEach { Entry(it) }
-                    }
-                    if (tour) WhatsNew.TOUR.forEach { sec ->
-                        Text(sec.title.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 20.dp, bottom = 4.dp))
-                        sec.items.forEach { Entry(it) }
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val scroll = rememberScrollState()
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+          Box(Modifier.weight(1f)) {
+            Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+                SkyScene(440, emptyList(), Modifier.fillMaxWidth().height(230.dp)) {
+                    Column(Modifier.windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 20.dp, vertical = 14.dp)) {
+                        Text(if (notes.isEmpty() && tour) "All features" else "What's new", style = MaterialTheme.typography.headlineLarge, color = Color.White)
+                        if (notes.isNotEmpty()) Text(if (notes.size == 1) "Build ${notes[0].build}" else "Builds ${notes.last().build} to ${notes.first().build}", style = MaterialTheme.typography.bodyMedium, color = Color.White)
                     }
                 }
-                BigButton("Got it", Modifier.padding(vertical = 16.dp), onClick = onClose)
+                Column(Modifier.padding(horizontal = 20.dp)) {
+                    notes.flatMap { it.items }.forEach { Entry(it) }
+                    if (tour) {
+                        if (notes.isNotEmpty()) SectionTitle("All features", Modifier.padding(top = 14.dp))
+                        Group { WhatsNew.TOUR.forEachIndexed { i, sec -> if (i > 0) GroupLine(16.dp); Part(sec) } }
+                    }
+                    Spacer(Modifier.height(16.dp))
+                }
             }
+            // The clock stays readable when the text goes under it.
+            if (scroll.value > 300) Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(MaterialTheme.colorScheme.background))
+          }
+            BigButton("Got it", Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(horizontal = 20.dp, vertical = 12.dp), onClick = onClose)
         }
     }
 }
 
+/** One part of the list of features. It opens with a tap. */
+@Composable
+private fun Part(sec: WhatsNew.Section) {
+    var open by rememberSaveable(sec.title) { mutableStateOf(false) }
+    LineRow(null, sec.title, "${sec.items.size} features", onClick = { open = !open }, end = { Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, if (open) "Close" else "Open", tint = extra.muted) })
+    AnimatedVisibility(open) { Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) { sec.items.forEach { Entry(it) } } }
+}
+
 @Composable
 private fun Entry(i: WhatsNew.Item) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
-        Text(i.emoji, fontSize = 22.sp, modifier = Modifier.widthIn(min = 36.dp))
-        Spacer(Modifier.width(8.dp))
+    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.Top) {
+        Pic(i.emoji, 24.dp)
+        Spacer(Modifier.width(14.dp))
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(i.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(i.title, style = MaterialTheme.typography.titleMedium)
             Text(i.text, style = MaterialTheme.typography.bodyMedium, color = extra.muted)
         }
     }

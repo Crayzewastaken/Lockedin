@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,7 +51,6 @@ import com.lockedin.morning.learn.Practice
 import com.lockedin.morning.ui.theme.AppCard
 import com.lockedin.morning.ui.theme.Bar
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.Ring
 import com.lockedin.morning.ui.theme.SectionTitle
@@ -151,7 +151,7 @@ private fun Setup(exam: String, pool: List<Card>, modifier: Modifier, onStart: (
     }
 }
 
-@Composable private fun colorOf(percent: Int) = if (percent >= 80) Brand.Mint else if (percent >= 50) Brand.Gold else Brand.Rose
+@Composable private fun colorOf(percent: Int) = if (percent >= 80) tone.Mint else if (percent >= 50) tone.Gold else tone.Rose
 
 @Composable
 private fun Run(q: List<Practice.Q>, picks: List<Int>, limit: Int, modifier: Modifier, onPick: (Int, Int) -> Unit, onEnd: () -> Unit) {
@@ -168,7 +168,7 @@ private fun Run(q: List<Practice.Q>, picks: List<Int>, limit: Int, modifier: Mod
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Bar((i + 1) / q.size.toFloat(), Modifier.weight(1f), color = MaterialTheme.colorScheme.tertiary)
             Text("  ${i + 1}/${q.size}", style = MaterialTheme.typography.labelLarge, color = extra.muted)
-            if (limit > 0) Text("  ⏱ ${Time.clock(left)}", style = MaterialTheme.typography.labelLarge, color = if (left < 30) Brand.Rose else extra.muted)
+            if (limit > 0) Text("  ⏱ ${Time.clock(left)}", style = MaterialTheme.typography.labelLarge, color = if (left < 30) tone.Rose else extra.muted)
         }
         key(i) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -188,7 +188,7 @@ private fun Run(q: List<Practice.Q>, picks: List<Int>, limit: Int, modifier: Mod
             if (i > 0) GhostButton("Back", Modifier.weight(1f)) { i-- }
             val empty = picks.count { it < 0 }
             if (i < q.lastIndex) BigButton(if (picks[i] < 0) "Skip" else "Next", Modifier.weight(2f), height = 52.dp) { i++ }
-            else BigButton(if (empty > 0) "Finish ($empty empty)" else "Finish", Modifier.weight(2f), color = Brand.Mint, height = 52.dp, enabled = !over) { end() }
+            else BigButton(if (empty > 0) "Finish ($empty empty)" else "Finish", Modifier.weight(2f), color = tone.Mint, height = 52.dp, enabled = !over) { end() }
         }
     }
 }
@@ -212,13 +212,13 @@ private fun Result(q: List<Practice.Q>, picks: List<Int>, before: Practice.Score
                             percent > before.percent -> "${percent - before.percent} points better than last time"
                             percent == before.percent -> "The same as last time"
                             else -> "Last time: ${before.percent}%"
-                        } + if (xp > 0) " · +$xp XP" else "", style = MaterialTheme.typography.bodyMedium, color = extra.muted)
+                        } + if (xp > 0) ", +$xp XP" else "", style = MaterialTheme.typography.bodyMedium, color = extra.muted)
                     }
                 }
             }
             Spacer(Modifier.height(14.dp))
             if (wrong.isNotEmpty()) BigButton("Review my mistakes", onClick = onReview)
-            else Text("Everything was right. Well done!", style = MaterialTheme.typography.titleMedium, color = Brand.Mint)
+            else Text("Everything was right. Well done!", style = MaterialTheme.typography.titleMedium, color = tone.Mint)
             Spacer(Modifier.height(10.dp))
             GhostButton("New test", onClick = onAgain)
             if (sets.size > 1) {
@@ -244,8 +244,8 @@ private fun Result(q: List<Practice.Q>, picks: List<Int>, before: Practice.Score
             val c = q[i]
             AppCard(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                 Text(c.card.front, style = MaterialTheme.typography.titleSmall)
-                Text("✓ ${c.options[c.answer]}", color = Brand.Mint, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
-                Text(if (picks[i] < 0) "No answer" else "✗ ${c.options[picks[i]]}", color = if (picks[i] < 0) extra.muted else Brand.Rose, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
+                Text("✓ ${c.options[c.answer]}", color = tone.Mint, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp))
+                Text(if (picks[i] < 0) "No answer" else "✗ ${c.options[picks[i]]}", color = if (picks[i] < 0) extra.muted else tone.Rose, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
                 if (c.card.explain.isNotBlank()) Text(c.card.explain, style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 4.dp))
             }
         }

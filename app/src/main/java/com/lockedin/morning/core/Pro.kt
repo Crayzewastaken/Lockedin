@@ -101,10 +101,10 @@ object Pro {
     fun status(): String = when {
         !active && s.proKey.isNotEmpty() -> "Your Pro ended"
         !active -> "Not active"
-        lifetime -> "Pro · lifetime"
-        trial -> "Free trial · ${daysLeft()} days left"
-        subscription -> "Pro · ${if (plan == "yearly") "yearly" else "monthly"} · renews by itself"
-        else -> "Pro · ${daysLeft()} days left"
+        lifetime -> "Pro, lifetime"
+        trial -> "Free trial, ${daysLeft()} days left"
+        subscription -> "Pro, ${if (plan == "yearly") "yearly" else "monthly"}, renews by itself"
+        else -> "Pro, ${daysLeft()} days left"
     }
 
     // ------------------------------------------------------------------ licence server

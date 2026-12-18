@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -51,7 +52,6 @@ import com.lockedin.morning.learn.Exams
 import com.lockedin.morning.learn.Fsrs
 import com.lockedin.morning.ui.theme.Bar
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.SectionTitle
 import com.lockedin.morning.ui.theme.SelectChip
@@ -80,12 +80,12 @@ private fun ListenSetup(last: Listen.Now?, modifier: Modifier) {
     val texts by produceState(false) { value = Listen.cards("text", 1).isNotEmpty() }
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         last?.error?.let {
-            Banner("No voice", it, Brand.Rose, "Settings") { try { ctx.startActivity(Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {} }
+            Banner("No voice", it, tone.Rose, "Settings") { try { ctx.startActivity(Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {} }
             Spacer(Modifier.height(14.dp))
         }
         if (last?.done == true) {
             val right = last.rated.values.count { it > Fsrs.AGAIN }
-            Banner("You heard ${last.cards.size} cards", if (last.rated.isEmpty()) "You rated none, so they stay in Review." else "You knew $right of the ${last.rated.size} that you rated.", Brand.Mint, null) {}
+            Banner("You heard ${last.cards.size} cards", if (last.rated.isEmpty()) "You rated none, so they stay in Review." else "You knew $right of the ${last.rated.size} that you rated.", tone.Mint, null) {}
             Spacer(Modifier.height(14.dp))
         }
         Text("Put in your headphones and go for a walk. You hear the question, then you have time to think, then you hear the answer.", color = extra.muted)
@@ -105,7 +105,7 @@ private fun ListenSetup(last: Listen.Now?, modifier: Modifier) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(80 to "Slow", 100 to "Normal", 125 to "Fast").forEach { (k, t) -> SelectChip(t, speed == k) { s.listenSpeed = k } } }
         Spacer(Modifier.height(24.dp))
         val empty = n == 0
-        BigButton(if (empty) "No cards yet" else n?.let { if (it == 1) "Start · 1 card" else "Start · $it cards" } ?: "Start", enabled = (n ?: 0) > 0) {
+        BigButton(if (empty) "No cards yet" else n?.let { if (it == 1) "Start, 1 card" else "Start, $it cards" } ?: "Start", enabled = (n ?: 0) > 0) {
             scope.launch { Listen.start(ctx, Listen.cards(source, max)) }
         }
         Text(if (empty) "Finish a lesson, or make cards from a book page or your study notes." else "It goes on when the screen is off. The buttons on your headphones work too.",
@@ -126,18 +126,18 @@ private fun Player(n: Listen.Now, modifier: Modifier) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 Text(card.front, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(22.dp))
-                if (n.step == Listen.Step.ANSWER && i == n.i) Text(Listen.answer(card), style = MaterialTheme.typography.titleLarge, color = Brand.Mint, textAlign = TextAlign.Center)
+                if (n.step == Listen.Step.ANSWER && i == n.i) Text(Listen.answer(card), style = MaterialTheme.typography.titleLarge, color = tone.Mint, textAlign = TextAlign.Center)
                 else Text(if (!n.playing) "Paused" else if (n.step == Listen.Step.THINK) "Think…" else "Listen", style = MaterialTheme.typography.titleMedium, color = extra.muted)
             }
         }
         Row(Modifier.padding(vertical = 18.dp), horizontalArrangement = Arrangement.spacedBy(22.dp), verticalAlignment = Alignment.CenterVertically) {
             Round(Icons.Rounded.SkipPrevious, "Back", 60.dp, MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurface) { Listen.skip(-1) }
-            Round(if (n.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (n.playing) "Pause" else "Play", 84.dp, MaterialTheme.colorScheme.primary, Color.White) { Listen.toggle() }
+            Round(if (n.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (n.playing) "Pause" else "Play", 84.dp, MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary) { Listen.toggle() }
             Round(Icons.Rounded.SkipNext, "Next", 60.dp, MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.colorScheme.onSurface) { Listen.skip(1) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GhostButton("Forgot", Modifier.weight(1f), color = Brand.Rose) { Listen.rate(false) }
-            GhostButton("I knew it", Modifier.weight(1f), color = Brand.Mint) { Listen.rate(true) }
+            GhostButton("Forgot", Modifier.weight(1f), color = tone.Rose) { Listen.rate(false) }
+            GhostButton("I knew it", Modifier.weight(1f), color = tone.Mint) { Listen.rate(true) }
         }
         Text("You do not have to rate. Cards without a rating stay in Review.", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp))
         Text("Stop", style = MaterialTheme.typography.labelLarge, color = extra.muted, modifier = Modifier.clip(CircleShape).clickable { Listen.stop() }.padding(horizontal = 24.dp, vertical = 14.dp))

@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.onboarding
 
+import com.lockedin.morning.ui.theme.tone
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.foundation.border
@@ -76,7 +78,6 @@ import com.lockedin.morning.ui.main.openUrl
 import com.lockedin.morning.ui.main.requestBattery
 import com.lockedin.morning.ui.theme.Bar
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.SelectChip
 import com.lockedin.morning.ui.theme.extra
@@ -119,13 +120,17 @@ fun Onboarding() {
     val steps = stepsFor(watch { App.settings.helpWith })
     val next: () -> Unit = { if (step < steps.size - 1) step++ else { App.settings.seenBuild = com.lockedin.morning.core.Updater.currentBuild(App.ctx); App.settings.onboarded = true } }
 
-    Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-        if (step > 0) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("‹ Back", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { step-- }.padding(6.dp))
-                Spacer(Modifier.width(12.dp))
-                Bar(step / (steps.size - 1f), Modifier.weight(1f))
+    DisposableEffect(Unit) { com.lockedin.morning.ui.theme.SkyBar.value = true; onDispose { com.lockedin.morning.ui.theme.SkyBar.value = false } }
+    Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+        // The sun goes up while you set up the app: it starts before sunrise, and it is high at the last step.
+        val height by androidx.compose.animation.core.animateDpAsState(if (step == 0) 300.dp else 190.dp, tween(400), label = "sky")
+        com.lockedin.morning.ui.main.SkyScene(390 + 440 * step / (steps.size - 1).coerceAtLeast(1), emptyList(), Modifier.fillMaxWidth().height(height)) {
+            if (step == 0) Column(Modifier.statusBarsPadding().padding(start = 24.dp, top = 30.dp, end = 24.dp)) {
+                Text("Locked In", style = MaterialTheme.typography.displaySmall, color = androidx.compose.ui.graphics.Color.White)
+                Text("Turn your phone into your best teacher.", style = MaterialTheme.typography.titleMedium, color = androidx.compose.ui.graphics.Color.White)
+            } else Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 12.dp, end = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                androidx.compose.material3.IconButton(onClick = { step-- }) { androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = androidx.compose.ui.graphics.Color.White) }
+                Text("Step $step of ${steps.size - 1}", style = MaterialTheme.typography.titleSmall, color = androidx.compose.ui.graphics.Color.White)
             }
         }
         AnimatedContent(
@@ -159,53 +164,23 @@ fun Onboarding() {
 }
 
 @Composable
-private fun Head(emoji: String, title: String, sub: String) {
-    Spacer(Modifier.height(20.dp))
-    Box(
-        Modifier.size(64.dp).clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-        contentAlignment = Alignment.Center,
-    ) { Text(emoji, fontSize = 32.sp) }
-    Spacer(Modifier.height(16.dp))
+private fun Head(title: String, sub: String) {
+    Spacer(Modifier.height(4.dp))
     Text(title, style = MaterialTheme.typography.headlineLarge)
     Text(sub, color = extra.muted, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 6.dp, bottom = 22.dp))
 }
 
 @Composable
 private fun Welcome(next: () -> Unit) {
-    val hero = com.lockedin.morning.ui.theme.LocalHero.current
-    Spacer(Modifier.height(40.dp))
-    // App mark: lock + play on the theme gradient.
-    Box(
-        Modifier.size(84.dp).clip(RoundedCornerShape(26.dp)).background(androidx.compose.ui.graphics.Brush.linearGradient(hero)),
-        contentAlignment = Alignment.Center,
-    ) {
-        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Rounded.Lock, null,
-            tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(44.dp))
-    }
-    Spacer(Modifier.height(22.dp))
-    Text("Locked In", style = MaterialTheme.typography.displaySmall)
-    Text("Turn your phone into your best teacher.", style = MaterialTheme.typography.titleLarge, color = extra.muted, modifier = Modifier.padding(top = 6.dp))
-    Spacer(Modifier.height(26.dp))
-    listOf(
-        Triple(androidx.compose.material.icons.Icons.Rounded.PlayCircle, "A daily lesson", "A video from channels you pick, then a short quiz. Your phone unlocks when you pass."),
-        Triple(androidx.compose.material.icons.Icons.Rounded.Psychology, "You remember it", "What you learn becomes flashcards that come back just before you'd forget."),
-        Triple(androidx.compose.material.icons.Icons.Rounded.Air, "Less scrolling", "A breathing pause before Instagram, TikTok and co. Spend minutes you earn by learning."),
-        Triple(androidx.compose.material.icons.Icons.Rounded.HealthAndSafety, "Always a way out", "Hold the exit button for 2 seconds, any time."),
-    ).forEach { (icon, title, body) ->
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(18.dp)).background(extra.card)
-                .border(1.dp, extra.stroke, RoundedCornerShape(18.dp)).padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center,
-            ) { androidx.compose.material3.Icon(icon, null, tint = MaterialTheme.colorScheme.primary) }
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(body, style = MaterialTheme.typography.bodyMedium, color = extra.muted)
-            }
+    com.lockedin.morning.ui.theme.Group(Modifier.padding(top = 4.dp)) {
+        listOf(
+            Triple(androidx.compose.material.icons.Icons.Rounded.PlayCircle, "A daily lesson", "A video from channels that you choose, then a short quiz."),
+            Triple(androidx.compose.material.icons.Icons.Rounded.Psychology, "You remember it", "It becomes flashcards. They come back just before you forget."),
+            Triple(androidx.compose.material.icons.Icons.Rounded.Air, "Less scrolling", "A slow breath before the apps that take your time."),
+            Triple(androidx.compose.material.icons.Icons.Rounded.HealthAndSafety, "Always a way out", "Hold the exit button for 2 seconds, at any time."),
+        ).forEachIndexed { i, (icon, title, body) ->
+            if (i > 0) com.lockedin.morning.ui.theme.GroupLine()
+            com.lockedin.morning.ui.theme.LineRow(icon, title, body)
         }
     }
     Spacer(Modifier.height(20.dp))
@@ -214,7 +189,7 @@ private fun Welcome(next: () -> Unit) {
 
 @Composable
 private fun ThemeStep(next: () -> Unit) {
-    Head("🎨", "Make it yours", "Pick a look. You can change it any time in Settings.")
+    Head("Make it yours", "Pick a look. You can change it any time in Settings.")
     com.lockedin.morning.ui.theme.ThemePicker()
     Spacer(Modifier.height(24.dp))
     BigButton("Continue", onClick = next)
@@ -223,7 +198,7 @@ private fun ThemeStep(next: () -> Unit) {
 @Composable
 private fun NameStep(next: () -> Unit) {
     var name by remember { mutableStateOf(App.settings.name) }
-    Head("👋", "What should we call you?", "Optional. Used for greetings only.")
+    Head("What should we call you?", "Optional. Used for greetings only.")
     OutlinedTextField(name, { name = it }, label = { Text("Your first name") }, singleLine = true, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp))
     Spacer(Modifier.height(24.dp))
     BigButton("Continue") { App.settings.name = name.trim(); next() }
@@ -233,7 +208,7 @@ private fun NameStep(next: () -> Unit) {
 private fun HelpStep(next: () -> Unit) {
     val s = App.settings
     val help = watch { s.helpWith }
-    Head("🧭", "What do you want help with?", "Pick one or more. Only these parts turn on. You can change it later in Settings.")
+    Head("What do you want help with?", "Pick one or more. Only these parts turn on. You can change it later in Settings.")
     listOf(
         Triple("sleep", "😴  Sleep better", "Lock the phone at bedtime until your alarm."),
         Triple("scroll", "📵  Scroll less", "A pause before distracting apps, and a phone-free start of the day."),
@@ -254,7 +229,7 @@ private fun NightStep(next: () -> Unit) {
     val from = watch { s.nightFromMin }
     val until = watch { s.nightUntilMin }
     val night = com.lockedin.morning.guard.Night
-    Head("🌙", "Lock the phone at night?", "The phone locks at bedtime and opens when your last alarm rings. Calls, alarms and emergency numbers always work.")
+    Head("Lock the phone at night?", "The phone locks at bedtime and opens when your last alarm rings. Calls, alarms and emergency numbers always work.")
     Choice("Yes, lock it at night", "From ${com.lockedin.morning.core.Time.hhmm(from)}. It opens at your alarm, or at ${com.lockedin.morning.core.Time.hhmm(until)} at the latest.", on) { night.setOn(true) }
     Choice("Not now", "You can turn it on later in Settings → Night lock.", !on) { night.setOn(false) }
     if (on) {
@@ -282,7 +257,7 @@ private fun StudyStep(next: () -> Unit) {
     val min = watch { s.studyMin }
     val at = watch { s.studyAtMin }
     val study = com.lockedin.morning.guard.Study
-    Head("📖", "Study every day?", "At your time, the phone locks and you study from a book. Silent study has a timer that stops when people talk. Calls, alarms and emergency numbers always work.")
+    Head("Study every day?", "At your time, the phone locks and you study from a book. Silent study has a timer that stops when people talk. Calls, alarms and emergency numbers always work.")
     listOf(10, 20, 30).forEach { m -> Choice("$m minutes a day", if (m == 20) "A good start for most people" else if (m == 10) "Easy" else "Strong", on && min == m) { s.studyMin = m; study.setDaily(true) } }
     Choice("Not now", "You can turn it on later in Settings → Study.", !on) { study.setDaily(false) }
     if (on) Stepper("Starts at", at) { d -> study.setAt((at + d + 1440) % 1440) }
@@ -296,7 +271,7 @@ private fun MorningStep(next: () -> Unit) {
     val on = watch { s.morningLock }
     val min = watch { s.morningMin }
     val morning = com.lockedin.morning.guard.Morning
-    Head("☀️", "Start the day without your phone?", "The phone is locked for the first minutes after you get up. It waits for your last alarm. Calls, alarms and emergency numbers always work.")
+    Head("Start the day without your phone?", "The phone is locked for the first minutes after you get up. It waits for your last alarm. Calls, alarms and emergency numbers always work.")
     listOf(10, 20, 30).forEach { m -> Choice("First $m minutes", if (m == 20) "A good start for most people" else if (m == 10) "Easy" else "Strong", on && min == m) { s.morningMin = m; morning.setOn(true) } }
     Choice("Not now", "You can turn it on later in Settings → Morning lock.", !on) { morning.setOn(false) }
     Spacer(Modifier.height(20.dp))
@@ -307,7 +282,7 @@ private fun MorningStep(next: () -> Unit) {
 private fun HabitsStep(next: () -> Unit) {
     val dao = App.db.grow()
     var picked by remember { mutableStateOf(setOf<Int>()) }
-    Head("🌱", "Pick 1 to 3 small habits", "Small is best. You tick them on the Today screen. Add your own later in Today → Grow.")
+    Head("Pick 1 to 3 small habits", "Small is best. You tick them on the Today screen. Add your own later in Today → Grow.")
     com.lockedin.morning.learn.Grow.HABIT_IDEAS.forEachIndexed { i, h ->
         Choice("${h.emoji}  ${h.name}", "After ${h.cue}", i in picked) { picked = if (i in picked) picked - i else if (picked.size < 3) picked + i else picked }
     }
@@ -329,10 +304,10 @@ private fun HabitsStep(next: () -> Unit) {
 private fun GoalStep(next: () -> Unit) {
     val s = App.settings
     val goal = watch { s.dailyXpGoal }
-    Head("🎯", "Pick a daily goal", "XP comes from lessons, reviews, focus time and backing out of distracting apps.")
+    Head("Pick a daily goal", "XP comes from lessons, reviews, focus time and backing out of distracting apps.")
     listOf(Triple("Casual", 20, "About 10 min a day"), Triple("Regular", 50, "About 20 min a day"),
         Triple("Serious", 100, "About 40 min a day"), Triple("Intense", 150, "An hour or more")).forEach { (name, xp, about) ->
-        Choice("$name · $xp XP", about, goal == xp) { s.dailyXpGoal = xp }
+        Choice("$name, $xp XP", about, goal == xp) { s.dailyXpGoal = xp }
     }
     Spacer(Modifier.height(20.dp))
     BigButton("Continue", onClick = next)
@@ -343,7 +318,7 @@ private fun GoalStep(next: () -> Unit) {
 private fun GenreStep(next: () -> Unit) {
     val s = App.settings
     val chosen = watch { s.genres }
-    Head("📺", "What do you want to learn?", "Pick a few. Each brings hand-picked YouTube channels. The list updates itself.")
+    Head("What do you want to learn?", "Pick a few. Each brings hand-picked YouTube channels. The list updates itself.")
     Genres.all().forEach { g ->
         Choice("${g.emoji}  ${g.name}", g.channels.take(4).joinToString(", ") { it.name }, g.id in chosen) {
             s.genres = if (g.id in chosen) chosen - g.id else chosen + g.id
@@ -358,7 +333,7 @@ private fun GenreStep(next: () -> Unit) {
 private fun LengthStep(next: () -> Unit) {
     val s = App.settings
     val range = watch { s.minMinutes to s.maxMinutes }
-    Head("⏱️", "How long should lessons be?", "You can mix it up later, or watch several short videos in one lesson.")
+    Head("How long should lessons be?", "You can mix it up later, or watch several short videos in one lesson.")
     LENGTH_PRESETS.forEach { (name, lo, hi) ->
         Choice(name, "$lo–${if (hi >= 240) "240+" else hi} minutes", range == lo to hi) { s.minMinutes = lo; s.maxMinutes = hi }
     }
@@ -382,7 +357,7 @@ private fun AppsStep(next: () -> Unit) {
         }
         apps = list.sortedBy { if (it.pkg in s.gatedApps) 0 else 1 }
     }
-    Head("🌬️", "Which apps pull you in?", "Focus mode blocks them. If you want to scroll less, they also get a short breathing pause before they open.")
+    Head("Which apps pull you in?", "Focus mode blocks them. If you want to scroll less, they also get a short breathing pause before they open.")
     val list = apps
     if (list == null) CircularProgressIndicator()
     else list.take(60).forEach { a ->
@@ -403,7 +378,7 @@ private fun AiStep(next: () -> Unit) {
     val ctx = LocalContext.current
     val s = App.settings
     var key by remember { mutableStateOf(s.geminiKey) }
-    Head("✨", "Smarter lessons with AI", "Optional and free. A Gemini key lets the app write notes, quizzes and flashcards from each video — even ones without captions.")
+    Head("Smarter lessons with AI", "Optional and free. A Gemini key lets the app write notes, quizzes and flashcards from each video, also from a video without captions.")
     Text("1. Open Google AI Studio and sign in.\n2. Tap \"Create API key\".\n3. Copy it and paste it here.", style = MaterialTheme.typography.bodyLarge)
     Spacer(Modifier.height(14.dp))
     GhostButton("Open aistudio.google.com/apikey", color = MaterialTheme.colorScheme.primary) { openUrl(ctx, "https://aistudio.google.com/apikey") }
@@ -427,7 +402,7 @@ private fun PermStep(next: () -> Unit) {
     }
     LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(2000); tick++ } }
     val notif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
-    Head("🔐", "Last step: permissions", "Locked In needs these to work. It checks which app is open (and, for the Shorts/Reels blocker, which screen). It never reads your text or messages, and what it sees stays on your phone.")
+    Head("Last step: permissions", "Locked In needs these to work. It checks which app is open (and, for the Shorts/Reels blocker, which screen). It never reads your text or messages, and what it sees stays on your phone.")
     val acc = remember(tick) { GuardService.isRunning() }
     PermRow("Accessibility service", "Settings → Accessibility → Locked In → On. Runs the lesson lock, the gate and focus mode.", acc) { openAccessibility(ctx) }
     if (Build.VERSION.SDK_INT >= 33) {
@@ -437,8 +412,8 @@ private fun PermStep(next: () -> Unit) {
     val bat = remember(tick) { ignoringBattery(ctx) }
     PermRow("Run in the background", "So the phone doesn't close Locked In to save battery.", bat) { requestBattery(ctx) }
     Spacer(Modifier.height(24.dp))
-    BigButton(if (acc) "Start" else "Finish (turn on accessibility later)", color = if (acc) Brand.Mint else MaterialTheme.colorScheme.primary,
-        textColor = if (acc) androidx.compose.ui.graphics.Color(0xFF00281A) else MaterialTheme.colorScheme.onPrimary, onClick = next)
+    BigButton(if (acc) "Start" else "Finish (turn on accessibility later)", color = if (acc) tone.Mint else MaterialTheme.colorScheme.primary,
+        onClick = next)
 }
 
 @Composable
@@ -449,7 +424,7 @@ private fun Choice(title: String, sub: String, selected: Boolean, onClick: () ->
             .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else extra.card)
             .border(1.5.dp, stroke, RoundedCornerShape(18.dp)).clickable(onClick = onClick).padding(16.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
+        com.lockedin.morning.ui.theme.PicText(title, style = MaterialTheme.typography.titleMedium, color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
         Text(sub, style = MaterialTheme.typography.bodySmall, color = extra.muted, maxLines = 2)
     }
 }

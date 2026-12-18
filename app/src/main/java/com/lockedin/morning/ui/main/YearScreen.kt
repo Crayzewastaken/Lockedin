@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -168,12 +170,7 @@ private fun blend(l: List<Int>, t: Float): Int {
     return androidx.core.graphics.ColorUtils.blendARGB(l[p.toInt()], l[p.toInt() + 1], p - p.toInt())
 }
 
-/** On the Today page in December and January, and always on the You page. */
+/** The way to the picture. On Today it shows around New Year only. */
 @Composable
-fun YearCard(onOpen: () -> Unit) {
-    val y = Year.season(Time.todayDate()) ?: Time.todayDate().year
-    com.lockedin.morning.ui.theme.AppCard(Modifier.fillMaxWidth(), onClick = onOpen) {
-        Text("☀️  Your $y in one picture", style = MaterialTheme.typography.titleMedium)
-        Text("Every day that you learned, as a ray of light. You can share it.", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 2.dp))
-    }
-}
+fun YearRow(onOpen: () -> Unit) = com.lockedin.morning.ui.theme.LineRow(
+    Icons.Rounded.WbSunny, "Your ${Year.season(Time.todayDate()) ?: Time.todayDate().year} in one picture", "Each day that you learned is a ray of light", onClick = onOpen, end = { com.lockedin.morning.ui.theme.More() })

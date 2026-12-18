@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -39,7 +40,6 @@ import com.lockedin.morning.learn.Plans
 import com.lockedin.morning.ui.theme.AppCard
 import com.lockedin.morning.ui.theme.Bar
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.Ring
 import com.lockedin.morning.ui.theme.SectionTitle
@@ -143,11 +143,11 @@ fun PlanCard(p: Plans.Plan) {
     var open by remember { mutableStateOf(false) }
     AppCard(Modifier.fillMaxWidth(), onClick = { open = true }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Ring(p.fraction, Modifier.size(48.dp), color = Brand.Mint, stroke = 5.dp) { Text(if (p.done) "✓" else p.emoji, fontSize = 18.sp, color = Brand.Mint) }
+            Ring(p.fraction, Modifier.size(48.dp), color = tone.Mint, stroke = 5.dp) { Text(if (p.done) "✓" else p.emoji, fontSize = 18.sp, color = tone.Mint) }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(p.title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                Text(if (p.done) "Finished" else "Next: ${p.part(p.pos, p.end())} · ${sessions(p.sessions)} left", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                Text(if (p.done) "Finished" else "Next: ${p.part(p.pos, p.end())}, ${sessions(p.sessions)} left", style = MaterialTheme.typography.bodySmall, color = extra.muted)
             }
         }
     }
@@ -162,7 +162,7 @@ private fun PlanDialog(p: Plans.Plan, onClose: () -> Unit) {
         title = { Text(p.title) },
         text = {
             Column {
-                Bar(p.fraction, color = Brand.Mint)
+                Bar(p.fraction, color = tone.Mint)
                 Spacer(Modifier.height(14.dp))
                 PlanPlace(p)
                 Spacer(Modifier.height(10.dp))
@@ -171,7 +171,7 @@ private fun PlanDialog(p: Plans.Plan, onClose: () -> Unit) {
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Done") } },
-        dismissButton = { TextButton(onClick = { if (sure) { Plans.remove(p.id); onClose() } else sure = true }) { Text(if (sure) "Tap again to delete" else "Delete plan", color = Brand.Rose) } },
+        dismissButton = { TextButton(onClick = { if (sure) { Plans.remove(p.id); onClose() } else sure = true }) { Text(if (sure) "Tap again to delete" else "Delete plan", color = tone.Rose) } },
     )
 }
 
@@ -187,6 +187,6 @@ fun PlanPlace(plan: Plans.Plan) {
         }
         GhostButton("+", Modifier.width(52.dp)) { Plans.setPlace(p.id, p.pos + 1) }
     }
-    if (p.done) Text("🎉 You finished ${p.title}", style = MaterialTheme.typography.titleMedium, color = Brand.Mint, textAlign = TextAlign.Center,
+    if (p.done) com.lockedin.morning.ui.theme.PicText("🎉 You finished ${p.title}", style = MaterialTheme.typography.titleMedium, color = tone.Mint, textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp))
 }

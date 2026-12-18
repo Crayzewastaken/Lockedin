@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,12 +49,12 @@ import com.lockedin.morning.guard.Sounds
 import com.lockedin.morning.guard.Study
 import com.lockedin.morning.ui.lock.rememberStudyStart
 import com.lockedin.morning.learn.Exams
+import com.lockedin.morning.learn.Homework
 import com.lockedin.morning.learn.Plans
 import com.lockedin.morning.learn.Recall
 import com.lockedin.morning.ui.theme.AppCard
 import com.lockedin.morning.ui.theme.BarChart
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.Pill
 import com.lockedin.morning.ui.theme.Ring
@@ -63,11 +64,12 @@ import com.lockedin.morning.ui.theme.extra
 import com.lockedin.morning.ui.theme.watch
 
 /** Your exams, your reading plans that are not finished (as keys, see [Study.label]), the built-in subjects and your own. */
-fun studySubjects(): List<String> = Exams.coming().map { it.key } + Plans.all().filter { !it.done }.map { it.key } + Study.SUBJECTS + App.settings.studySubjects.split("\n").filter { it.isNotBlank() }
+fun studySubjects(): List<String> = Homework.open().map { it.key } + Exams.coming().map { it.key } + Plans.all().filter { !it.done }.map { it.key } + Study.SUBJECTS + App.settings.studySubjects.split("\n").filter { it.isNotBlank() }
 
 /** The subject that is selected. A plan that is finished or deleted gives way to a normal subject. */
 fun chosenSubject(): String = App.settings.studySubject.let { k ->
-    if (k.startsWith("exam:")) k.takeIf { Exams.byKey(k)?.past(Time.todayDate()) == false } ?: Study.SUBJECTS[1]
+    if (k.startsWith("task:")) k.takeIf { Homework.byKey(k)?.open == true } ?: Study.SUBJECTS[2]
+    else if (k.startsWith("exam:")) k.takeIf { Exams.byKey(k)?.past(Time.todayDate()) == false } ?: Study.SUBJECTS[1]
     else if (k.startsWith("plan:") && Plans.byKey(k)?.done != false) Study.label(k) else k
 }
 
@@ -77,7 +79,7 @@ private fun streakOf(all: List<StudySession>) =
 /** Study mode: start a session, see the daily plan and the last week. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> Unit) = GrowPage("Study", onBack) { pad ->
+fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> Unit) = GrowPage("Study timer", onBack) { pad ->
     val ctx = LocalContext.current
     val s = App.settings
     val all by App.db.study().all().collectAsState(emptyList())
@@ -93,6 +95,8 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
     val start = rememberStudyStart()
     // With a daily plan, the first choice is what is left of today.
     var min by rememberSaveable { mutableIntStateOf(0) }
+    val given by Study.wantMin.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(given) { if (given > 0) { min = given; Study.wantMin.value = 0 } }
     val length = if (min > 0) min else if (daily && Study.remainingSec() > 0) (Study.remainingSec() + 59) / 60 else goal
     var add by remember { mutableStateOf(false) }
     val mine = watch { studySubjects() }
@@ -119,7 +123,7 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
         item {
             AppCard(Modifier.fillMaxWidth(), onClick = onSettings) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Ring(done / (goal * 60f), Modifier.size(76.dp), color = if (done >= goal * 60) Brand.Mint else MaterialTheme.colorScheme.primary, stroke = 8.dp) {
+                    Ring(done / (goal * 60f), Modifier.size(76.dp), color = if (done >= goal * 60) tone.Mint else MaterialTheme.colorScheme.primary, stroke = 8.dp) {
                         Text("${done / 60}", style = MaterialTheme.typography.titleLarge)
                     }
                     Spacer(Modifier.width(16.dp))
@@ -128,7 +132,7 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
                         Text(if (daily) "${Schedules.daysLabel(watch { s.studyDays })} at ${Time.hhmm(watch { s.studyAtMin })}" else "Study every day: off",
                             style = MaterialTheme.typography.bodySmall, color = extra.muted)
                         val n = streakOf(all)
-                        if (n > 0) Text("🔥 $n ${if (n == 1) "day" else "days"} in a row", style = MaterialTheme.typography.bodySmall, color = Brand.Flame)
+                        if (n > 0) Text("$n ${if (n == 1) "day" else "days"} in a row", style = MaterialTheme.typography.bodySmall, color = tone.Flame)
                     }
                     Pill(if (daily) "Change" else "Set up")
                 }
@@ -145,26 +149,6 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
                 }
             }
             item {
-                SectionTitle("Exams", action = "+ New") { onOpen("exam") }
-                if (exams.isEmpty()) AppCard(Modifier.fillMaxWidth(), onClick = { onOpen("exam") }) {
-                    Text("Count down to an exam", style = MaterialTheme.typography.titleMedium)
-                    Text("Type the day and the chapters. The app divides them over the days that are left.", style = MaterialTheme.typography.bodySmall, color = extra.muted)
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { exams.sortedBy { it.past(Time.todayDate()) }.forEach { e -> ExamCard(e) { onOpen("exam/${e.id}") } } }
-            }
-            item {
-                SectionTitle("Timetable")
-                TimetableCard(all) { onOpen("timetable") }
-            }
-            item {
-                SectionTitle("Reading plans", action = "+ New") { onOpen("plan") }
-                if (plans.isEmpty()) AppCard(Modifier.fillMaxWidth(), onClick = { onOpen("plan") }) {
-                    Text("Read a book step by step", style = MaterialTheme.typography.titleMedium)
-                    Text("For example John, 1 chapter a day, or 10 pages of your textbook. Each session shows the next part.", style = MaterialTheme.typography.bodySmall, color = extra.muted)
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { plans.asReversed().forEach { PlanCard(it) } }
-            }
-            item {
                 SectionTitle("How long")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     (listOf(10, 20, 30, 45, 60, 90) + length).distinct().sorted().forEach { m -> SelectChip("$m min", m == length) { min = m } }
@@ -172,9 +156,9 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
             }
             item {
                 SectionTitle("How")
-                Kind("🤫  Silent study", "The timer stops when people talk. It runs again when the room is quiet.", kind == Study.SILENT) { s.studyKind = Study.SILENT }
+                Kind("Silent study", "The timer stops when people talk. It runs again when the room is quiet.", kind == Study.SILENT) { s.studyKind = Study.SILENT }
                 Spacer(Modifier.height(10.dp))
-                Kind("⏱️  Plain timer", "You pause it and start it yourself. It does not listen.", kind == Study.TIMER) { s.studyKind = Study.TIMER }
+                Kind("Plain timer", "You pause it and start it yourself. It does not listen.", kind == Study.TIMER) { s.studyKind = Study.TIMER }
             }
             item {
                 val every = watch { s.studyEvery }
@@ -202,20 +186,20 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
             }
         }
         if (!on) item {
-            SectionTitle("With others")
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                GhostButton("👤 Study with a friend now") { friend = true }
-                GhostButton("👥 Study with a group now") { group = true }
-                dates.forEach { DateCard(it) }
-                GhostButton("📅 Study with a friend each week") { weekly = true }
+            SectionTitle("Reading plans", action = "+ New") { onOpen("plan") }
+            if (plans.isEmpty()) AppCard(Modifier.fillMaxWidth(), onClick = { onOpen("plan") }) {
+                Text("Read a book step by step", style = MaterialTheme.typography.titleMedium)
+                Text("For example John, 1 chapter a day, or 10 pages of your textbook. Each session shows the next part.", style = MaterialTheme.typography.bodySmall, color = extra.muted)
             }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { plans.asReversed().forEach { PlanCard(it) } }
         }
         if (!on) item {
-            SectionTitle("Remember it")
+            SectionTitle("With others")
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                GhostButton("📷 Make cards from a book page") { onOpen("photo") }
-                GhostButton("🧠 Learn a verse or a text by heart") { onOpen("texts") }
-                GhostButton("📝 Practice test") { onOpen("test") }
+                GhostButton("Study with a friend now") { friend = true }
+                GhostButton("Study with a group now") { group = true }
+                dates.forEach { DateCard(it) }
+                GhostButton("Study with a friend each week") { weekly = true }
             }
         }
         item { SubjectWeek(all) }
@@ -227,7 +211,7 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
                     val secs = days.map { d -> all.filter { it.day == Time.format(d) }.sumOf { it.sec } }
                     Text("${secs.sum() / 60} min", style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.height(10.dp))
-                    BarChart(secs.map { it / 60f }, days.map { it.dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, java.util.Locale.getDefault()) }, Modifier.fillMaxWidth(), color = Brand.Mint)
+                    BarChart(secs.map { it / 60f }, days.map { it.dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, java.util.Locale.getDefault()) }, Modifier.fillMaxWidth(), color = tone.Mint)
                 }
             }
             item {
@@ -240,7 +224,7 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
                             Column(Modifier.weight(1f)) {
                                 Text(r.subject, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                                 val how = if (r.kind == Study.TIMER) "plain timer" else if (r.stops == 0) "no voices" else if (r.stops == 1) "voices: once" else "voices: ${r.stops} times"
-                                Text("${if (r.day == Time.today()) "Today" else r.day} · $how", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                                Text("${if (r.day == Time.today()) "Today" else r.day}, $how", style = MaterialTheme.typography.bodySmall, color = extra.muted)
                                 Text(if (has) "See your cards" else "+ What did you learn?", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                             }
                             Text("${r.sec / 60} min", style = MaterialTheme.typography.labelLarge)
@@ -252,7 +236,7 @@ fun StudyScreen(onBack: () -> Unit, onSettings: () -> Unit, onOpen: (String) -> 
     }
     // Start stays in view, so you do not scroll past all the choices.
     if (!on) Column(Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
-        BigButton("Start $length min · ${Study.label(subject)}") { start(kind, subject, length * 60) }
+        BigButton("Start $length min of ${com.lockedin.morning.ui.theme.splitPic(Study.label(subject)).second}") { start(kind, subject, length * 60) }
         Text(if (GuardService.isRunning()) "Your phone is locked until the time is done. Calls and alarms still work." else "The accessibility service is off, so your phone is not locked. The timer still works.",
             style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 6.dp))
     }
@@ -292,39 +276,5 @@ private fun Kind(title: String, text: String, selected: Boolean, onClick: () -> 
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = if (selected) c else MaterialTheme.colorScheme.onSurface)
         Text(text, style = MaterialTheme.typography.bodySmall, color = extra.muted)
-    }
-}
-
-/** On the Today screen. */
-@Composable
-fun StudyCard(onOpen: () -> Unit) {
-    val s = App.settings
-    val all by App.db.study().all().collectAsState(emptyList())
-    val daily = watch { s.studyDaily }
-    val goal = watch { s.studyMin }
-    val subject = watch { Study.label(chosenSubject()) }
-    val at = watch { s.studyAtMin }
-    val sec = watch(App.lock) { Study.todaySec() }
-    val on = watch(App.lock) { App.lock.studyOn }
-    val complete = daily && sec >= goal * 60
-    AppCard(Modifier.fillMaxWidth(), onClick = onOpen) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (daily) Ring(sec / (goal * 60f), Modifier.size(44.dp), color = Brand.Mint, stroke = 5.dp) { Text(if (complete) "✓" else "📖", fontSize = 18.sp, color = Brand.Mint) }
-            else Text("📖", fontSize = 30.sp)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Study", style = MaterialTheme.typography.titleMedium)
-                val n = streakOf(all)
-                Text(when {
-                    on -> "The timer is on"
-                    complete -> "Done for today" + if (n > 1) " · $n days in a row" else ""
-                    daily && sec >= 60 -> "${sec / 60} of $goal min · $subject"
-                    daily -> "$goal min at ${Time.hhmm(at)} · $subject"
-                    s.studySubject.startsWith("plan:") || s.studySubject.startsWith("exam:") -> "Next: $subject"
-                    else -> "A timer that stops when people talk"
-                }, style = MaterialTheme.typography.bodySmall, color = extra.muted, maxLines = 1)
-            }
-            Pill(if (on) "Open" else if (complete) "More" else "Start")
-        }
     }
 }

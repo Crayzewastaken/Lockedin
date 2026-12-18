@@ -91,12 +91,25 @@ object Timetable {
         return Plan(blocks, missed)
     }
 
+    /** The same, but the first block of an exam or of homework goes to your best hour, if that hour is free. */
+    fun fitPeak(needs: List<Need>, from: Int, to: Int, busy: List<Pair<Int, Int>>, most: Int, peak: Int?): Plan {
+        val hard = needs.firstOrNull { it.key.startsWith("exam:") || it.key.startsWith("task:") }
+        if (peak == null || hard == null) return fit(needs, from, to, busy, most)
+        val size = minOf(hard.min, LONGEST, most)
+        val at = free(from, to, busy).firstNotNullOfOrNull { (a, b) -> maxOf(a, peak * 60).takeIf { it < peak * 60 + 60 && it + size <= b } }
+        if (at == null || size < SHORTEST) return fit(needs, from, to, busy, most)
+        val b = Block(at, size, hard)
+        val rest = needs.mapNotNull { n -> if (n !== hard) n else (n.min - size).takeIf { it >= SHORTEST }?.let { n.copy(min = it) } }
+        val p = fit(rest, from, to, busy + (b.start to b.end), most - size)
+        return Plan((p.blocks + b).sortedBy { it.start }, p.left)
+    }
+
     /**
      * What to study today. [keys]: subject keys with their names. [week] and [done]: minutes of this week and of today by
      * subject name, where the week has today in it.
      */
     fun needs(today: LocalDate, classes: List<Lesson>, exams: List<Exams.Exam>, goals: Map<String, Int>, week: Map<String, Int>, done: Map<String, Int>,
-              keys: Map<String, String>): List<Need> {
+              keys: Map<String, String>, tasks: List<Homework.Task> = emptyList()): List<Need> {
         val out = mutableListOf<Need>()
         fun add(key: String, name: String, min: Int, why: String) {
             if (min >= 5 && out.none { plain(it.name).equals(plain(name), true) }) out.add(Need(key, name, up5(min), why))
@@ -107,7 +120,11 @@ object Timetable {
             val todo = e.todo(today)
             if (todo.isEmpty() && e.open.isNotEmpty()) continue // today's chapters are done
             val want = if (n <= 3) 60 else if (todo.isEmpty()) 20 else 30
-            add(e.key, name, want - (done[name] ?: 0), "Exam ${Exams.inDays(n)}" + (todo.firstOrNull()?.let { " · ${it.name}" } ?: " · review"))
+            add(e.key, name, want - (done[name] ?: 0), "Exam ${Exams.inDays(n)}" + (todo.firstOrNull()?.let { ": ${it.name}" } ?: ": review"))
+        }
+        for (t in tasks.filter { it.open }.sortedBy { it.due }) {
+            // The same words as in the list of sessions, so that the minutes of today count.
+            add(t.key, t.label(), t.today(today, done[t.label()] ?: 0), t.dueIn(today).replaceFirstChar { it.uppercase() })
         }
         val left = 8 - today.dayOfWeek.value
         for ((name, goal) in goals) {
@@ -125,7 +142,7 @@ object Timetable {
     }
 
     /** Subject names with the key that starts them. */
-    fun keys(): Map<String, String> = studySubjects().associateBy { Subjects.of(Study.label(it)) }
+    fun keys(): Map<String, String> = studySubjects().filter { !it.startsWith("task:") }.associateBy { Subjects.of(Study.label(it)) }
 
     /** The plan for the rest of today. */
     fun today(all: List<StudySession>): Plan {
@@ -134,7 +151,8 @@ object Timetable {
         val dow = day.dayOfWeek.value - 1
         val classes = all()
         val done = all.filter { it.day == Time.format(day) }.groupBy { Subjects.of(it.subject) }.mapValues { (_, l) -> l.sumOf { it.sec } / 60 }
-        val needs = needs(day, classes, Exams.coming(), Subjects.goals(), Subjects.week(all, Subjects.monday(day)), done, keys())
+        val byTask = all.filter { it.day == Time.format(day) && it.subject.startsWith(Homework.EMOJI) && ':' in it.subject }.groupBy { it.subject }.mapValues { (_, l) -> l.sumOf { it.sec } / 60 }
+        val needs = needs(day, classes, Exams.coming(), Subjects.goals(), Subjects.week(all, Subjects.monday(day)), done + byTask, keys(), Homework.open())
         val dates = Dates.list.value.filter { it.accepted }.map { Dates.local(it, Instant.ofEpochMilli(Time.now()), Time.zone()) to it.sec / 60 }
             .filter { (d, _) -> (d.first and (1 shl dow)) != 0 }.map { (d, min) -> d.second to d.second + min }
         val from = maxOf(s.planFrom, up5(now))
@@ -143,17 +161,18 @@ object Timetable {
         val later = needs - ready.toSet()
         val busy = classes.filter { it.on(dow) }.map { it.start to it.end } + dates
         val most = (s.planMost - done.values.sum()).coerceAtLeast(0)
-        if (later.isEmpty()) return fit(ready, from, s.planTo, busy, most)
+        val peak = s.bestHour.takeIf { s.planPeak && it >= 0 }
+        if (later.isEmpty()) return fitPeak(ready, from, s.planTo, busy, most, peak)
         // Before the last class: first the work that is ready, then the recaps after all classes.
         val last = classes.filter { it.on(dow) }.maxOf { it.end } + REST
-        val a = fit(ready, from, s.planTo, busy, most)
+        val a = fitPeak(ready, from, s.planTo, busy, most, peak)
         val b = fit(later, maxOf(from, last), s.planTo, busy + a.blocks.map { it.start to it.end }, most - a.blocks.sumOf { it.min })
         return Plan((a.blocks + b.blocks).sortedBy { it.start }, a.left + b.left)
     }
 
     /** One notice for each subject and day, when its time comes. Null = nothing now. */
     fun notice(p: Plan, now: Int): Block? {
-        if (!s.planTell || all().isEmpty()) return null
+        if (!s.planTell || all().isEmpty() && Homework.open().isEmpty()) return null
         val b = p.blocks.firstOrNull() ?: return null
         val day = Time.today()
         val told = s.sp.getString("planTold", "").orEmpty().split("\n").let { if (it.first() == day) it.drop(1) else emptyList() }

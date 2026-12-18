@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.review
 
+import com.lockedin.morning.ui.theme.tone
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -52,7 +53,6 @@ import com.lockedin.morning.learn.Fsrs
 import com.lockedin.morning.learn.Lessons
 import com.lockedin.morning.ui.theme.Bar
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.extra
 import kotlinx.coroutines.launch
 
@@ -80,7 +80,7 @@ fun ReviewSession(limit: Int, modifier: Modifier = Modifier, onFinish: (Int, Int
     }
     if (list.isEmpty()) {
         Column(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("🎉", fontSize = 56.sp)
+            com.lockedin.morning.ui.theme.Medal("🎉", tint = tone.Mint)
             Spacer(Modifier.height(12.dp))
             Text("Nothing to review right now", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             Text("Finish a lesson to get new cards. Cards come back just before you'd forget them.",
@@ -150,8 +150,8 @@ private fun CardView(card: Card, onRate: (Int) -> Unit) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(8.dp))
             Text(
-                (if (card.state == Fsrs.NEW) "NEW · " else "") + title.value.uppercase(),
-                style = MaterialTheme.typography.labelSmall, color = extra.muted, maxLines = 1,
+                (if (card.state == Fsrs.NEW) "New card. " else "") + title.value,
+                style = MaterialTheme.typography.bodySmall, color = extra.muted, maxLines = 1,
             )
             Spacer(Modifier.height(10.dp))
             Text(card.front, style = MaterialTheme.typography.headlineSmall)
@@ -164,8 +164,8 @@ private fun CardView(card: Card, onRate: (Int) -> Unit) {
                         i == picked -> 2
                         else -> 3
                     }
-                    val bg = when (state) { 1 -> Brand.Mint.copy(alpha = 0.18f); 2 -> Brand.Rose.copy(alpha = 0.18f); else -> extra.card }
-                    val stroke = when (state) { 1 -> Brand.Mint; 2 -> Brand.Rose; else -> extra.stroke }
+                    val bg = when (state) { 1 -> tone.Mint.copy(alpha = 0.18f); 2 -> tone.Rose.copy(alpha = 0.18f); else -> extra.card }
+                    val stroke = when (state) { 1 -> tone.Mint; 2 -> tone.Rose; else -> extra.stroke }
                     Box(
                         Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(RoundedCornerShape(16.dp)).background(bg)
                             .border(1.5.dp, stroke, RoundedCornerShape(16.dp))
@@ -193,17 +193,17 @@ private fun CardView(card: Card, onRate: (Int) -> Unit) {
         Box(Modifier.fillMaxWidth().padding(bottom = 20.dp, top = 8.dp)) {
             when {
                 card.kind == CardKind.MCQ && picked >= 0 ->
-                    BigButton(if (picked == card.answer) "Correct · next" else "Next", color = if (picked == card.answer) Brand.Mint else MaterialTheme.colorScheme.primary,
-                        textColor = if (picked == card.answer) Color(0xFF00281A) else Color.White) {
+                    BigButton(if (picked == card.answer) "Correct, next" else "Next", color = if (picked == card.answer) tone.Mint else MaterialTheme.colorScheme.primary,
+                        textColor = com.lockedin.morning.ui.theme.onColor(if (picked == card.answer) tone.Mint else MaterialTheme.colorScheme.primary)) {
                         onRate(if (picked == card.answer) Fsrs.GOOD else Fsrs.AGAIN)
                     }
                 card.kind == CardKind.MCQ -> {}
                 !revealed -> BigButton("Show answer") { revealed = true }
                 else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RateButton("Forgot", preview[1] ?: "", Brand.Rose, Modifier.weight(1f)) { onRate(Fsrs.AGAIN) }
-                    RateButton("Hard", preview[2] ?: "", Brand.Gold, Modifier.weight(1f)) { onRate(Fsrs.HARD) }
-                    RateButton("Good", preview[3] ?: "", Brand.Mint, Modifier.weight(1f)) { onRate(Fsrs.GOOD) }
-                    RateButton("Easy", preview[4] ?: "", Brand.Sky, Modifier.weight(1f)) { onRate(Fsrs.EASY) }
+                    RateButton("Forgot", preview[1] ?: "", tone.Rose, Modifier.weight(1f)) { onRate(Fsrs.AGAIN) }
+                    RateButton("Hard", preview[2] ?: "", tone.Gold, Modifier.weight(1f)) { onRate(Fsrs.HARD) }
+                    RateButton("Good", preview[3] ?: "", tone.Mint, Modifier.weight(1f)) { onRate(Fsrs.GOOD) }
+                    RateButton("Easy", preview[4] ?: "", tone.Sky, Modifier.weight(1f)) { onRate(Fsrs.EASY) }
                 }
             }
         }

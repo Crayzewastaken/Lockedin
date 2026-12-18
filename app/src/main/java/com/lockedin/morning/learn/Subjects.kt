@@ -14,6 +14,8 @@ object Subjects {
     fun of(label: String): String = when {
         label.startsWith("📖") -> "📖 Bible"
         label.startsWith(Exams.EMOJI) -> label.substringBefore(':')
+        // "📝 Maths: page 12" is maths. "📝 Homework: page 12" has no subject.
+        label.startsWith("${Homework.EMOJI} ") && ':' in label -> label.substringBefore(':').let { if (it == "📝 Homework") it else "✏️ " + it.substringAfter(' ') }
         label.startsWith("📘") -> label.substringBeforeLast(", page")
         else -> label
     }

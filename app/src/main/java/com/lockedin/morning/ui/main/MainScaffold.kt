@@ -4,10 +4,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AutoStories
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Insights
 import androidx.compose.material.icons.rounded.Group
-import androidx.compose.material.icons.rounded.Psychology
+import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,8 +39,8 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 
 private val TABS = listOf(
     Tab("today", "Today", Icons.Rounded.WbSunny),
-    Tab("learn", "Learn", Icons.Rounded.AutoStories),
-    Tab("review", "Review", Icons.Rounded.Psychology),
+    Tab("review", "Study", Icons.Rounded.School),
+    Tab("learn", "Learn", Icons.Rounded.PlayCircle),
     Tab("friends", "Friends", Icons.Rounded.Group),
     Tab("you", "You", Icons.Rounded.Insights),
 )
@@ -127,6 +127,10 @@ fun MainScaffold() {
             composable("test/{exam}") { e -> TestScreen(e.arguments?.getString("exam") ?: "", onBack = { nav.popBackStack() }) { nav.leaveToReview() } }
             composable("listen") { ListenScreen(onBack = { nav.popBackStack() }) }
             composable("timetable") { TimetableScreen(onBack = { nav.popBackStack() }, onStudy = { nav.navigate("study") { launchSingleTop = true } }) }
+            composable("homework") { HomeworkScreen(onBack = { nav.popBackStack() }, onStudy = { nav.navigate("study") { launchSingleTop = true } }) }
+            composable("hours") { HoursScreen(onBack = { nav.popBackStack() }) }
+            composable("explain") { ExplainScreen("", onBack = { nav.popBackStack() }) { nav.leaveToReview() } }
+            composable("explain/{id}") { e -> ExplainScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) { nav.leaveToReview() } }
             composable("year") { YearScreen(onBack = { nav.popBackStack() }) }
             composable("texts") { TextsScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(it) { launchSingleTop = true } }) }
             composable("newtext") { NewTextScreen(onBack = { nav.popBackStack() }, onDone = { id -> nav.navigate("text/$id") { popUpTo("newtext") { inclusive = true } } }) }
@@ -137,7 +141,7 @@ fun MainScaffold() {
             composable("note") { NoteScreen(onBack = { nav.popBackStack() }, onDone = { id -> nav.navigate("video/$id") { popUpTo("note") { inclusive = true } } }) }
         }
         // Opaque strip under the status bar so scrolled content never overlaps the clock.
-        androidx.compose.foundation.layout.Spacer(
+        if (route != "today" && route != "you") androidx.compose.foundation.layout.Spacer(
             Modifier.fillMaxWidth()
                 .windowInsetsTopHeight(androidx.compose.foundation.layout.WindowInsets.statusBars)
                 .background(MaterialTheme.colorScheme.background),

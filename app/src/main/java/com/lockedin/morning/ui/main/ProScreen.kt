@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.tone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -48,7 +49,6 @@ import com.lockedin.morning.App
 import com.lockedin.morning.core.Pro
 import com.lockedin.morning.ui.theme.AppCard
 import com.lockedin.morning.ui.theme.BigButton
-import com.lockedin.morning.ui.theme.Brand
 import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.SectionTitle
 import com.lockedin.morning.ui.theme.extra
@@ -61,8 +61,8 @@ fun openPro() { MainActivity.openRoute.value = "pro" }
 /** A small "PRO" chip. */
 @Composable
 fun ProBadge() {
-    Text("PRO", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White,
-        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Brand.Gold).padding(horizontal = 6.dp, vertical = 2.dp))
+    Text("PRO", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = com.lockedin.morning.ui.theme.onColor(tone.Gold),
+        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(tone.Gold).padding(horizontal = 6.dp, vertical = 2.dp))
 }
 
 /** One line that says what Pro adds here. Tap to open the Pro screen. */
@@ -128,7 +128,7 @@ fun ProScreen(onBack: () -> Unit) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text("Locked In Pro") },
+                title = { Text("Locked In Pro", style = MaterialTheme.typography.headlineMedium) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -186,7 +186,7 @@ fun ProScreen(onBack: () -> Unit) {
             AppCard(Modifier.fillMaxWidth()) {
                 FEATURES.forEach { (e, t, d) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
-                        Text(e, fontSize = 22.sp, modifier = Modifier.widthIn(min = 36.dp))
+                        com.lockedin.morning.ui.theme.Pic(e, 24.dp); Spacer(Modifier.width(12.dp))
                         Spacer(Modifier.width(8.dp))
                         Column {
                             Text(t, style = MaterialTheme.typography.titleSmall)
