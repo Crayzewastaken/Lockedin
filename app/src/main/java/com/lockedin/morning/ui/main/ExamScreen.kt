@@ -9,6 +9,7 @@ import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Backpack
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.EventAvailable
@@ -213,6 +214,10 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                         val (ticked, total) = watch { com.lockedin.morning.learn.Kit.packed(e.id) }
                         LineRow(Icons.Rounded.Backpack, "Exam-day kit", if (ticked > 0) "$ticked of $total packed" else "Pack what you need for the exam",
                             onClick = { onOpen("kit/${e.id}") }, end = { More() })
+                        GroupLine()
+                        val mp = watch { if (com.lockedin.morning.learn.Morning.has(e.id)) com.lockedin.morning.learn.Morning.clock(com.lockedin.morning.learn.Morning.wake(com.lockedin.morning.learn.Morning.plan(e.id))) else null }
+                        LineRow(Icons.Rounded.WbSunny, "Exam morning", if (mp != null) "Wake up at $mp" else "Plan your wake-up, breakfast and leaving time",
+                            onClick = { onOpen("morning/${e.id}") }, end = { More() })
                     }
                     GroupLine()
                     LineRow(Icons.Rounded.CalendarMonth, "Change the day", nice(e.day), onClick = { pick = true }, end = { More() })

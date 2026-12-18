@@ -230,6 +230,8 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var blurts by str("")
     /** The exam-day kit of each exam, as JSON: {"examId": {"items": [...], "done": [...]}}. Empty = the default items, nothing ticked. */
     var kits by str("")
+    /** The exam morning plan of each exam, as JSON: [{"id": examId, "s": start, "t": travel, "e": early, "r": review, "b": breakfast, "y": ready}], all in minutes. The oldest are first. */
+    var mornings by str("")
     /** The past paper attempts of each exam, as JSON: {"examId": [{"d": date, "m": minutes, "s": score, "o": out of}]}. */
     var papers by str("")
     /** Read aloud: seconds to think, the speed in percent, and how many cards. */
