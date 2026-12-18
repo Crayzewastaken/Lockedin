@@ -60,6 +60,9 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(71, listOf(
+            Item("🎓", "Exam warm-up", "On the day of an exam, Today asks you to warm up. You see up to 10 cards of the exam, the hardest first. Then put the phone away."),
+        )),
         Note(70, listOf(
             Item("🌅", "Sky widget", "Your home screen shows the sky of this hour. Your classes and study blocks are on the sun's way. Settings → Appearance → Add sky widget."),
             Item("🧠", "Hard cards", "If you forget a card 3 times, more reviews do not help much. Change it, split it or add a memory hook. Study → Hard cards."),
@@ -236,6 +239,7 @@ object WhatsNew {
             Item("🌅", "Sky widget", "Settings → Appearance → Add sky widget. It shows the sky of this hour, with the sun at the time now and your classes and study blocks on its way."),
             Item("🧠", "Hard cards", "Study → Hard cards. It shows the cards that you forgot 3 times or more. Change a card, pause it, or with an AI key split it into small cards or add a memory hook. A changed card starts again as new."),
             Item("📊", "Coming back", "Study → Memory. A bar for each of the next 14 days shows how many cards come back. Late cards count for today."),
+            Item("🎓", "Exam warm-up", "On the day of an exam that has cards, Today shows Warm up. You review up to 10 cards of the exam, the hardest first, and then you are ready."),
             Item("🃏", "Study flashcards", "After a session, tap Write what you learned. Check the cards and save them. With an AI key or Pro, the AI writes them from your text. Without one, the app makes simple cards."),
             Item("📝", "Homework", "Study → Coming up → Add → Homework. Type what it is, the day and how long it takes. The app divides the work over the days before and puts it in the plan for today. You get a notice the day before."),
             Item("🌅", "Best hours", "Study → Best hours. It shows at which hours you remember most and study in quiet. If you want it, exams and homework go to your best hour in the plan."),

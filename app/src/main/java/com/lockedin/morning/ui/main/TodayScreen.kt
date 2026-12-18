@@ -126,6 +126,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
     val guardOn = remember(now / 3000) { GuardService.isRunning() }
     val waitingFor = remember(now / 3000) { com.lockedin.morning.guard.Morning.run { if (GuardService.isRunning() && waiting()) nextAlarm() else 0L } }
     val sessions by App.db.study().all().collectAsState(emptyList())
+    val examToday = watch { com.lockedin.morning.learn.Exams.today() }
     val plan = planOf(sessions, min)
     val list = rememberLazyListState()
 
@@ -147,6 +148,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
                 Banner("Morning lock is waiting", "You have another alarm at ${Time.hhmm(t.hour * 60 + t.minute)}. The lock starts after it.", tone.Gold, null) {}
             }
             if (waits.any) part { RoomCards(waits) }
+            examToday.forEach { e -> part { Banner("${e.title} exam today", "Warm up for 5 minutes with its hardest cards.", tone.Gold, "Warm up") { onGrow("warmup/${e.id}") } } }
             part(4) { NowStep(plan, min, today, onReview, onGrow) }
             part { DayList(plan, sessions.filter { it.day == Time.today() }.sumOf { it.sec } / 60, today, onReview, onLearn, onGrow) }
             part { Score(today) }

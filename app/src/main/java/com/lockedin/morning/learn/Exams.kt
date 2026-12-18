@@ -159,5 +159,12 @@ object Exams {
     }
 
     /** "tomorrow", "in 12 days". */
+    /** The exams of today that have cards. */
+    fun today(): List<Exam> = Time.todayDate().let { t -> all().filter { it.daysLeft(t) == 0 && it.notes.isNotEmpty() } }
+
+    /** Up to 10 cards of [e] for a short warm-up, the hardest first, due or not. */
+    suspend fun warmup(e: Exam): List<com.lockedin.morning.data.Card> =
+        if (e.notes.isEmpty()) emptyList() else App.db.cards().hardestOf(e.notes.toList(), 10).shuffled()
+
     fun inDays(n: Int) = when { n == 0 -> "today"; n == 1 -> "tomorrow"; n < 0 -> "over"; else -> "in $n days" }
 }

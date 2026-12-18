@@ -222,6 +222,8 @@ interface CardDao {
     /** Cards that you forget again and again: see learn/Hard.kt. */
     @Query("SELECT * FROM cards WHERE suspended = 0 AND lapses >= :lapses ORDER BY lapses DESC, difficulty DESC LIMIT 100") fun hard(lapses: Int): Flow<List<Card>>
     @Query("SELECT * FROM cards WHERE suspended = 1 ORDER BY id DESC LIMIT 100") fun paused(): Flow<List<Card>>
+    /** Warm-up on the day of an exam: the hardest cards of the exam first. */
+    @Query("SELECT * FROM cards WHERE videoId IN (:ids) AND suspended = 0 AND state != 0 ORDER BY lapses DESC, difficulty DESC LIMIT :limit") suspend fun hardestOf(ids: List<String>, limit: Int): List<Card>
     /** When the cards that you know come back, for the forecast. */
     @Query("SELECT due FROM cards WHERE suspended = 0 AND state != 0 AND due < :until") fun dueBefore(until: Long): Flow<List<Long>>
 }

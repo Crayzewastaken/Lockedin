@@ -62,7 +62,7 @@ import kotlinx.coroutines.launch
  * [limit] caps the number of cards. [onFinish] gets (reviewed, right).
  */
 @Composable
-fun ReviewSession(limit: Int, modifier: Modifier = Modifier, onFinish: (Int, Int) -> Unit) {
+fun ReviewSession(limit: Int, modifier: Modifier = Modifier, load: (suspend () -> List<Card>)? = null, onFinish: (Int, Int) -> Unit) {
     val scope = rememberCoroutineScope()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var cards by remember { mutableStateOf<List<Card>?>(null) }
@@ -72,7 +72,7 @@ fun ReviewSession(limit: Int, modifier: Modifier = Modifier, onFinish: (Int, Int
     // The last rating, so a mis-tap can be taken back: (card before, rating, was it put back in the queue).
     var last by remember { mutableStateOf<Triple<Card, Int, Boolean>?>(null) }
 
-    LaunchedEffect(limit) { cards = Lessons.reviewQueue(limit) }
+    LaunchedEffect(limit) { cards = load?.invoke() ?: Lessons.reviewQueue(limit) }
 
     val list = cards
     if (list == null) {
