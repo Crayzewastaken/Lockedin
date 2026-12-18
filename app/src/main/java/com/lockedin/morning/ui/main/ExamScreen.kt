@@ -6,6 +6,7 @@ import com.lockedin.morning.ui.theme.LineRow
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Backpack
 import androidx.compose.material.icons.rounded.Bolt
@@ -188,6 +189,10 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                 val last = watch { Practice.scores(e.id).lastOrNull() }
                 com.lockedin.morning.ui.theme.Group {
                     LineRow(Icons.Rounded.Quiz, "Practice test", last?.let { "Last score: ${it.percent}%" } ?: "Questions from the cards of this exam", onClick = { onOpen("test/${e.id}") }, end = { More() })
+                    GroupLine()
+                    val paper = remember(e.id) { com.lockedin.morning.learn.Paper.history(e.id).lastOrNull() }
+                    LineRow(Icons.Rounded.Timer, "Past paper", paper?.let { "Last time: ${it.percent}%" } ?: "Time a real paper. Stay on pace.",
+                        onClick = { onOpen("paper/${e.id}") }, end = { More() })
                     if (e.notes.isNotEmpty()) {
                         GroupLine()
                         val blurt = remember(e.id) { com.lockedin.morning.learn.Blurt.last(e.id) }
