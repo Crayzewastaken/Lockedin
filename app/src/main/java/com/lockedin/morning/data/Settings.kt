@@ -228,6 +228,8 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var crammed by str("")
     /** The last blurt result of each exam: lines of "id=percent". */
     var blurts by str("")
+    /** The exam-day kit of each exam, as JSON: {"examId": {"items": [...], "done": [...]}}. Empty = the default items, nothing ticked. */
+    var kits by str("")
     /** Read aloud: seconds to think, the speed in percent, and how many cards. */
     var listenThink by int(5)
     var listenSpeed by int(100)

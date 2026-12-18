@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.Backpack
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.EventAvailable
@@ -202,6 +203,12 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                     LineRow(Icons.Rounded.PhotoCamera, "Make cards from a book page", if (e.notes.isEmpty()) "Cards that you make here come back before the exam"
                         else "${e.notes.size} ${if (e.notes.size == 1) "set" else "sets"} of cards. All come back once more from ${e.reviewFrom.format(DateTimeFormatter.ofPattern("d MMM"))}",
                         onClick = { onOpen("photo/${e.id}") }, end = { More() })
+                    if (!e.past(today)) {
+                        GroupLine()
+                        val (ticked, total) = watch { com.lockedin.morning.learn.Kit.packed(e.id) }
+                        LineRow(Icons.Rounded.Backpack, "Exam-day kit", if (ticked > 0) "$ticked of $total packed" else "Pack what you need for the exam",
+                            onClick = { onOpen("kit/${e.id}") }, end = { More() })
+                    }
                     GroupLine()
                     LineRow(Icons.Rounded.CalendarMonth, "Change the day", nice(e.day), onClick = { pick = true }, end = { More() })
                     if (!e.past(today)) {

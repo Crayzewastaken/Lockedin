@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.Backpack
 import androidx.compose.material.icons.rounded.BatteryFull
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Build
@@ -139,7 +140,7 @@ private val PICS: Map<String, ImageVector> = mapOf(
     "🎉" to Icons.Rounded.EmojiEvents, "⏰" to Icons.Rounded.Alarm, "🤔" to Icons.Rounded.QuestionMark, "📡" to Icons.Rounded.WifiOff,
     "⚡" to Icons.Rounded.Bolt, "☕" to Icons.Rounded.LocalCafe, "🏆" to Icons.Rounded.EmojiEvents, "👥" to Icons.Rounded.Groups,
     "💬" to Icons.Rounded.Forum, "🌬" to Icons.Rounded.Air, "🧘" to Icons.Rounded.SelfImprovement, "🥇" to Icons.Rounded.WorkspacePremium, "✅" to Icons.Rounded.Check, "🔁" to Icons.Rounded.Refresh,
-    "🚶" to Icons.AutoMirrored.Rounded.DirectionsWalk,
+    "🚶" to Icons.AutoMirrored.Rounded.DirectionsWalk, "🎒" to Icons.Rounded.Backpack,
     "📅" to Icons.Rounded.CalendarMonth, "🗓" to Icons.Rounded.CalendarMonth, "⏱" to Icons.Rounded.Timer, "🤫" to Icons.Rounded.VolumeOff,
     "🔇" to Icons.Rounded.VolumeOff, "📷" to Icons.Rounded.PhotoCamera, "🖼" to Icons.Rounded.Image, "📝" to Icons.Rounded.EditNote,
     "✏" to Icons.Rounded.Edit, "📘" to Icons.AutoMirrored.Rounded.MenuBook, "📕" to Icons.AutoMirrored.Rounded.MenuBook, "🌱" to Icons.Rounded.Spa,
