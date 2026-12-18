@@ -45,4 +45,20 @@ class MineTest {
     @Test fun bothWays() {
         assertEquals(listOf(Mine.QA("a", "b"), Mine.QA("b", "a")), Mine.both(listOf(Mine.QA("a", "b"))))
     }
+
+    @Test fun sharedListPastesBack() {
+        val cards = listOf(
+            com.lockedin.morning.data.Card(videoId = "x", kind = "flash", front = "Why; and how?", back = "Because - it is\nso"),
+            com.lockedin.morning.data.Card(videoId = "x", kind = "flash", front = "2 + 2", back = "4"),
+        )
+        val back = Mine.parseList(Mine.asList(cards))
+        assertEquals(0, back.skipped)
+        assertEquals(listOf(Mine.QA("Why, and how?", "Because - it is so"), Mine.QA("2 + 2", "4")), back.cards)
+    }
+
+    @Test fun listOrNotes() {
+        assertTrue(Mine.looksLikeList("a - b\nc - d\ne - f"))
+        assertTrue(!Mine.looksLikeList("Photosynthesis happens in leaves. It needs light.\nPlants are green."))
+        assertTrue(!Mine.looksLikeList("a - b\nc - d"))
+    }
 }

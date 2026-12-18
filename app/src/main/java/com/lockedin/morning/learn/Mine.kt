@@ -60,6 +60,22 @@ object Mine {
         return Parsed(out.distinct(), skipped)
     }
 
+    /** A list that was shared into the app, waiting for the New card screen. */
+    val incoming = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
+
+    /** Shared text that is a list of cards, not notes for a lesson: 3 or more cards, and few lines without an answer. */
+    fun looksLikeList(text: String): Boolean {
+        val p = parseList(text)
+        return p.cards.size >= 3 && p.skipped * 5 <= p.cards.size
+    }
+
+    /** Cards as a list that a friend can paste into "A list": "question; answer" on each line. */
+    fun asList(cards: List<com.lockedin.morning.data.Card>): String = cards.joinToString("\n") { c ->
+        val flat = { t: String -> t.replace(Regex("\\s+"), " ").trim() }
+        // The question must not hold the separator, or the line splits in the wrong place.
+        flat(c.front).replace(";", ",") + "; " + flat(Hard.answer(c))
+    }
+
     /** "Ask both ways": for each card, also a card from the answer to the question. Good for words in another language. */
     fun both(cards: List<QA>) = cards.flatMap { listOf(it, QA(it.back, it.front)) }
 

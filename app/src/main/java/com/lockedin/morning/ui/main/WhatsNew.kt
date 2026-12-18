@@ -60,6 +60,10 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(76, listOf(
+            Item("🎧", "Say the answer", "With Type the answer on, tap the microphone and say it. Good for words in another language."),
+            Item("🤝", "Share your cards", "Send cards to a friend as a list. They paste it into Write a new card → A list. All cards → Share, or Share on a set of cards."),
+        )),
         Note(75, listOf(
             Item("📝", "Paste a list", "Write a new card → A list. Paste one card on each line, like \"der Hund - the dog\". All become cards at once."),
             Item("🔁", "Ask both ways", "For words in another language: a second card asks from the answer to the question."),
@@ -263,10 +267,11 @@ object WhatsNew {
             Item("📄", "Revision sheet", "On an exam page, tap Revision sheet. You get a PDF with all the cards of the exam. Fold it on the line to test yourself."),
             Item("🎓", "Exam warm-up", "On the day of an exam that has cards, Today shows Warm up. You review up to 10 cards of the exam, the hardest first, and then you are ready."),
             Item("💡", "After an exam", "A day after an exam, Today asks how it went: hard, so-so or good. Write one thing to do differently. The New exam page shows it the next time."),
+            Item("🤝", "Share your cards", "All cards → Share these cards as a list. A friend pastes the text into Write a new card → A list."),
             Item("📝", "Paste a list", "All cards → Write a new card → A list. One card on each line: question, then a dash, semicolon, equals sign or tab, then the answer."),
             Item("🃏", "All cards", "Study → All cards. The arc shows how sure you are to know a card now. Weak cards come first. A fix to the text keeps what you remember."),
             Item("✏️", "Write your own cards", "All cards → Write a new card. A question and an answer, or a sentence with gaps. Pick an exam, and the cards come back before it."),
-            Item("✏️", "Type the answer", "Settings → Review. Short answers ask you to type them. We check the answer and suggest a rating."),
+            Item("✏️", "Type the answer", "Settings → Review. Short answers ask you to type them, or to say them with the microphone. We check the answer and suggest a rating."),
             Item("🃏", "Pocket cards", "Settings → Reminders. One due card in a notification every 2 to 6 hours, from 9am to 9pm."),
             Item("🃏", "Study flashcards", "After a session, tap Write what you learned. Check the cards and save them. With an AI key or Pro, the AI writes them from your text. Without one, the app makes simple cards."),
             Item("📝", "Homework", "Study → Coming up → Add → Homework. Type what it is, the day and how long it takes. The app divides the work over the days before and puts it in the plan for today. You get a notice the day before."),

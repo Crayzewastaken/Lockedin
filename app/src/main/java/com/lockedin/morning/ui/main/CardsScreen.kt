@@ -135,6 +135,11 @@ fun CardsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) = GrowPage("All ca
             )
         }
         items(shown.take(400), key = { it.id }) { c -> CardRow(c, strength[c.id], now) { open = c } }
+        if (shown.isNotEmpty()) item {
+            TextButton(onClick = { shareList(ctx, "My cards", shown) }) {
+                Text(if (shown.size == 1) "Share this card as a list" else "Share these ${shown.size} cards as a list")
+            }
+        }
         if (shown.size > 400) item { Text("Only the first 400 are shown. Search to find the others.", style = MaterialTheme.typography.bodySmall, color = extra.muted) }
     }
 
@@ -267,6 +272,10 @@ fun NewCardScreen(onBack: () -> Unit) = GrowPage("New card", onBack) { pad ->
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val done = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done)
     val hide = androidx.compose.foundation.text.KeyboardActions(onDone = { focus.clearFocus() })
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        // A list from someone else: not for one of your exams unless you pick it.
+        Mine.incoming.value?.let { list = it.take(20_000); mode = 2; examId = ""; Mine.incoming.value = null }
+    }
     val parsed = remember(list) { Mine.parseList(list) }
     val base = when (mode) {
         1 -> Mine.gaps(sentence, hidden)
@@ -365,3 +374,12 @@ fun NewCardScreen(onBack: () -> Unit) = GrowPage("New card", onBack) { pad ->
     }
 }
 
+/** Sends cards as text. A friend can paste them into New card, A list. */
+internal fun shareList(ctx: android.content.Context, title: String, cards: List<Card>) {
+    val text = Mine.asList(cards)
+    val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+        .putExtra(android.content.Intent.EXTRA_SUBJECT, title).putExtra(android.content.Intent.EXTRA_TEXT, text)
+    ctx.startActivity(android.content.Intent.createChooser(send, "Share the cards")
+        // Not back into this app: its share target makes a lesson from text.
+        .putExtra(android.content.Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(android.content.ComponentName(ctx, MainActivity::class.java))))
+}

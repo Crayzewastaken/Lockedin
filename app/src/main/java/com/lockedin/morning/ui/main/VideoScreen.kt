@@ -129,7 +129,9 @@ fun VideoScreen(id: String, onBack: () -> Unit, onQuiz: () -> Unit) {
                     placeholder = { Text("What will you do with this?") }, shape = RoundedCornerShape(16.dp))
                 if ((notes ?: "") != v.notes) TextButton(onClick = { scope.launch { App.db.videos().update(v.copy(notes = notes ?: "")) } }) { Text("Save notes") }
             }
-            if (cards.isNotEmpty()) item { SectionTitle("Cards") }
+            if (cards.isNotEmpty()) item {
+                SectionTitle("Cards", action = "Share") { shareList(ctx, v.title, cards) }
+            }
             items(cards, key = { it.id }) { c ->
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(extra.card).padding(14.dp)) {
                     Text(if (c.kind == CardKind.MCQ) "QUIZ" else "FLASHCARD", style = MaterialTheme.typography.labelSmall, color = extra.muted)

@@ -215,7 +215,8 @@ private fun CardView(card: Card, onRate: (Int) -> Unit) {
             } else if (typing) {
                 androidx.compose.material3.OutlinedTextField(
                     typed, { typed = it.take(120) }, Modifier.fillMaxWidth(),
-                    placeholder = { Text("Type the answer") }, singleLine = true, shape = RoundedCornerShape(16.dp),
+                    placeholder = { Text("Type or say the answer") }, singleLine = true, shape = RoundedCornerShape(16.dp),
+                    trailingIcon = { com.lockedin.morning.ui.main.MicButton { said -> typed = said.take(120); check() } },
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { check() }),
                 )

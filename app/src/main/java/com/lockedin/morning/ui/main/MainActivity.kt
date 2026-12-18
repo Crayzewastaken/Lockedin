@@ -120,6 +120,11 @@ class MainActivity : ComponentActivity() {
         }
         val text = i.getStringExtra(Intent.EXTRA_TEXT) ?: return
         i.action = null
+        if (!text.contains("youtu", ignoreCase = true) && com.lockedin.morning.learn.Mine.looksLikeList(text)) {
+            com.lockedin.morning.learn.Mine.incoming.value = text
+            openRoute.value = "newcard"
+            return
+        }
         if (text.length > 600 || !text.contains("youtu", ignoreCase = true)) {
             Notes.shared.value = Notes.Draft(i.getStringExtra(Intent.EXTRA_SUBJECT)?.take(120) ?: "", text, "Your notes")
             openRoute.value = "note"
