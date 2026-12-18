@@ -1,5 +1,12 @@
 package com.lockedin.morning.ui.main
 
+import com.lockedin.morning.ui.theme.More
+import com.lockedin.morning.ui.theme.GroupLine
+import com.lockedin.morning.ui.theme.LineRow
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.Icons
 import com.lockedin.morning.ui.theme.tone
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -92,8 +99,14 @@ fun NewExamScreen(onBack: () -> Unit, onDone: (String) -> Unit) = GrowPage("New 
     val chapters = Exams.chapters(text)
     val taken = Exams.all().any { it.title.equals(title.trim(), ignoreCase = true) }
 
+    val last = remember { Exams.lessons().firstOrNull() }
     LazyColumn(Modifier.fillMaxSize().padding(pad).imePadding(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        if (last != null) item {
+            com.lockedin.morning.ui.theme.Group {
+                com.lockedin.morning.ui.theme.LineRow(null, "“${last.lesson}”", "You wrote this after ${last.title}.", lead = { com.lockedin.morning.ui.theme.Pic("💡", 24.dp) })
+            }
+        }
         item {
             OutlinedTextField(title, { title = it.replace("\n", "").replace(":", "").take(30) }, Modifier.fillMaxWidth(), singleLine = true,
                 label = { Text("Exam, for example Biology") }, isError = taken, supportingText = if (taken) ({ Text("You have an exam with this name.") }) else null)
@@ -146,19 +159,17 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
         val todo = e.todo(today).map { it.name }.toSet()
         LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
             item {
-                AppCard(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Ring(e.fraction, Modifier.size(84.dp), color = tone.Mint, stroke = 8.dp) {
-                            Text(if (e.past(today)) "–" else "${e.daysLeft(today)}", style = MaterialTheme.typography.headlineSmall)
-                        }
-                        Spacer(Modifier.width(16.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(if (e.past(today)) "This exam is over" else "Exam ${Exams.inDays(e.daysLeft(today))}", style = MaterialTheme.typography.titleLarge)
-                            Text(nice(e.day), style = MaterialTheme.typography.bodyMedium, color = extra.muted)
-                            Text("${e.chapters.size - e.open.size} of ${e.chapters.size} chapters done", style = MaterialTheme.typography.bodyMedium, color = extra.muted)
-                        }
+                Row(verticalAlignment = Alignment.Bottom) {
+                    val left = e.daysLeft(today)
+                    Text(if (e.past(today)) "Over" else if (left == 0) "Today" else "$left", style = MaterialTheme.typography.displayMedium)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.padding(bottom = 8.dp)) {
+                        if (!e.past(today) && left > 0) Text(if (left == 1) "day left" else "days left", style = MaterialTheme.typography.titleMedium)
+                        Text("${nice(e.day)}, ${e.chapters.size - e.open.size} of ${e.chapters.size} chapters done", style = MaterialTheme.typography.bodySmall, color = extra.muted)
                     }
                 }
+                Spacer(Modifier.height(6.dp))
+                ExamRoad(e, today)
                 Spacer(Modifier.height(14.dp))
                 if (!e.past(today)) {
                     Text(e.say(today), style = MaterialTheme.typography.titleMedium)
@@ -167,18 +178,22 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                     Spacer(Modifier.height(10.dp))
                 }
                 val last = watch { Practice.scores(e.id).lastOrNull() }
-                GhostButton("📝 Practice test" + (last?.let { ", last score ${it.percent}%" } ?: "")) { onOpen("test/${e.id}") }
-                Spacer(Modifier.height(10.dp))
-                GhostButton("📷 Make cards from a book page") { onOpen("photo/${e.id}") }
-                Text(if (e.notes.isEmpty()) "Cards that you make here or after a study session come back before the exam."
-                    else "${e.notes.size} ${if (e.notes.size == 1) "set" else "sets"} of cards. All of them come back once more from ${e.reviewFrom.format(DateTimeFormatter.ofPattern("d MMM"))}, so they are fresh on the day.",
-                    style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
+                com.lockedin.morning.ui.theme.Group {
+                    LineRow(Icons.Rounded.Quiz, "Practice test", last?.let { "Last score: ${it.percent}%" } ?: "Questions from the cards of this exam", onClick = { onOpen("test/${e.id}") }, end = { More() })
+                    GroupLine()
+                    LineRow(Icons.Rounded.PhotoCamera, "Make cards from a book page", if (e.notes.isEmpty()) "Cards that you make here come back before the exam"
+                        else "${e.notes.size} ${if (e.notes.size == 1) "set" else "sets"} of cards. All come back once more from ${e.reviewFrom.format(DateTimeFormatter.ofPattern("d MMM"))}",
+                        onClick = { onOpen("photo/${e.id}") }, end = { More() })
+                    GroupLine()
+                    LineRow(Icons.Rounded.CalendarMonth, "Change the day", nice(e.day), onClick = { pick = true }, end = { More() })
+                }
                 SectionTitle("Chapters")
             }
             items(e.chapters, key = { it.name }) { c ->
                 val done = c.done.isNotEmpty()
-                Row(Modifier.fillMaxWidth().clickable { Exams.setDone(e.id, c.name, !done) }.padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(done, { Exams.setDone(e.id, c.name, it) })
+                Row(Modifier.fillMaxWidth().clickable { Exams.setDone(e.id, c.name, !done) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Tick(done, "${c.name} is done") { Exams.setDone(e.id, c.name, !done) }
+                    Spacer(Modifier.width(14.dp))
                     Text(c.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), color = if (done) extra.muted else MaterialTheme.colorScheme.onSurface,
                         textDecoration = if (done) TextDecoration.LineThrough else null)
                     if (c.name in todo) Text("Today", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
@@ -186,9 +201,7 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
             }
             item {
                 Spacer(Modifier.height(18.dp))
-                GhostButton("Change the day") { pick = true }
-                Spacer(Modifier.height(10.dp))
-                GhostButton(if (sure) "Tap again to delete" else "Delete this exam", color = tone.Rose) { if (sure) { Exams.remove(e.id); onBack() } else sure = true }
+                TextButton(onClick = { if (sure) { Exams.remove(e.id); onBack() } else sure = true }) { Text(if (sure) "Tap again to delete" else "Delete this exam", color = tone.Rose) }
                 if (sure) Text("Your cards stay in Review.", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 6.dp))
             }
         }

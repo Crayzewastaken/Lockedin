@@ -1,5 +1,8 @@
 package com.lockedin.morning.ui.main
 
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import com.lockedin.morning.ui.theme.tone
 import android.content.Intent
 import androidx.compose.animation.AnimatedContent
@@ -89,6 +92,7 @@ private fun ListenSetup(last: Listen.Now?, modifier: Modifier) {
             Spacer(Modifier.height(14.dp))
         }
         Text("Put in your headphones and go for a walk. You hear the question, then you have time to think, then you hear the answer.", color = extra.muted)
+        OneCard(watch { s.listenThink }, watch { s.listenSpeed })
         SectionTitle("Which cards", Modifier.padding(top = 12.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SelectChip("🧠 Review", source == "") { source = "" }
@@ -147,3 +151,38 @@ private fun Player(n: Listen.Now, modifier: Modifier) {
 @Composable
 private fun Round(icon: ImageVector, name: String, size: Dp, color: Color, tint: Color, onClick: () -> Unit) =
     Box(Modifier.size(size).clip(CircleShape).background(color).clickable(onClick = onClick), contentAlignment = Alignment.Center) { Icon(icon, name, Modifier.size(size / 2), tint = tint) }
+
+
+/** One card as you hear it: the question, a quiet gap to think, then the answer. The gap follows the time to think. */
+@Composable
+private fun OneCard(think: Int, speed: Int) {
+    val voice = MaterialTheme.colorScheme.primary; val answer = tone.Mint; val quiet = extra.stroke
+    val measure = androidx.compose.ui.text.rememberTextMeasurer()
+    val label = MaterialTheme.typography.labelMedium.copy(color = extra.muted)
+    val q = 4f * 100 / speed; val a = 2.5f * 100 / speed
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().padding(top = 16.dp).height(64.dp)
+        .semantics { contentDescription = "Each card: the question, $think seconds to think, then the answer." }) {
+        val total = q + think + a; val gap = 8.dp.toPx()
+        val w = size.width - 2 * gap
+        val mid = 22.dp.toPx()
+        fun wave(x0: Float, x1: Float, c: androidx.compose.ui.graphics.Color, seed: Int) {
+            val step = 5.dp.toPx(); var x = x0 + step / 2; var i = seed
+            while (x < x1) {
+                val h = (6 + (kotlin.math.abs(kotlin.math.sin(i * 1.7f) * 13 + kotlin.math.sin(i * 0.6f) * 5))).dp.toPx()
+                drawLine(c, androidx.compose.ui.geometry.Offset(x, mid - h / 2), androidx.compose.ui.geometry.Offset(x, mid + h / 2), 3.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+                x += step; i++
+            }
+        }
+        val x1 = w * q / total; val x2 = x1 + gap + w * think / total; val x3 = size.width
+        wave(0f, x1, voice, 1)
+        drawLine(quiet, androidx.compose.ui.geometry.Offset(x1 + gap, mid), androidx.compose.ui.geometry.Offset(x2, mid), 2.dp.toPx(),
+            androidx.compose.ui.graphics.StrokeCap.Round, androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 5.dp.toPx())))
+        wave(x2 + gap, x3, answer, 7)
+        val y = mid + 22.dp.toPx()
+        drawText(measure, "question", androidx.compose.ui.geometry.Offset(0f, y), style = label)
+        val t = measure.measure("think $think s", label)
+        drawText(t, topLeft = androidx.compose.ui.geometry.Offset(((x1 + x2) / 2 - t.size.width / 2).coerceAtLeast(0f), y))
+        val r = measure.measure("answer", label)
+        drawText(r, topLeft = androidx.compose.ui.geometry.Offset(size.width - r.size.width, y))
+    }
+}

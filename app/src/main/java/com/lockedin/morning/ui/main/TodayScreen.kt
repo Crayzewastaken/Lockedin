@@ -127,6 +127,8 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
     val waitingFor = remember(now / 3000) { com.lockedin.morning.guard.Morning.run { if (GuardService.isRunning() && waiting()) nextAlarm() else 0L } }
     val sessions by App.db.study().all().collectAsState(emptyList())
     val examToday = watch { com.lockedin.morning.learn.Exams.today() }
+    val examTell = watch { com.lockedin.morning.learn.Exams.toTell() }
+    var telling by remember { mutableStateOf<com.lockedin.morning.learn.Exams.Exam?>(null) }
     val plan = planOf(sessions, min)
     val list = rememberLazyListState()
 
@@ -148,6 +150,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
                 Banner("Morning lock is waiting", "You have another alarm at ${Time.hhmm(t.hour * 60 + t.minute)}. The lock starts after it.", tone.Gold, null) {}
             }
             if (waits.any) part { RoomCards(waits) }
+            examTell.firstOrNull()?.let { e -> part { Banner("How did ${e.title} go?", "Tell the app in 10 seconds. Your next exam goes better.", tone.Sky, "Tell") { telling = e } } }
             examToday.forEach { e -> part { Banner("${e.title} exam today", "Warm up for 5 minutes with its hardest cards.", tone.Gold, "Warm up") { onGrow("warmup/${e.id}") } } }
             part(4) { NowStep(plan, min, today, onReview, onGrow) }
             part { DayList(plan, sessions.filter { it.day == Time.today() }.sumOf { it.sec } / 60, today, onReview, onLearn, onGrow) }
@@ -160,6 +163,31 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
         // When the sky is gone, scrolled text must not go under the clock.
         if (!sky) Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(MaterialTheme.colorScheme.background))
     }
+    telling?.let { e -> TellExam(e) { telling = null } }
+}
+
+/** After an exam: how it went, and one thing to do differently. The app shows it when you add the next exam. */
+@Composable
+private fun TellExam(e: com.lockedin.morning.learn.Exams.Exam, onClose: () -> Unit) {
+    var mood by remember { mutableStateOf(0) }
+    var lesson by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("How did ${e.title} go?") },
+        text = {
+            Column {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Hard", "So-so", "Good").forEachIndexed { i, n -> com.lockedin.morning.ui.theme.SelectChip(n, mood == i + 1) { mood = i + 1 } }
+                }
+                Spacer(Modifier.height(14.dp))
+                androidx.compose.material3.OutlinedTextField(lesson, { lesson = it.take(300) }, Modifier.fillMaxWidth(), minLines = 2,
+                    label = { Text("Next time I will …") }, placeholder = { Text("start 2 weeks before") })
+                Text("Optional. You see it when you add your next exam.", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 6.dp))
+            }
+        },
+        confirmButton = { TextButton(enabled = mood > 0, onClick = { com.lockedin.morning.learn.Exams.tell(e.id, mood, lesson); onClose() }) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onClose) { Text("Not now") } },
+    )
 }
 
 // ---------------------------------------------------------------------- the sky

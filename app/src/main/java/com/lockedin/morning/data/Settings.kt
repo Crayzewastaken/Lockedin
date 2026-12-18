@@ -222,6 +222,8 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var planPeak by bool(true)
     /** The topics that you explained today: the day, then the ids. */
     var explained by str("")
+    /** The exams that you warmed up for today: the day, then the ids. */
+    var warmedUp by str("")
     /** Read aloud: seconds to think, the speed in percent, and how many cards. */
     var listenThink by int(5)
     var listenSpeed by int(100)

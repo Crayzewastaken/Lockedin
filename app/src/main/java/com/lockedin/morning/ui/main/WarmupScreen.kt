@@ -41,6 +41,7 @@ fun WarmupScreen(id: String, onBack: () -> Unit) = GrowPage("Warm up", onBack) {
             }
             ReviewSession(limit = 10, modifier = Modifier.weight(1f), load = { Exams.warmup(e) }) { n, right ->
                 if (n > 0) Progress.log("review", "Warm-up for an exam: $right of $n right", e.title)
+                Exams.warmedUp(e.id)
                 result = n to right
             }
         } else Column(

@@ -1,5 +1,7 @@
 package com.lockedin.morning.ui.main
 
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.semantics.semantics
 import com.lockedin.morning.ui.theme.tone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -64,19 +66,53 @@ fun TextsScreen(onBack: () -> Unit, onOpen: (String) -> Unit) = GrowPage("Learn 
     LazyColumn(Modifier.fillMaxSize().padding(pad), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Text("First you read it. Then words go away, a few more each time, until you say it all from memory.", color = extra.muted)
-            Spacer(Modifier.height(10.dp))
-            BigButton("+ Add a text") { onOpen("newtext") }
+            Spacer(Modifier.height(14.dp))
+            Fading()
+            Spacer(Modifier.height(14.dp))
+            BigButton("Add a text") { onOpen("newtext") }
             Spacer(Modifier.height(8.dp))
         }
         items(all.sortedBy { it.learned.isNotEmpty() }, key = { it.id }) { t ->
             AppCard(Modifier.fillMaxWidth(), onClick = { onOpen("text/${t.id}") }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Ring(t.fraction, Modifier.size(48.dp), color = tone.Mint, stroke = 5.dp) { Text(if (t.learned.isNotEmpty()) "✓" else "🧠", fontSize = 18.sp, color = tone.Mint) }
+                    Ring(t.fraction, Modifier.size(48.dp), color = tone.Mint, stroke = 5.dp) { com.lockedin.morning.ui.theme.Pic(if (t.learned.isNotEmpty()) "✅" else "🧠", 20.dp, tint = tone.Mint) }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(t.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(if (t.learned.isNotEmpty()) "Learned. It comes back in Review." else "Step ${t.step + 1} of ${t.steps.size}", style = MaterialTheme.typography.bodySmall, color = extra.muted)
                     }
+                }
+            }
+        }
+    }
+}
+
+/** How it works, in a picture: one line, four times, with more words gone each time. */
+@Composable
+private fun Fading() {
+    val words = "The Lord is my shepherd; I shall not want.".split(" ")
+    val hide = listOf(emptySet(), setOf(2, 5), setOf(1, 2, 4, 5, 7), words.indices.toSet())
+    val ink = MaterialTheme.colorScheme.onSurface; val gone = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+    val style = MaterialTheme.typography.bodyMedium
+    val measure = androidx.compose.ui.text.rememberTextMeasurer()
+    com.lockedin.morning.ui.theme.AppCard(Modifier.fillMaxWidth()) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(116.dp).semantics { contentDescription = "Example: each time, more words of the line are hidden." }) {
+            val row = size.height / 4; val gap = 5.dp.toPx()
+            hide.forEachIndexed { r, h ->
+                var x = 0f
+                val y = r * row
+                words.forEachIndexed { i, w ->
+                    val t = measure.measure(w, style.copy(color = ink))
+                    if (x + t.size.width > size.width) return@forEachIndexed
+                    if (i in h) {
+                        // On the last step the first letter stays, as a small help.
+                        val first = if (r == 3) measure.measure(w.take(1), style.copy(color = ink.copy(alpha = 0.6f))) else null
+                        if (first != null) drawText(first, topLeft = androidx.compose.ui.geometry.Offset(x, y + (row - first.size.height) / 2))
+                        val from = x + (first?.size?.width?.plus(2.dp.toPx()) ?: 0f)
+                        drawRoundRect(gone, androidx.compose.ui.geometry.Offset(from, y + row / 2 - 4.dp.toPx()),
+                            androidx.compose.ui.geometry.Size((x + t.size.width - from).coerceAtLeast(5.dp.toPx()), 8.dp.toPx()), androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
+                    } else drawText(t, topLeft = androidx.compose.ui.geometry.Offset(x, y + (row - t.size.height) / 2))
+                    x += t.size.width + gap
                 }
             }
         }

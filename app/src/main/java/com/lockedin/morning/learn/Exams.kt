@@ -22,7 +22,9 @@ object Exams {
     data class Chapter(val name: String, val done: String = "")
 
     /** [notes] = ids of the notes whose cards belong to this exam. */
-    data class Exam(val id: String, val title: String, val date: String, val chapters: List<Chapter>, val created: String, val notes: Set<String> = emptySet()) {
+    data class Exam(val id: String, val title: String, val date: String, val chapters: List<Chapter>, val created: String, val notes: Set<String> = emptySet(),
+        /** After the exam: 1 hard, 2 so-so, 3 good, or 0 = not told yet. [lesson] = what to do differently next time. */
+        val mood: Int = 0, val lesson: String = "") {
         val key get() = KEY + id
         val day: LocalDate get() = Time.parse(date) ?: Time.todayDate()
         val open get() = chapters.filter { it.done.isEmpty() }
@@ -83,7 +85,7 @@ object Exams {
             val n = o.optJSONArray("notes") ?: JSONArray()
             Exam(o.getString("id"), o.getString("title"), o.getString("date"),
                 (0 until c.length()).map { k -> c.getJSONObject(k).let { Chapter(it.getString("name"), it.optString("done")) } },
-                o.optString("created"), (0 until n.length()).map { n.getString(it) }.toSet())
+                o.optString("created"), (0 until n.length()).map { n.getString(it) }.toSet(), o.optInt("mood", 0), o.optString("lesson"))
         }
     } catch (_: Exception) { emptyList() }
 
@@ -91,7 +93,7 @@ object Exams {
         l.forEach { e ->
             put(JSONObject().put("id", e.id).put("title", e.title).put("date", e.date).put("created", e.created)
                 .put("chapters", JSONArray().apply { e.chapters.forEach { put(JSONObject().put("name", it.name).put("done", it.done)) } })
-                .put("notes", JSONArray(e.notes.toList())))
+                .put("notes", JSONArray(e.notes.toList())).put("mood", e.mood).put("lesson", e.lesson))
         }
     }.toString()
 
@@ -159,8 +161,26 @@ object Exams {
     }
 
     /** "tomorrow", "in 12 days". */
-    /** The exams of today that have cards. */
-    fun today(): List<Exam> = Time.todayDate().let { t -> all().filter { it.daysLeft(t) == 0 && it.notes.isNotEmpty() } }
+    /** The exams of today that have cards, and that you did not warm up for yet. */
+    fun today(): List<Exam> {
+        val t = Time.todayDate()
+        val done = s.warmedUp.split("\n").let { if (it.first() == Time.format(t)) it.drop(1).toSet() else emptySet() }
+        return all().filter { it.daysLeft(t) == 0 && it.notes.isNotEmpty() && it.id !in done }
+    }
+
+    fun warmedUp(id: String) {
+        val day = Time.today()
+        val had = s.warmedUp.split("\n").let { if (it.first() == day) it.drop(1) else emptyList() }
+        s.warmedUp = (listOf(day) + had + id).distinct().joinToString("\n")
+    }
+
+    /** Exams of the last 3 days that you did not tell about yet. */
+    fun toTell(): List<Exam> = Time.todayDate().let { t -> all().filter { it.daysLeft(t) in -3..-1 && it.mood == 0 } }
+
+    fun tell(id: String, mood: Int, lesson: String) = edit(id) { it.copy(mood = mood.coerceIn(1, 3), lesson = lesson.trim().take(300)) }
+
+    /** What you wrote after your last exams, newest first. */
+    fun lessons(): List<Exam> = all().filter { it.lesson.isNotBlank() }.sortedByDescending { it.date }
 
     /** Up to 10 cards of [e] for a short warm-up, the hardest first, due or not. */
     suspend fun warmup(e: Exam): List<com.lockedin.morning.data.Card> =

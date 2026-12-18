@@ -1,5 +1,8 @@
 package com.lockedin.morning.ui.main
 
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import com.lockedin.morning.ui.theme.tone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -99,10 +102,12 @@ fun ReportScreen(onBack: () -> Unit) {
                     val now = p.total(7); val before = p.total(7, 7)
                     listOf(Triple("Pickups / day", "${now / 7}", Report.change(now, before) to false))
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    tiles.chunked(2).forEach { row ->
-                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                AppCard(Modifier.fillMaxWidth(), padding = PaddingValues(vertical = 6.dp)) {
+                    tiles.chunked(2).forEachIndexed { i, row ->
+                        if (i > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(extra.stroke.copy(alpha = 0.6f)))
+                        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                             row.forEach { (label, value, ch) -> StatTile(label, value, ch.first, ch.second, Modifier.weight(1f).fillMaxHeight()) }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
                         }
                     }
                 }
@@ -146,11 +151,12 @@ private fun Headline(w: Report.Week) {
         c >= 5 -> "$c% more screen time" to tone.Rose
         else -> "Steady week" to MaterialTheme.colorScheme.primary
     }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(color.copy(alpha = 0.13f)).padding(18.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
         Text("Last 7 days", style = MaterialTheme.typography.titleSmall, color = extra.muted)
-        Text(title, style = MaterialTheme.typography.headlineSmall, color = color, fontWeight = FontWeight.Bold)
+        Text(title, style = MaterialTheme.typography.headlineLarge, color = color)
         Text(Report.headline(w), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
-        Text("${w.now.activeDays} of 7 days with a lesson or 10+ reviews, ${w.now.xp} XP", style = MaterialTheme.typography.bodySmall,
+        Suns(w.days, Modifier.padding(top = 18.dp, bottom = 4.dp))
+        Text("${w.now.activeDays} of 7 days with a lesson or 10+ reviews, ${w.now.xp} XP. Long rays: much learning.", style = MaterialTheme.typography.bodySmall,
             color = extra.muted, modifier = Modifier.padding(top = 6.dp))
     }
 }
@@ -158,13 +164,13 @@ private fun Headline(w: Report.Week) {
 /** [higherIsBetter] picks the colour of the change: green when it moved the good way. */
 @Composable
 private fun StatTile(label: String, value: String, change: Int?, higherIsBetter: Boolean, modifier: Modifier) {
-    AppCard(modifier, padding = PaddingValues(14.dp)) {
+    Column(modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = extra.muted, maxLines = 2)
         Spacer(Modifier.weight(1f))
         Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, maxLines = 1)
         if (change != null) {
             val good = if (higherIsBetter) change >= 0 else change <= 0
-            Text("${if (change >= 0) "▲" else "▼"} ${kotlin.math.abs(change)}% vs last week", style = MaterialTheme.typography.labelSmall,
+            Text("${if (change >= 0) "up" else "down"} ${kotlin.math.abs(change)}% on last week", style = MaterialTheme.typography.labelSmall,
                 color = if (change == 0) extra.muted else if (good) tone.Mint else tone.Rose)
         } else Text("No data last week", style = MaterialTheme.typography.labelSmall, color = extra.muted)
     }
@@ -230,5 +236,42 @@ private fun Notes(w: Report.Week) {
     SectionTitle("Highlights", Modifier.padding(top = 8.dp, start = 4.dp))
     AppCard(Modifier.fillMaxWidth()) {
         lines.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 3.dp)) }
+    }
+}
+
+
+/** A sun for each day. The rays are long on a day with much learning. A day with none is a small, dark sun. */
+@Composable
+private fun Suns(days: List<Report.Day>, modifier: Modifier = Modifier) {
+    val most = days.maxOf { it.learnSec }.coerceAtLeast(600)
+    val sun = tone.Gold; val off = extra.stroke
+    val measure = androidx.compose.ui.text.rememberTextMeasurer()
+    val label = MaterialTheme.typography.labelSmall.copy(color = extra.muted)
+    val grow = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { grow.animateTo(1f, androidx.compose.animation.core.tween(900)) }
+    androidx.compose.foundation.Canvas(modifier.fillMaxWidth().height(92.dp).semantics {
+        contentDescription = days.joinToString(", ") { "${it.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${Time.hm(it.learnSec.toLong())}" }
+    }) {
+        val step = size.width / days.size; val cy = 36.dp.toPx()
+        days.forEachIndexed { i, d ->
+            val c = androidx.compose.ui.geometry.Offset(step * i + step / 2, cy)
+            val f = d.learnSec.toFloat() / most
+            if (d.learnSec < 60) drawCircle(off, 6.dp.toPx(), c)
+            else {
+                val r = 7.dp.toPx()
+                // The longest ray ends just before the next sun.
+                val room = (step / 2 - r - 6.dp.toPx()).coerceAtLeast(4.dp.toPx())
+                val ray = (3.dp.toPx() + (room - 3.dp.toPx()) * f) * grow.value
+                repeat(12) { k ->
+                    val a = k * Math.PI / 6
+                    val dx = kotlin.math.cos(a).toFloat(); val dy = kotlin.math.sin(a).toFloat()
+                    drawLine(sun.copy(alpha = 0.8f), androidx.compose.ui.geometry.Offset(c.x + dx * (r + 3.dp.toPx()), c.y + dy * (r + 3.dp.toPx())),
+                        androidx.compose.ui.geometry.Offset(c.x + dx * (r + 3.dp.toPx() + ray), c.y + dy * (r + 3.dp.toPx() + ray)), 2.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+                drawCircle(sun, r, c)
+            }
+            val t = measure.measure(d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), label)
+            drawText(t, topLeft = androidx.compose.ui.geometry.Offset(c.x - t.size.width / 2, size.height - t.size.height))
+        }
     }
 }

@@ -124,6 +124,7 @@ private fun Setup(exam: String, pool: List<Card>, modifier: Modifier, onStart: (
             return@Column
         }
         Text("Questions from your own cards. You see the score at the end, as in a real exam.", color = extra.muted)
+        Sheet(n, if (timed) n * Practice.SEC_EACH else 0, scores.lastOrNull()?.percent)
         SectionTitle("How many questions", Modifier.padding(top = 10.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             (listOf(10, 20, 30, 50).filter { it < most } + most).forEach { k -> SelectChip(if (k == most && most < 50) "All $k" else "$k", n == k) { n = k } }
@@ -148,6 +149,34 @@ private fun Setup(exam: String, pool: List<Card>, modifier: Modifier, onStart: (
             }
         }
         Spacer(Modifier.height(24.dp))
+    }
+}
+
+/** The test that you are about to take: a dot for each question, the time, and your last score. */
+@Composable
+private fun Sheet(n: Int, sec: Int, last: Int?) {
+    val dot = MaterialTheme.colorScheme.primary
+    com.lockedin.morning.ui.theme.AppCard(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Column(Modifier.weight(1f)) {
+                Text("$n", style = MaterialTheme.typography.displaySmall)
+                Text("questions", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(if (sec > 0) Time.clock(sec) else "–", style = MaterialTheme.typography.displaySmall)
+                Text(if (sec > 0) "minutes" else "no time limit", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+            }
+            if (last != null) Column(Modifier.weight(1f)) {
+                Text("$last%", style = MaterialTheme.typography.displaySmall, color = colorOf(last))
+                Text("last time", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        // Ten dots in a row, as the lines on a test paper.
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height((((n + 9) / 10) * 16).dp)) {
+            val step = size.width / 10; val r = 4.dp.toPx()
+            repeat(n) { i -> drawCircle(dot, r, androidx.compose.ui.geometry.Offset(step * (i % 10) + step / 2, (i / 10) * 16.dp.toPx() + 8.dp.toPx())) }
+        }
     }
 }
 
