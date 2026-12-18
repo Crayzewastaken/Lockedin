@@ -24,7 +24,9 @@ object Night {
     fun cardsNow(now: Long, n: Span?, doneAt: Long): Boolean = n != null && now - n.start in 0 until 60 * MIN && doneAt < n.start
 
     /** The night that [now] is in, or null. The range can run past midnight. */
-    fun span(now: Long, fromMin: Int, untilMin: Int, zone: ZoneId): Span? {
+    fun span(now: Long, from: Int, until: Int, zone: ZoneId): Span? {
+        // A value from an old backup or a bad restore must not stop the app: keep it inside one day.
+        val fromMin = from.mod(1440); val untilMin = until.mod(1440)
         if (fromMin == untilMin) return null
         val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
         for (day in listOf(today, today.minusDays(1))) {

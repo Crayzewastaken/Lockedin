@@ -81,4 +81,11 @@ class NightTest {
         assertFalse(com.lockedin.morning.guard.Night.cardsNow(n.start + 10 * 60_000L, n, n.start + 60_000L))
         assertFalse(com.lockedin.morning.guard.Night.cardsNow(n.start + 10 * 60_000L, null, 0L))
     }
+
+    @Test fun badTimesDoNotCrash() {
+        val z = java.time.ZoneId.of("UTC")
+        val now = java.time.LocalDateTime.of(2026, 12, 18, 23, 0).atZone(z).toInstant().toEpochMilli()
+        // 1520 minutes is 25:20, which is 1:20 the next day.
+        assertTrue(com.lockedin.morning.guard.Night.span(now, 22 * 60, 1520, z) != null)
+    }
 }

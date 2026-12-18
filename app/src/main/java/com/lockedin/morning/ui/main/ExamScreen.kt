@@ -7,6 +7,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Print
+import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.Icons
 import kotlinx.coroutines.launch
 import com.lockedin.morning.ui.theme.tone
@@ -190,6 +191,11 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                         onClick = { onOpen("photo/${e.id}") }, end = { More() })
                     GroupLine()
                     LineRow(Icons.Rounded.CalendarMonth, "Change the day", nice(e.day), onClick = { pick = true }, end = { More() })
+                    if (!e.past(today)) {
+                        GroupLine()
+                        val cctx = androidx.compose.ui.platform.LocalContext.current
+                        LineRow(Icons.Rounded.EventAvailable, "Add to your calendar", "The exam day in your calendar app", onClick = { addToCalendar(cctx, e) }, end = { More() })
+                    }
                     if (e.notes.isNotEmpty()) {
                         GroupLine()
                         val ctx = androidx.compose.ui.platform.LocalContext.current
