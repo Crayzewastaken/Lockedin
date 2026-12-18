@@ -19,6 +19,10 @@ object Night {
 
     data class Span(val start: Long, val end: Long)
 
+    /** Cards before sleep: in the first hour of the night lock, once a night. Sleep helps you keep what you learned last. */
+    const val CARDS = 5
+    fun cardsNow(now: Long, n: Span?, doneAt: Long): Boolean = n != null && now - n.start in 0 until 60 * MIN && doneAt < n.start
+
     /** The night that [now] is in, or null. The range can run past midnight. */
     fun span(now: Long, fromMin: Int, untilMin: Int, zone: ZoneId): Span? {
         if (fromMin == untilMin) return null

@@ -60,6 +60,9 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(78, listOf(
+            Item("🌙", "Cards before sleep", "In the first hour of the night lock, the lock screen offers 5 cards. Sleep helps you keep what you learned last."),
+        )),
         Note(77, listOf(
             Item("📈", "Exam results", "Add your mark after an exam. You → Exam results shows your marks next to your hours of study, and if more study gave better marks."),
         )),
@@ -255,6 +258,7 @@ object WhatsNew {
             Item("🚶", "Prove you are up", "Settings → Morning lock. Walk 30 steps or scan a barcode that you saved, and the morning lock ends early. It still counts as done."),
             Item("🌅", "Morning routine", "Your habits show on the morning lock. Tick them all, and the phone opens 5 minutes early. Choose which ones in Settings → Morning lock."),
             Item("🌙", "Night lock", "Settings → Night lock. The whole phone is locked from bedtime until your last alarm rings, or until the \"Opens by\" time. A change during the night starts the next night."),
+            Item("🧠", "Cards before sleep", "In the first hour of the night lock, tap 5 cards before sleep. Sleep helps you keep what you learned last."),
             Item("📖", "Study mode", "Study → Set the timer. Choose what, how long and how, then put your phone away. The phone is locked until the time is done. Settings → Study has the daily plan and allowed apps."),
             Item("👥", "Study with a friend", "Study → Set the timer → Study with a friend now, or tap a friend in Friends. Both of you study at the same time. You see their timer on your lock screen, and when they stop early."),
             Item("👥", "Study rooms", "Study → Set the timer → Study with a group now. Your timer starts, and the others in the group can join for as long as somebody studies. 8 people at most."),

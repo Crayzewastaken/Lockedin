@@ -73,4 +73,12 @@ class NightTest {
         assertEquals(0, feed(20) { 9.81 + 8 * sin(2 * PI * 6 * it) })
         assertEquals(0, feed(60) { if (it % 5 < 0.1) 20.0 else 9.81 })
     }
+
+    @Test fun cardsBeforeSleepOnlyInTheFirstHourOnce() {
+        val n = com.lockedin.morning.guard.Night.Span(1_000_000L, 1_000_000L + 8 * 3_600_000L)
+        assertTrue(com.lockedin.morning.guard.Night.cardsNow(n.start + 10 * 60_000L, n, 0L))
+        assertFalse(com.lockedin.morning.guard.Night.cardsNow(n.start + 61 * 60_000L, n, 0L))
+        assertFalse(com.lockedin.morning.guard.Night.cardsNow(n.start + 10 * 60_000L, n, n.start + 60_000L))
+        assertFalse(com.lockedin.morning.guard.Night.cardsNow(n.start + 10 * 60_000L, null, 0L))
+    }
 }

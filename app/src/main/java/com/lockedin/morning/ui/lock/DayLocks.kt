@@ -181,6 +181,22 @@ fun NightBlock(onClose: () -> Unit, onExit: () -> Unit) {
     val opens = remember(tick) { Night.opensAt() }
     val t = java.time.Instant.ofEpochMilli(opens).atZone(Time.zone())
     val alarm = opens != 0L && opens == App.lock.mornNext
+    val span = remember(tick / 15) { Night.span(Time.now(), App.settings.nightFromMin, App.settings.nightUntilMin, Time.zone()) }
+    var doneAt by remember { mutableStateOf(App.settings.sp.getLong("nightCardsAt", 0L)) }
+    var due by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tick / 15) { due = App.db.cards().dueReviews(Time.now(), Night.CARDS).size }
+    var reviewing by remember { mutableStateOf(false) }
+    if (reviewing) {
+        LockScaffold(onExit) {
+            com.lockedin.morning.ui.review.ReviewSession(Night.CARDS, Modifier.fillMaxSize().padding(top = 40.dp)) { _, _ ->
+                val now = Time.now()
+                App.settings.sp.edit().putLong("nightCardsAt", now).apply()
+                doneAt = now
+                reviewing = false
+            }
+        }
+        return
+    }
     LockScaffold(onExit) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(110.dp))
@@ -193,6 +209,15 @@ fun NightBlock(onClose: () -> Unit, onExit: () -> Unit) {
                 color = extra.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
             Text("Put it face down, away from the bed.", color = extra.muted, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
             Spacer(Modifier.height(40.dp))
+            val now = Time.now()
+            if (due > 0 && Night.cardsNow(now, span, doneAt)) {
+                GhostButton("🧠 ${Night.CARDS} cards before sleep") { reviewing = true }
+                Text("Sleep helps you keep what you learned last. It takes 2 minutes.", color = extra.muted, style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp, bottom = 24.dp))
+            } else if (span != null && doneAt >= span.start) {
+                Text("Cards done. Your brain keeps them while you sleep.", color = tone.Mint, style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 24.dp))
+            }
             Lifeline(ctx)
         }
     }
