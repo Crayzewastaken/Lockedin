@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import androidx.compose.material.icons.rounded.Style
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.semantics.semantics
@@ -186,8 +187,13 @@ fun ReviewScreen(pad: PaddingValues, onOpen: (String) -> Unit) {
                 Forecast()
             }
             val hard by remember { App.db.cards().hard(com.lockedin.morning.learn.Hard.LAPSES) }.collectAsState(emptyList())
-            if (hard.isNotEmpty()) Group(Modifier.padding(top = 12.dp)) {
-                LineRow(Icons.Rounded.Healing, "Hard cards", if (hard.size == 1) "1 card you keep forgetting. Make it easier." else "${hard.size} cards you keep forgetting. Make them easier.", tint = tone.Rose, onClick = { onOpen("hard") }, end = { More() })
+            val total by remember { App.db.cards().total() }.collectAsState(0)
+            Group(Modifier.padding(top = 12.dp)) {
+                LineRow(Icons.Rounded.Style, "All cards", if (total == 0) "Write your own cards" else "$total cards. Search, change or write new ones", onClick = { onOpen("cards") }, end = { More() })
+                if (hard.isNotEmpty()) {
+                    GroupLine()
+                    LineRow(Icons.Rounded.Healing, "Hard cards", if (hard.size == 1) "1 card you keep forgetting. Make it easier." else "${hard.size} cards you keep forgetting. Make them easier.", tint = tone.Rose, onClick = { onOpen("hard") }, end = { More() })
+                }
             }
         }
     }
