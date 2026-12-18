@@ -64,6 +64,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun ReviewSession(limit: Int, modifier: Modifier = Modifier, onFinish: (Int, Int) -> Unit) {
     val scope = rememberCoroutineScope()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     var cards by remember { mutableStateOf<List<Card>?>(null) }
     var index by remember { mutableIntStateOf(0) }
     var right by remember { mutableIntStateOf(0) }
@@ -123,6 +124,8 @@ fun ReviewSession(limit: Int, modifier: Modifier = Modifier, onFinish: (Int, Int
                 scope.launch {
                     val updated = Lessons.rate(card, rating)
                     if (rating > Fsrs.AGAIN) right++
+                    if (card.lapses < com.lockedin.morning.learn.Hard.LAPSES && updated.lapses >= com.lockedin.morning.learn.Hard.LAPSES)
+                        android.widget.Toast.makeText(ctx, "You forgot this card ${updated.lapses} times. Make it easier later: Study, then Hard cards.", android.widget.Toast.LENGTH_LONG).show()
                     // A missed card comes back once more at the end of this session.
                     val again = rating == Fsrs.AGAIN && card.id !in requeued
                     if (again) {

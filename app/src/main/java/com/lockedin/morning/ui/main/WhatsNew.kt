@@ -60,6 +60,11 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(70, listOf(
+            Item("🌅", "Sky widget", "Your home screen shows the sky of this hour. Your classes and study blocks are on the sun's way. Settings → Appearance → Add sky widget."),
+            Item("🧠", "Hard cards", "If you forget a card 3 times, more reviews do not help much. Change it, split it or add a memory hook. Study → Hard cards."),
+            Item("📊", "Coming back", "Bars show how many cards come back on each of the next 14 days. Study → Memory."),
+        )),
         Note(69, listOf(
             Item("🌅", "A new look", "The whole app has a new design. Today starts with the sky of this hour. The sun goes over your day, and your classes and study blocks are on its way."),
             Item("🎓", "A Study tab", "Cards, the timer, exams, homework, the timetable and all ways to learn are now in one place."),
@@ -228,6 +233,9 @@ object WhatsNew {
             Item("🎓", "Exams", "Study → Coming up → Add. Type the day and the chapters, and tick each chapter when it is done. You get a notice 7, 3 and 1 days before. The cards that you make for an exam come back once more just before it."),
             Item("📷", "Cards from a book page", "Learn or Study → Make cards from a book page. Photograph one page or more, correct the text, then check the cards. The picture stays on your phone."),
             Item("📱", "Study widget", "Hold your home screen → Widgets → Locked In. It shows today's minutes and the next subject. Start begins a session at once."),
+            Item("🌅", "Sky widget", "Settings → Appearance → Add sky widget. It shows the sky of this hour, with the sun at the time now and your classes and study blocks on its way."),
+            Item("🧠", "Hard cards", "Study → Hard cards. It shows the cards that you forgot 3 times or more. Change a card, pause it, or with an AI key split it into small cards or add a memory hook. A changed card starts again as new."),
+            Item("📊", "Coming back", "Study → Memory. A bar for each of the next 14 days shows how many cards come back. Late cards count for today."),
             Item("🃏", "Study flashcards", "After a session, tap Write what you learned. Check the cards and save them. With an AI key or Pro, the AI writes them from your text. Without one, the app makes simple cards."),
             Item("📝", "Homework", "Study → Coming up → Add → Homework. Type what it is, the day and how long it takes. The app divides the work over the days before and puts it in the plan for today. You get a notice the day before."),
             Item("🌅", "Best hours", "Study → Best hours. It shows at which hours you remember most and study in quiet. If you want it, exams and homework go to your best hour in the plan."),

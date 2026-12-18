@@ -106,7 +106,7 @@ object Widget {
         job?.cancel()
         job = App.scope.launch {
             delay(2000)
-            try { load(); LockedInWidget().updateAll(App.ctx); StudyWidget().updateAll(App.ctx) } catch (_: Exception) {}
+            try { load(); LockedInWidget().updateAll(App.ctx); StudyWidget().updateAll(App.ctx); SkyWidget().updateAll(App.ctx) } catch (_: Exception) {}
         }
     }
 }

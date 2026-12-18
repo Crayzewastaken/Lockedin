@@ -158,7 +158,7 @@ private enum class Sec(val title: String, val icon: ImageVector, val group: Stri
     BANK("Screen-time bank", Icons.Rounded.Savings, "Focus", "earn minutes screen"),
     BLOCK("Shorts & Reels", Icons.Rounded.Block, "Focus", "shorts reels youtube instagram"),
     STRICT("Strict mode", Icons.Rounded.Lock, "Focus", "exit type wait"),
-    LOOK("Appearance", Icons.Rounded.Palette, "Personal", "theme dark light colour color widget"),
+    LOOK("Appearance", Icons.Rounded.Palette, "Personal", "theme dark light colour color widget sky"),
     FRIENDS("Friends", Icons.Rounded.Group, "Personal", "social league cheer partner name emoji"),
     PAUSE("Pause", Icons.Rounded.PauseCircle, "App", "stop holiday"),
     PERMS("Permissions", Icons.Rounded.Shield, "App", "accessibility battery notifications"),
@@ -1277,8 +1277,12 @@ private fun SitesCard() {
 private fun WidgetCard() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    Card("Home-screen widget") {
-        Hint("Shows your streak, XP for today, the lesson and your screen-time bank on the home screen.")
+    fun pin(cls: Class<out androidx.glance.appwidget.GlanceAppWidgetReceiver>) = scope.launch {
+        val ok = try { androidx.glance.appwidget.GlanceAppWidgetManager(ctx).requestPinGlanceAppWidget(cls) } catch (_: Exception) { false }
+        if (!ok) Toast.makeText(ctx, "Long-press your home screen, tap Widgets, then find Locked In.", Toast.LENGTH_LONG).show()
+    }
+    Card("Home-screen widgets") {
+        Hint("Three widgets: your streak and XP, your study minutes, and the sky of today with your plan on it.")
         Spacer(Modifier.height(6.dp))
         val s = live()
         if (com.lockedin.morning.core.Pro.active) {
@@ -1287,15 +1291,8 @@ private fun WidgetCard() {
                 com.lockedin.morning.ui.widget.Widget.refreshSoon()
             }
         } else ProHint("Pro adds a see-through widget.")
-        GhostButton("Add widget to home screen") {
-            scope.launch {
-                val ok = try {
-                    androidx.glance.appwidget.GlanceAppWidgetManager(ctx)
-                        .requestPinGlanceAppWidget(com.lockedin.morning.ui.widget.LockedInWidgetReceiver::class.java)
-                } catch (_: Exception) { false }
-                if (!ok) Toast.makeText(ctx, "Long-press your home screen, tap Widgets, then find Locked In.", Toast.LENGTH_LONG).show()
-            }
-        }
+        GhostButton("Add streak widget") { pin(com.lockedin.morning.ui.widget.LockedInWidgetReceiver::class.java) }
+        GhostButton("Add sky widget") { pin(com.lockedin.morning.ui.widget.SkyWidgetReceiver::class.java) }
         Spacer(Modifier.height(8.dp))
     }
 }

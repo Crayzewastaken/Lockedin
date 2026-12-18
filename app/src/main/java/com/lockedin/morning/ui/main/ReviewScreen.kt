@@ -2,6 +2,12 @@ package com.lockedin.morning.ui.main
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,6 +29,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.EventNote
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Healing
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.RecordVoiceOver
@@ -176,6 +183,11 @@ fun ReviewScreen(pad: PaddingValues, onOpen: (String) -> Unit) {
                     Stat("$mature", "known well", Modifier.weight(1f), color = tone.Mint)
                     Stat(retention?.let { "$it%" } ?: "–", "right in 30 days", Modifier.weight(1f))
                 }
+                Forecast()
+            }
+            val hard by remember { App.db.cards().hard(com.lockedin.morning.learn.Hard.LAPSES) }.collectAsState(emptyList())
+            if (hard.isNotEmpty()) Group(Modifier.padding(top = 12.dp)) {
+                LineRow(Icons.Rounded.Healing, "Hard cards", if (hard.size == 1) "1 card you keep forgetting. Make it easier." else "${hard.size} cards you keep forgetting. Make them easier.", tint = tone.Rose, onClick = { onOpen("hard") }, end = { More() })
             }
         }
     }
@@ -211,4 +223,41 @@ internal fun Days(n: Int) = Column(horizontalAlignment = Alignment.CenterHorizon
     if (n < 0) Text("late", style = MaterialTheme.typography.titleSmall, color = c)
     else if (n == 0) Text("today", style = MaterialTheme.typography.titleSmall, color = c)
     else { Text("$n", style = MaterialTheme.typography.headlineSmall, color = c); Text(if (n == 1) "day" else "days", style = MaterialTheme.typography.labelSmall, color = extra.muted) }
+}
+
+
+/** Bars for the next 14 days: how many cards come back on each day. Late cards count for today. */
+@Composable
+private fun Forecast() {
+    val date = Time.todayDate()
+    val until = remember(date) { date.plusDays(14).atStartOfDay(Time.zone()).toInstant().toEpochMilli() }
+    val dues by remember(until) { App.db.cards().dueBefore(until) }.collectAsState(emptyList())
+    if (dues.isEmpty()) return
+    val days = remember(dues, date) {
+        val n = IntArray(14)
+        dues.forEach { t ->
+            val d = java.time.Instant.ofEpochMilli(t).atZone(Time.zone()).toLocalDate()
+            n[java.time.temporal.ChronoUnit.DAYS.between(date, d).toInt().coerceIn(0, 13)]++
+        }
+        n.toList()
+    }
+    val most = days.max().coerceAtLeast(1)
+    val bar = MaterialTheme.colorScheme.primary; val rest = extra.muted.copy(alpha = 0.35f)
+    val week = days.take(7).sum()
+    Spacer(Modifier.height(18.dp))
+    Text("Coming back", style = MaterialTheme.typography.titleSmall)
+    Text(if (week == 1) "1 card in the next 7 days" else "$week cards in the next 7 days", style = MaterialTheme.typography.bodySmall, color = extra.muted)
+    Spacer(Modifier.height(10.dp))
+    Row(
+        Modifier.fillMaxWidth().height(86.dp).semantics { contentDescription = "Cards due: " + days.take(7).mapIndexed { i, n -> "${date.plusDays(i.toLong()).dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())} $n" }.joinToString(", ") },
+        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom,
+    ) {
+        days.forEachIndexed { i, n ->
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                if (i == 0 || i == days.indexOf(most)) Text("$n", style = MaterialTheme.typography.labelSmall, color = if (i == 0) bar else extra.muted, maxLines = 1)
+                Box(Modifier.fillMaxWidth().height((52f * n / most).coerceAtLeast(3f).dp).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)).background(if (n == 0) rest else if (i < 7) bar else bar.copy(alpha = 0.5f)))
+                Text(date.plusDays(i.toLong()).dayOfWeek.getDisplayName(java.time.format.TextStyle.NARROW, java.util.Locale.getDefault()), style = MaterialTheme.typography.labelSmall, color = if (i == 0) MaterialTheme.colorScheme.onSurface else extra.muted, modifier = Modifier.padding(top = 4.dp))
+            }
+        }
+    }
 }

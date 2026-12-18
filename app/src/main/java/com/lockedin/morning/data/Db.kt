@@ -219,6 +219,11 @@ interface CardDao {
     @Query("SELECT COUNT(*) FROM cards") fun total(): Flow<Int>
     @Query("SELECT COUNT(*) FROM cards WHERE state = 2 AND stability >= 21") fun mature(): Flow<Int>
     @Query("SELECT * FROM cards WHERE suspended = 0 AND state != 0 ORDER BY due ASC LIMIT :limit") suspend fun soonest(limit: Int): List<Card>
+    /** Cards that you forget again and again: see learn/Hard.kt. */
+    @Query("SELECT * FROM cards WHERE suspended = 0 AND lapses >= :lapses ORDER BY lapses DESC, difficulty DESC LIMIT 100") fun hard(lapses: Int): Flow<List<Card>>
+    @Query("SELECT * FROM cards WHERE suspended = 1 ORDER BY id DESC LIMIT 100") fun paused(): Flow<List<Card>>
+    /** When the cards that you know come back, for the forecast. */
+    @Query("SELECT due FROM cards WHERE suspended = 0 AND state != 0 AND due < :until") fun dueBefore(until: Long): Flow<List<Long>>
 }
 
 data class ReviewMark(val t: Long, val rating: Int)

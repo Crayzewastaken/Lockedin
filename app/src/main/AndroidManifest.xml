@@ -100,6 +100,19 @@
                 android:resource="@xml/study_widget_info" />
         </receiver>
 
+        <!-- Home-screen widget: the sky of this hour with today's plan. -->
+        <receiver
+            android:name=".ui.widget.SkyWidgetReceiver"
+            android:exported="true"
+            android:label="Locked In sky">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/sky_widget_info" />
+        </receiver>
+
         <!-- Home-screen widget: streak, XP, lesson and bank. -->
         <receiver
             android:name=".ui.widget.LockedInWidgetReceiver"
