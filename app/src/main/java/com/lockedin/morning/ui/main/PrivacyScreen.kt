@@ -41,7 +41,7 @@ object Privacy {
     const val UPDATED = "17 December 2026"
     val TEXT = listOf(
         "The short version" to "Locked In has no ads and no trackers. Your data stays on your phone. It goes to a server only if you turn on a feature that needs one, and this page names each of them.",
-        "What stays on your phone" to "Your lessons, notes, cards, habits, goals, check-ins, study times, reading plans, exams, screen time, app list, settings and history.",
+        "What stays on your phone" to "Your lessons, notes, cards, habits, goals, check-ins, study times, reading plans, exams and your marks, screen time, app list, settings and history.",
         "The accessibility service" to "It sees which app is open, so that it can lock the phone, show the pause and block apps. In a browser it reads the address bar, to find the sites that you block. For the Shorts and Reels blocker it checks which screen is open. It does not save what is on your screen, and it sends none of it anywhere.",
         "The microphone (only for silent study)" to "While the timer runs, your phone checks the sound for voices. It looks at a short piece of sound and then forgets it. It does not save it, send it or understand words. The microphone is off when the session ends. Android shows a green dot while it is on. Without silent study, the app never uses it.",
         "Voice: read aloud and speech to text" to "Read aloud gives the text of your cards to the voice app (text-to-speech) on your phone. The microphone button in a text field opens the speech app on your phone, and Locked In gets only the words. These apps are not part of Locked In. They can use the internet, and they have their own privacy policies.",

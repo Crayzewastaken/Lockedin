@@ -60,6 +60,9 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(77, listOf(
+            Item("📈", "Exam results", "Add your mark after an exam. You → Exam results shows your marks next to your hours of study, and if more study gave better marks."),
+        )),
         Note(76, listOf(
             Item("🎧", "Say the answer", "With Type the answer on, tap the microphone and say it. Good for words in another language."),
             Item("🤝", "Share your cards", "Send cards to a friend as a list. They paste it into Write a new card → A list. All cards → Share, or Share on a set of cards."),
@@ -266,6 +269,7 @@ object WhatsNew {
             Item("📅", "Your study days", "On an exam page, one square for each day to the exam. Green: you studied for it. Gold: the exam."),
             Item("📄", "Revision sheet", "On an exam page, tap Revision sheet. You get a PDF with all the cards of the exam. Fold it on the line to test yourself."),
             Item("🎓", "Exam warm-up", "On the day of an exam that has cards, Today shows Warm up. You review up to 10 cards of the exam, the hardest first, and then you are ready."),
+            Item("📈", "Exam results", "You → Exam results. A dot for each exam: hours of study across, your mark up. The line shows your trend."),
             Item("💡", "After an exam", "A day after an exam, Today asks how it went: hard, so-so or good. Write one thing to do differently. The New exam page shows it the next time."),
             Item("🤝", "Share your cards", "All cards → Share these cards as a list. A friend pastes the text into Write a new card → A list."),
             Item("📝", "Paste a list", "All cards → Write a new card → A list. One card on each line: question, then a dash, semicolon, equals sign or tab, then the answer."),

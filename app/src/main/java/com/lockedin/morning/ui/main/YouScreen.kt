@@ -1,5 +1,6 @@
 package com.lockedin.morning.ui.main
 
+import androidx.compose.material.icons.rounded.School
 import com.lockedin.morning.ui.theme.tone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -76,7 +77,7 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
-fun YouScreen(pad: PaddingValues, onSettings: () -> Unit, onReport: () -> Unit = {}, onYear: () -> Unit = {}) {
+fun YouScreen(pad: PaddingValues, onSettings: () -> Unit, onReport: () -> Unit = {}, onYear: () -> Unit = {}, onResults: () -> Unit = {}) {
     val ctx = LocalContext.current
     val days = App.db.days()
     val totalXp by days.totalXp().collectAsState(0)
@@ -143,6 +144,10 @@ fun YouScreen(pad: PaddingValues, onSettings: () -> Unit, onReport: () -> Unit =
                 LineRow(Icons.Rounded.BarChart, "Weekly report", "Learning and screen time, side by side", onClick = onReport, end = { More() })
                 GroupLine()
                 YearRow(onYear)
+                if (com.lockedin.morning.learn.Exams.past().isNotEmpty()) {
+                    com.lockedin.morning.ui.theme.GroupLine()
+                    LineRow(Icons.Rounded.School, "Exam results", "Your marks next to your hours of study", onClick = onResults, end = { More() })
+                }
             }
         }
         // With friends on, the real league is on the Friends tab.

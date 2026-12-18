@@ -8,7 +8,7 @@ Locked In has no ads and no trackers. Your data stays on your phone. It goes to 
 
 ## What stays on your phone
 
-Your lessons, notes, cards, habits, goals, check-ins, study times, reading plans, exams, screen time, app list, settings and history.
+Your lessons, notes, cards, habits, goals, check-ins, study times, reading plans, exams and your marks, screen time, app list, settings and history.
 
 ## The accessibility service
 

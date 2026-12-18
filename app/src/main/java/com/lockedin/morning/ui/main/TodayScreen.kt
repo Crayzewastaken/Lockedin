@@ -171,6 +171,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
 private fun TellExam(e: com.lockedin.morning.learn.Exams.Exam, onClose: () -> Unit) {
     var mood by remember { mutableStateOf(0) }
     var lesson by remember { mutableStateOf("") }
+    var mark by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("How did ${e.title} go?") },
@@ -183,9 +184,13 @@ private fun TellExam(e: com.lockedin.morning.learn.Exams.Exam, onClose: () -> Un
                 androidx.compose.material3.OutlinedTextField(lesson, { lesson = it.take(300) }, Modifier.fillMaxWidth(), minLines = 2,
                     label = { Text("Next time I will …") }, placeholder = { Text("start 2 weeks before") })
                 Text("Optional. You see it when you add your next exam.", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 6.dp))
+                Spacer(Modifier.height(12.dp))
+                androidx.compose.material3.OutlinedTextField(mark, { mark = it.filter { c -> c.isDigit() }.take(3) }, Modifier.fillMaxWidth(), singleLine = true,
+                    label = { Text("Your mark, if you know it") }, suffix = { Text("%") },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number))
             }
         },
-        confirmButton = { TextButton(enabled = mood > 0, onClick = { com.lockedin.morning.learn.Exams.tell(e.id, mood, lesson); onClose() }) { Text("Save") } },
+        confirmButton = { TextButton(enabled = mood > 0, onClick = { com.lockedin.morning.learn.Exams.tell(e.id, mood, lesson, mark.toIntOrNull() ?: -1); onClose() }) { Text("Save") } },
         dismissButton = { TextButton(onClick = onClose) { Text("Not now") } },
     )
 }

@@ -24,7 +24,9 @@ object Exams {
     /** [notes] = ids of the notes whose cards belong to this exam. */
     data class Exam(val id: String, val title: String, val date: String, val chapters: List<Chapter>, val created: String, val notes: Set<String> = emptySet(),
         /** After the exam: 1 hard, 2 so-so, 3 good, or 0 = not told yet. [lesson] = what to do differently next time. */
-        val mood: Int = 0, val lesson: String = "") {
+        val mood: Int = 0, val lesson: String = "",
+        /** Your mark in percent, 0 to 100, or -1 = not told. */
+        val mark: Int = -1) {
         val key get() = KEY + id
         val day: LocalDate get() = Time.parse(date) ?: Time.todayDate()
         val open get() = chapters.filter { it.done.isEmpty() }
@@ -85,7 +87,7 @@ object Exams {
             val n = o.optJSONArray("notes") ?: JSONArray()
             Exam(o.getString("id"), o.getString("title"), o.getString("date"),
                 (0 until c.length()).map { k -> c.getJSONObject(k).let { Chapter(it.getString("name"), it.optString("done")) } },
-                o.optString("created"), (0 until n.length()).map { n.getString(it) }.toSet(), o.optInt("mood", 0), o.optString("lesson"))
+                o.optString("created"), (0 until n.length()).map { n.getString(it) }.toSet(), o.optInt("mood", 0), o.optString("lesson"), o.optInt("mark", -1))
         }
     } catch (_: Exception) { emptyList() }
 
@@ -93,7 +95,7 @@ object Exams {
         l.forEach { e ->
             put(JSONObject().put("id", e.id).put("title", e.title).put("date", e.date).put("created", e.created)
                 .put("chapters", JSONArray().apply { e.chapters.forEach { put(JSONObject().put("name", it.name).put("done", it.done)) } })
-                .put("notes", JSONArray(e.notes.toList())).put("mood", e.mood).put("lesson", e.lesson))
+                .put("notes", JSONArray(e.notes.toList())).put("mood", e.mood).put("lesson", e.lesson).put("mark", e.mark))
         }
     }.toString()
 
@@ -177,7 +179,10 @@ object Exams {
     /** Exams of the last 3 days that you did not tell about yet. */
     fun toTell(): List<Exam> = Time.todayDate().let { t -> all().filter { it.daysLeft(t) in -3..-1 && it.mood == 0 } }
 
-    fun tell(id: String, mood: Int, lesson: String) = edit(id) { it.copy(mood = mood.coerceIn(1, 3), lesson = lesson.trim().take(300)) }
+    fun tell(id: String, mood: Int, lesson: String, mark: Int = -1) =
+        edit(id) { it.copy(mood = mood.coerceIn(1, 3), lesson = lesson.trim().take(300), mark = if (mark in 0..100) mark else it.mark) }
+    fun setMark(id: String, mark: Int) = edit(id) { it.copy(mark = if (mark in 0..100) mark else -1) }
+    fun past(): List<Exam> = Time.todayDate().let { t -> all().filter { it.past(t) }.sortedByDescending { it.date } }
 
     /** What you wrote after your last exams, newest first. */
     fun lessons(): List<Exam> = all().filter { it.lesson.isNotBlank() }.sortedByDescending { it.date }
