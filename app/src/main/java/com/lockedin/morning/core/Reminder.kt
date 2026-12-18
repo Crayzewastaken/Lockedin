@@ -27,6 +27,7 @@ class ReminderWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         cheers()
         recap()
         exam()
+        Pocket.maybe(applicationContext)
         homework()
         com.lockedin.morning.learn.Hours.refresh()
         Pro.refresh()

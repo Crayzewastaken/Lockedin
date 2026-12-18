@@ -148,7 +148,7 @@ private fun live(): Settings {
 /** One row on the Settings home, under [group]. */
 private enum class Sec(val title: String, val icon: ImageVector, val group: String, /** More words for the search. */ val words: String) {
     DAILY("Daily lesson", Icons.Rounded.School, "Learning", "video quiz ai key window alarm"),
-    REVIEW("Review", Icons.Rounded.Style, "Learning", "cards xp goal new"),
+    REVIEW("Review", Icons.Rounded.Style, "Learning", "cards xp goal new type typing answer"),
     SCHED("Schedules", Icons.Rounded.EventAvailable, "Focus", "block bedtime work school quiet hours focus"),
     MORNING("Morning lock", Icons.Rounded.WbSunny, "Focus", "lock alarm wake steps barcode"),
     NIGHT("Night lock", Icons.Rounded.Bedtime, "Focus", "sleep bed lock"),
@@ -162,7 +162,7 @@ private enum class Sec(val title: String, val icon: ImageVector, val group: Stri
     FRIENDS("Friends", Icons.Rounded.Group, "Personal", "social league cheer partner name emoji"),
     PAUSE("Pause", Icons.Rounded.PauseCircle, "App", "stop holiday"),
     PERMS("Permissions", Icons.Rounded.Shield, "App", "accessibility battery notifications"),
-    NOTIFS("Reminders", Icons.Rounded.Notifications, "App", "notices recap weekly report evening"),
+    NOTIFS("Reminders", Icons.Rounded.Notifications, "App", "notices recap weekly report evening pocket cards notification"),
     PRIVACY("Privacy", Icons.Rounded.PrivacyTip, "App", "data delete policy"),
     ABOUT("Backup & about", Icons.Rounded.Info, "App", "export import update anki restore version"),
 }
@@ -287,7 +287,7 @@ private fun summary(sec: Sec): Pair<String, Boolean?> {
             (parts.joinToString(", ").ifEmpty { "None set" }) to parts.isNotEmpty()
         }
         Sec.STRICT -> when (s.exitMode) { "type" -> "Type to exit"; "wait" -> "${s.exitWaitMin}-min wait"; else -> "Hold to exit" } to (s.exitMode != "hold")
-        Sec.NOTIFS -> listOfNotNull("Evening".takeIf { s.eveningReminder }, "Recap".takeIf { s.dailyRecap }, "Weekly".takeIf { s.weeklyReport }).joinToString(" + ").ifEmpty { "Off" } to (s.eveningReminder || s.weeklyReport)
+        Sec.NOTIFS -> listOfNotNull("Evening".takeIf { s.eveningReminder }, "Pocket cards".takeIf { s.pocketCards }, "Recap".takeIf { s.dailyRecap }, "Weekly".takeIf { s.weeklyReport }).joinToString(" + ").ifEmpty { "Off" } to (s.eveningReminder || s.weeklyReport)
         Sec.LIMITS -> Guard.limits().size.let { n -> (if (n == 0) "None set" else "$n app${if (n == 1) "" else "s"}") to (n > 0) }
         Sec.FRIENDS -> (if (s.socialOn) "On, code ${s.socialCode}" else "Off") to s.socialOn
         Sec.GATE -> (if (s.gateEnabled) "${s.gatedApps.size} apps, ${if (s.siteBlocking) s.gatedSites.size else 0} sites" else "Off") to s.gateEnabled
@@ -409,6 +409,7 @@ private fun ReviewPage() {
         Hint("Higher means more reviews, but you remember more.")
         IntSlider("New cards per day", s.newCardsPerDay, 5..50, step = 5) { s.newCardsPerDay = it }
         IntSlider("Daily XP goal", s.dailyXpGoal, 10..200, step = 10, format = { "$it XP" }) { s.dailyXpGoal = it }
+        SwitchRow("Type the answer", s.typeAnswers, "Flashcards with a short answer ask you to type it. Typing makes you remember better than reading.") { s.typeAnswers = it }
     }
 }
 
@@ -1095,6 +1096,17 @@ private fun NotifsPage() {
         SwitchRow("Evening reminder", s.eveningReminder, "After 7pm, if your streak is at risk or cards are due.") { s.eveningReminder = it }
         SwitchRow("Daily recap", s.dailyRecap, "9pm: minutes learning, minutes distracting and pickups.") { s.dailyRecap = it }
         SwitchRow("Weekly report", s.weeklyReport, "Sunday evening: your week in learning and screen time.") { s.weeklyReport = it }
+        val pctx = LocalContext.current
+        SwitchRow("Pocket cards", s.pocketCards, "One due card in a notification, between 9am and 9pm. Show the answer and rate it there.") {
+            s.pocketCards = it
+            if (it) com.lockedin.morning.App.scope.launch {
+                val sent = com.lockedin.morning.core.Pocket.first(pctx.applicationContext)
+                if (!sent) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    android.widget.Toast.makeText(pctx, "No card is due now. The first one comes when a card is due.", android.widget.Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+        if (s.pocketCards) IntSlider("A card every", s.pocketHours, 2..6, format = { "$it hours" }) { s.pocketHours = it }
         SwitchRow("Schedule heads-up", s.scheduleHeadsUp, "15 min before a schedule starts.") { s.scheduleHeadsUp = it }
         val ctx = LocalContext.current
         SwitchRow("Silence during focus", s.focusDnd, "Turns on Do Not Disturb while a focus or study session runs.") {

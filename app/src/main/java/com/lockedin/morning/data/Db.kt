@@ -226,6 +226,11 @@ interface CardDao {
     @Query("SELECT * FROM cards WHERE videoId IN (:ids) AND suspended = 0 AND state != 0 ORDER BY lapses DESC, difficulty DESC LIMIT :limit") suspend fun hardestOf(ids: List<String>, limit: Int): List<Card>
     /** When the cards that you know come back, for the forecast. */
     @Query("SELECT due FROM cards WHERE suspended = 0 AND state != 0 AND due < :until") fun dueBefore(until: Long): Flow<List<Long>>
+    @Query("SELECT * FROM cards WHERE id = :id") suspend fun byId(id: Long): Card?
+    /** Pocket cards: a due flashcard with a short answer that fits in a notification. */
+    @Query("SELECT * FROM cards WHERE suspended = 0 AND state != 0 AND due <= :now AND kind = 'flash' AND length(back) <= 200 ORDER BY due ASC LIMIT 1") suspend fun pocket(now: Long): Card?
+    /** All cards of an exam, for the revision sheet. */
+    @Query("SELECT * FROM cards WHERE videoId IN (:ids) ORDER BY videoId, id") suspend fun ofVideos(ids: List<String>): List<Card>
 }
 
 data class ReviewMark(val t: Long, val rating: Int)

@@ -146,6 +146,17 @@ private fun CardView(card: Card, onRate: (Int) -> Unit) {
     var revealed by remember(card.id) { mutableStateOf(false) }
     var picked by remember(card.id) { mutableIntStateOf(-1) }
     val preview = remember(card.id) { Lessons.preview(card) }
+    val typing = card.kind != CardKind.MCQ && App.settings.typeAnswers && com.lockedin.morning.learn.Typed.fits(card.back)
+    var typed by remember(card.id) { mutableStateOf("") }
+    // -1: not checked (or not typed). Else Typed.WRONG, CLOSE or RIGHT.
+    var result by remember(card.id) { mutableIntStateOf(-1) }
+    val suggest = if (result >= 0) com.lockedin.morning.learn.Typed.rating(result) else -1
+    fun check() {
+        if (typed.isBlank()) return
+        result = com.lockedin.morning.learn.Typed.score(typed, card.back)
+        haptic.performHapticFeedback(if (result == com.lockedin.morning.learn.Typed.RIGHT) HapticFeedbackType.TextHandleMove else HapticFeedbackType.LongPress)
+        revealed = true
+    }
     val title = remember(card.videoId) { mutableStateOf("") }
     LaunchedEffect(card.videoId) { title.value = App.db.videos().get(card.videoId)?.title ?: "" }
 
@@ -184,10 +195,32 @@ private fun CardView(card: Card, onRate: (Int) -> Unit) {
                     Text(card.explain, style = MaterialTheme.typography.bodyMedium, color = extra.muted, modifier = Modifier.padding(top = 4.dp))
                 }
             } else if (revealed) {
+                if (result >= 0) {
+                    val (word, col) = when (result) {
+                        com.lockedin.morning.learn.Typed.RIGHT -> "Right" to tone.Mint
+                        com.lockedin.morning.learn.Typed.CLOSE -> "Almost" to tone.Gold
+                        else -> "Not quite" to tone.Rose
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
+                        Box(Modifier.clip(RoundedCornerShape(50)).background(col.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 5.dp)) {
+                            Text(word, style = MaterialTheme.typography.labelLarge, color = col)
+                        }
+                        Text("  You wrote: $typed", style = MaterialTheme.typography.bodyMedium, color = extra.muted, maxLines = 2)
+                    }
+                }
                 Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)).padding(18.dp)) {
                     Text(card.back, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 }
                 if (card.at.isNotBlank()) Text("From the video at ${card.at}", style = MaterialTheme.typography.bodySmall, color = extra.muted, modifier = Modifier.padding(top = 8.dp))
+            } else if (typing) {
+                androidx.compose.material3.OutlinedTextField(
+                    typed, { typed = it.take(120) }, Modifier.fillMaxWidth(),
+                    placeholder = { Text("Type the answer") }, singleLine = true, shape = RoundedCornerShape(16.dp),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { check() }),
+                )
+                Text("I don't know. Show it.", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 12.dp).clickable { revealed = true })
             } else {
                 Text("Say the answer in your head, then flip.", style = MaterialTheme.typography.bodyMedium, color = extra.muted)
             }
@@ -201,11 +234,12 @@ private fun CardView(card: Card, onRate: (Int) -> Unit) {
                         onRate(if (picked == card.answer) Fsrs.GOOD else Fsrs.AGAIN)
                     }
                 card.kind == CardKind.MCQ -> {}
+                !revealed && typing -> BigButton("Check") { check() }
                 !revealed -> BigButton("Show answer") { revealed = true }
                 else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RateButton("Forgot", preview[1] ?: "", tone.Rose, Modifier.weight(1f)) { onRate(Fsrs.AGAIN) }
-                    RateButton("Hard", preview[2] ?: "", tone.Gold, Modifier.weight(1f)) { onRate(Fsrs.HARD) }
-                    RateButton("Good", preview[3] ?: "", tone.Mint, Modifier.weight(1f)) { onRate(Fsrs.GOOD) }
+                    RateButton("Forgot", preview[1] ?: "", tone.Rose, Modifier.weight(1f), suggest == Fsrs.AGAIN) { onRate(Fsrs.AGAIN) }
+                    RateButton("Hard", preview[2] ?: "", tone.Gold, Modifier.weight(1f), suggest == Fsrs.HARD) { onRate(Fsrs.HARD) }
+                    RateButton("Good", preview[3] ?: "", tone.Mint, Modifier.weight(1f), suggest == Fsrs.GOOD) { onRate(Fsrs.GOOD) }
                     RateButton("Easy", preview[4] ?: "", tone.Sky, Modifier.weight(1f)) { onRate(Fsrs.EASY) }
                 }
             }
@@ -214,9 +248,10 @@ private fun CardView(card: Card, onRate: (Int) -> Unit) {
 }
 
 @Composable
-private fun RateButton(label: String, interval: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
+private fun RateButton(label: String, interval: String, color: Color, modifier: Modifier, /** The typed answer points to this one. */ picked: Boolean = false, onClick: () -> Unit) {
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).background(color.copy(alpha = 0.16f)).border(1.5.dp, color.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+        modifier.clip(RoundedCornerShape(16.dp)).background(color.copy(alpha = if (picked) 0.34f else 0.16f))
+            .border(if (picked) 2.5.dp else 1.5.dp, color.copy(alpha = if (picked) 1f else 0.6f), RoundedCornerShape(16.dp))
             .clickable(onClick = onClick).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

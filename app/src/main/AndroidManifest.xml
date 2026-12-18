@@ -87,6 +87,9 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/files" />
         </provider>
 
+        <!-- Pocket cards: Show answer and the ratings in the notification. -->
+        <receiver android:name=".core.PocketReceiver" android:exported="false" />
+
         <!-- Home-screen widget: study minutes and a Start button. -->
         <receiver
             android:name=".ui.widget.StudyWidgetReceiver"

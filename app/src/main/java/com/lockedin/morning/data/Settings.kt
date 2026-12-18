@@ -249,6 +249,11 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     // ---------- Weekly report notification
     var weeklyReport by bool(true)
     var eveningReminder by bool(true)
+    /** Pocket cards: one due card in a notification every few hours in the day. */
+    var pocketCards by bool(false)
+    var pocketHours by int(3)
+    /** Review: type the answer of a flashcard before you see it. */
+    var typeAnswers by bool(false)
 
     // ---------- Mindful gate (distracting apps)
     var gateEnabled by bool(true)

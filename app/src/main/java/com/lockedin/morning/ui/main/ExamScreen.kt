@@ -6,7 +6,9 @@ import com.lockedin.morning.ui.theme.LineRow
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.Icons
+import kotlinx.coroutines.launch
 import com.lockedin.morning.ui.theme.tone
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -186,6 +188,20 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                         onClick = { onOpen("photo/${e.id}") }, end = { More() })
                     GroupLine()
                     LineRow(Icons.Rounded.CalendarMonth, "Change the day", nice(e.day), onClick = { pick = true }, end = { More() })
+                    if (e.notes.isNotEmpty()) {
+                        GroupLine()
+                        val ctx = androidx.compose.ui.platform.LocalContext.current
+                        val scope = androidx.compose.runtime.rememberCoroutineScope()
+                        var making by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                        LineRow(Icons.Rounded.Print, "Revision sheet", if (making) "Making the PDF …" else "All cards on paper. Print it or send it",
+                            onClick = {
+                                if (!making) { making = true; scope.launch {
+                                    try { com.lockedin.morning.core.Sheet.share(ctx, com.lockedin.morning.core.Sheet.make(ctx, e), e.title) }
+                                    catch (x: Exception) { android.widget.Toast.makeText(ctx, "Could not make the sheet: ${x.message}", android.widget.Toast.LENGTH_LONG).show() }
+                                    making = false
+                                } }
+                            }, end = { More() })
+                    }
                 }
                 SectionTitle("Chapters")
             }

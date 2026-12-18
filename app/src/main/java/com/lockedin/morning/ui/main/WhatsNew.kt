@@ -60,6 +60,11 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(73, listOf(
+            Item("✏️", "Type the answer", "Type the answer of a flashcard, then check it. Small typing errors are fine. Settings → Review → Type the answer."),
+            Item("🃏", "Pocket cards", "One card in a notification every few hours. Show the answer and rate it there. Settings → Reminders → Pocket cards."),
+            Item("📄", "Revision sheet", "An exam page makes a PDF of all its cards. Print it, fold it on the line and test yourself on paper."),
+        )),
         Note(72, listOf(
             Item("🎓", "After an exam", "Today asks how it went. Write one thing to do differently. You see it when you add your next exam."),
             Item("🗓️", "The road to your exam", "An exam page shows the way from today to the exam day: chapters done, chapters left and the days for review."),
@@ -245,8 +250,11 @@ object WhatsNew {
             Item("🌅", "Sky widget", "Settings → Appearance → Add sky widget. It shows the sky of this hour, with the sun at the time now and your classes and study blocks on its way."),
             Item("🧠", "Hard cards", "Study → Hard cards. It shows the cards that you forgot 3 times or more. Change a card, pause it, or with an AI key split it into small cards or add a memory hook. A changed card starts again as new."),
             Item("📊", "Coming back", "Study → Memory. A bar for each of the next 14 days shows how many cards come back. Late cards count for today."),
+            Item("📄", "Revision sheet", "On an exam page, tap Revision sheet. You get a PDF with all the cards of the exam. Fold it on the line to test yourself."),
             Item("🎓", "Exam warm-up", "On the day of an exam that has cards, Today shows Warm up. You review up to 10 cards of the exam, the hardest first, and then you are ready."),
             Item("💡", "After an exam", "A day after an exam, Today asks how it went: hard, so-so or good. Write one thing to do differently. The New exam page shows it the next time."),
+            Item("✏️", "Type the answer", "Settings → Review. Short answers ask you to type them. We check the answer and suggest a rating."),
+            Item("🃏", "Pocket cards", "Settings → Reminders. One due card in a notification every 2 to 6 hours, from 9am to 9pm."),
             Item("🃏", "Study flashcards", "After a session, tap Write what you learned. Check the cards and save them. With an AI key or Pro, the AI writes them from your text. Without one, the app makes simple cards."),
             Item("📝", "Homework", "Study → Coming up → Add → Homework. Type what it is, the day and how long it takes. The app divides the work over the days before and puts it in the plan for today. You get a notice the day before."),
             Item("🌅", "Best hours", "Study → Best hours. It shows at which hours you remember most and study in quiet. If you want it, exams and homework go to your best hour in the plan."),
