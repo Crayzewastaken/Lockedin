@@ -144,6 +144,8 @@ fun MainScaffold() {
             composable("hours") { HoursScreen(onBack = { nav.popBackStack() }) }
             composable("explain") { ExplainScreen("", onBack = { nav.popBackStack() }) { nav.leaveToReview() } }
             composable("explain/{id}") { e -> ExplainScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) { nav.leaveToReview() } }
+            composable("teach") { TeachScreen("", onBack = { nav.popBackStack() }) { nav.leaveToReview() } }
+            composable("teach/{id}") { e -> TeachScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) { nav.leaveToReview() } }
             composable("year") { YearScreen(onBack = { nav.popBackStack() }) }
             composable("texts") { TextsScreen(onBack = { nav.popBackStack() }, onOpen = { nav.navigate(it) { launchSingleTop = true } }) }
             composable("newtext") { NewTextScreen(onBack = { nav.popBackStack() }, onDone = { id -> nav.navigate("text/$id") { popUpTo("newtext") { inclusive = true } } }) }

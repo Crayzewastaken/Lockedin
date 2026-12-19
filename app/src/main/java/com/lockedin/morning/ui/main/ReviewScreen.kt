@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Healing
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.School
 import androidx.compose.material.icons.rounded.WbTwilight
@@ -166,6 +167,8 @@ fun ReviewScreen(pad: PaddingValues, onOpen: (String) -> Unit) {
             Group {
                 val last = watch { Practice.scores("").lastOrNull() }
                 LineRow(Icons.Rounded.RecordVoiceOver, "Explain it back", "Say a topic in your own words, and see what you left out", onClick = { onOpen("explain") }, end = { More() })
+                GroupLine()
+                LineRow(Icons.Rounded.Lightbulb, "Teach it back", "Explain it simply, answer student questions, then refine", onClick = { onOpen("teach") }, end = { More() })
                 GroupLine()
                 LineRow(Icons.Rounded.Quiz, "Practice test", last?.let { "Last score: ${it.percent}%" } ?: "Questions from your cards, with a score at the end", onClick = { onOpen("test") }, end = { More() })
                 GroupLine()

@@ -13,6 +13,7 @@ import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.EventAvailable
 import androidx.compose.material.icons.Icons
 import kotlinx.coroutines.launch
@@ -200,6 +201,10 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                         val blurt = remember(e.id) { com.lockedin.morning.learn.Blurt.last(e.id) }
                         LineRow(Icons.Rounded.EditNote, "Blurt", blurt?.let { "Last time your text held $it% of the cards" } ?: "Write all you know. See what you missed",
                             onClick = { onOpen("blurt/${e.id}") }, end = { More() })
+                        GroupLine()
+                        val best = watch { com.lockedin.morning.learn.Teach.best(e.key) }
+                        LineRow(Icons.Rounded.Lightbulb, "Teach it back", best?.let { "Best clarity: $it%" } ?: "Explain it simply and answer student questions",
+                            onClick = { onOpen("teach/${e.key}") }, end = { More() })
                     }
                     if (e.notes.isNotEmpty() && !e.past(today)) {
                         GroupLine()

@@ -222,6 +222,8 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var planPeak by bool(true)
     /** The topics that you explained today: the day, then the ids. */
     var explained by str("")
+    /** Teach it back: lines of "score:id=best" and "day:yyyy-MM-dd=id1,id2". */
+    var taught by str("")
     /** The exams that you warmed up for today: the day, then the ids. */
     var warmedUp by str("")
     /** The exams that you crammed for today: the day, then the ids. */

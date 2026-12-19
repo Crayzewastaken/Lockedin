@@ -60,6 +60,9 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(89, listOf(
+            Item("💡", "Teach it back", "Study → Teach it back, or on an exam page. Explain any topic as if to a 12-year-old. The app checks for hard words, long sentences, examples and missed cards, asks 3 beginner questions, then scores your simpler second draft."),
+        )),
         Note(88, listOf(
             Item("📤", "Share your study timeline", "In Study → Exam season → Share, or Week plan, make a picture of your exams and your next 7 days to send to a friend. Choose which exams and whether to show your progress, or copy it as text."),
         )),
@@ -269,6 +272,7 @@ object WhatsNew {
             Item("🎧", "Read aloud", "Study → Read aloud. Choose the cards, the time to think and the speed. You can rate a card with I knew it or Forgot. Cards without a rating stay in Review."),
             Item("📝", "Practice test", "Study → Practice test, or the same button on an exam. You need 4 cards or more. The score comes at the end, and the cards that you missed are due in Review."),
             Item("🗣️", "Explain it back", "Study → Explain it back. Choose a topic and explain it in your own words, with no notes. You see which points you left out, and their cards are due in Review. With an AI key or Pro, the AI compares the meaning. Without one, the app compares the words."),
+            Item("💡", "Teach it back", "Study → Teach it back. Explain any topic simply, see hard words and missing examples, answer 3 student questions, then refine your draft to lift your clarity score."),
             Item("🧠", "Learn by heart", "Study → Learn by heart. Add your own text, or pick a Bible verse. At the end, say it or type it. At 90% it becomes a card in Review."),
             Item("↩️", "Undo", "Tapped the wrong rating? Tap Undo."),
             Item("🔥", "Streak", "Do a lesson or 10 reviews each day. Each 7 days in a row earns a freeze. A freeze saves your streak on a missed day."),
