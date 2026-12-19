@@ -12,6 +12,7 @@ import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Backpack
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.EditNote
@@ -250,6 +251,11 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                         val gs = watch { com.lockedin.morning.learn.Grades.summary(com.lockedin.morning.learn.Grades.plan(e.id)) }
                         LineRow(Icons.Rounded.Calculate, "Grade goal", gs ?: "What mark do you need on the final?",
                             onClick = { onOpen("grades/${e.id}") }, end = { More() })
+                        GroupLine()
+                        val cs = watch { com.lockedin.morning.learn.CheatSheet.notes(e.id).size }
+                        LineRow(Icons.Rounded.PushPin, "Cheat sheet",
+                            if (cs == 0) "Pin formulas, dates and key facts" else "$cs pinned ${if (cs == 1) "item" else "items"}. Export as PDF",
+                            onClick = { onOpen("cheatsheet/${e.id}") }, end = { More() })
                     }
                     GroupLine()
                     LineRow(Icons.Rounded.CalendarMonth, "Change the day", nice(e.day), onClick = { pick = true }, end = { More() })

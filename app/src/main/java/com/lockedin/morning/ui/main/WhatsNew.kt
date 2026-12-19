@@ -60,6 +60,9 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(92, listOf(
+            Item("📌", "Cheat sheet", "On an exam page, tap Cheat sheet. Pin formulas, key facts, dates and reminders, filter by type, and export a 2-column A4 PDF to glance at before the exam."),
+        )),
         Note(91, listOf(
             Item("✅", "Exam readiness", "Each exam page now starts with Exam readiness: one 0–100 score built from chapters, re-reads, card memory, recall checks and exam-day prep, with one tap to fix the weakest part."),
         )),
@@ -320,6 +323,7 @@ object WhatsNew {
             Item("🔁", "Re-read plan", "Finished chapters come back after 1, 3, 7, 14 and 30 days, so you keep them fresh until the exam."),
             Item("🎯", "Grade goal", "Enter coursework marks and weights to see the exact mark you need on the final exam, with a live what-if slider."),
             Item("✅", "Exam readiness", "See how ready you are for each exam in one score, and jump straight to the weakest part."),
+            Item("📌", "Cheat sheet", "Pin formulas, dates and key facts for each exam, and export them as a compact PDF."),
             Item("📤", "Share timeline", "Make a picture or text summary of your exam timeline and next 7 days to send to a friend. Everything stays on your phone until you share it."),
             Item("🧘", "Calm", "Breathe with a circle that grows and shrinks, and tell the app how you feel about your exams. It reminds you when an exam is near. The answers stay on your phone."),
             Item("⏱️", "Past paper", "On an exam page, tap Past paper. The phone times a real paper and shows the mark that you should be at. Type your score at the end and see it grow."),
