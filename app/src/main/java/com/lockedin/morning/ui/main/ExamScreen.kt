@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Backpack
+import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.PushPin
@@ -210,6 +211,12 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                     val paper = remember(e.id) { com.lockedin.morning.learn.Paper.history(e.id).lastOrNull() }
                     LineRow(Icons.Rounded.Timer, "Past paper", paper?.let { "Last time: ${it.percent}%" } ?: "Time a real paper. Stay on pace.",
                         onClick = { onOpen("paper/${e.id}") }, end = { More() })
+                    GroupLine()
+                    val mistakeOpen = remember(e.id) { com.lockedin.morning.learn.Mistakes.openCount(e.id) }
+                    val mistakeTop = remember(e.id) { com.lockedin.morning.learn.Mistakes.top(e.id) }
+                    LineRow(Icons.Rounded.Bookmarks, "Mistake notebook",
+                        if (mistakeOpen > 0 && mistakeTop != null) "$mistakeOpen open. Top reason: ${mistakeTop.label.lowercase()}" else "Log what went wrong and fix it",
+                        onClick = { onOpen("mistakes/${e.id}") }, end = { More() })
                     if (e.notes.isNotEmpty()) {
                         GroupLine()
                         val blurt = remember(e.id) { com.lockedin.morning.learn.Blurt.last(e.id) }

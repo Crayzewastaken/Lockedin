@@ -60,6 +60,9 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(94, listOf(
+            Item("📝", "Mistake notebook", "On an exam page, tap Mistake notebook. Log each question you got wrong and why: careless, a gap, misread, too slow or wrong method. A chart shows your most common reason and gives one tip. Tap Make a card to turn a mistake into a flashcard. After a past paper, tap Log mistakes."),
+        )),
         Note(93, listOf(
             Item("🕒", "When urges hit", "The weekly report now draws a 24-hour clock showing when you open the mindful gate most often, with a practical tip for your peak hour."),
         )),
@@ -328,6 +331,7 @@ object WhatsNew {
             Item("✅", "Exam readiness", "See how ready you are for each exam in one score, and jump straight to the weakest part."),
             Item("📌", "Cheat sheet", "Pin formulas, dates and key facts for each exam, and export them as a compact PDF."),
             Item("📤", "Share timeline", "Make a picture or text summary of your exam timeline and next 7 days to send to a friend. Everything stays on your phone until you share it."),
+            Item("📝", "Mistake notebook", "Log what went wrong in a past paper. See your most common reason and make cards from your mistakes."),
             Item("🧘", "Calm", "Breathe with a circle that grows and shrinks, and tell the app how you feel about your exams. It reminds you when an exam is near. The answers stay on your phone."),
             Item("⏱️", "Past paper", "On an exam page, tap Past paper. The phone times a real paper and shows the mark that you should be at. Type your score at the end and see it grow."),
             Item("🗓️", "Week plan", "Study → Coming up → Week. It shows the next 7 days with your classes and your study blocks. Tap Add to your calendar to send them to your calendar app."),

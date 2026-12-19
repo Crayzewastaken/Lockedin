@@ -58,7 +58,7 @@ import kotlinx.coroutines.delay
 
 /** Time a real paper. The phone is the clock, and shows the mark that you should be at. */
 @Composable
-fun PaperScreen(id: String, onBack: () -> Unit) = GrowPage("Past paper", onBack) { pad ->
+fun PaperScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit = {}) = GrowPage("Past paper", onBack) { pad ->
     val e = remember(id) { Exams.byId(id) }
     // 0 setup, 1 running, 2 score, 3 result
     var phase by rememberSaveable { mutableStateOf(0) }
@@ -118,7 +118,7 @@ fun PaperScreen(id: String, onBack: () -> Unit) = GrowPage("Past paper", onBack)
                         savedScore = n; phase = 3
                     }
                 }
-                else -> Result(e.id, savedScore, total, usedSec, onBack)
+                else -> Result(e.id, savedScore, total, usedSec, onBack) { onOpen("mistakes/${e.id}") }
             }
         }
     }
@@ -234,7 +234,7 @@ private fun Running(elapsed: Int, totalMin: Int, marks: Int, readingMin: Int, pa
 }
 
 @Composable
-private fun Result(id: String, score: Int, marks: Int, usedSec: Int, onDone: () -> Unit) {
+private fun Result(id: String, score: Int, marks: Int, usedSec: Int, onDone: () -> Unit, onLog: () -> Unit) {
     val history = remember(id) { Paper.history(id) }
     val p = Paper.percent(score, marks)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom) {
@@ -253,6 +253,8 @@ private fun Result(id: String, score: Int, marks: Int, usedSec: Int, onDone: () 
     Bars(history.takeLast(10).map { it.percent })
     Spacer(Modifier.height(20.dp))
     BigButton("Done", Modifier.fillMaxWidth(), onClick = onDone)
+    Spacer(Modifier.height(10.dp))
+    GhostButton("Log mistakes", onClick = onLog)
 }
 
 /** One bar for each attempt, oldest on the left. The last bar is the new one. */

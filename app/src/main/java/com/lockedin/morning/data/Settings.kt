@@ -240,6 +240,8 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var grades by str("")
     /** Per-exam cheat sheets, as JSON: [{"id": examId, "n": [{"t": title, "b": body, "k": kind, "p": pinned}]}]. */
     var cheatSheets by str("")
+    /** The mistake notebook of each exam, as JSON: [{"id": examId, "e": [{"i": id, "t": topic, "n": note, "w": why, "d": day, "f": fixed}]}]. */
+    var mistakes by str("")
     /** The past paper attempts of each exam, as JSON: {"examId": [{"d": date, "m": minutes, "s": score, "o": out of}]}. */
     var papers by str("")
     /** Read aloud: seconds to think, the speed in percent, and how many cards. */
