@@ -6,6 +6,7 @@ import com.lockedin.morning.ui.theme.LineRow
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Backpack
@@ -191,7 +192,18 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                     Spacer(Modifier.height(10.dp))
                 }
                 val last = watch { Practice.scores(e.id).lastOrNull() }
+                val ready by androidx.compose.runtime.produceState<com.lockedin.morning.learn.Ready.Report?>(
+                    null, e, today, watch { App.settings.kits }, watch { App.settings.mornings }, watch { App.settings.rereads },
+                    watch { App.settings.tests }, watch { App.settings.papers }, watch { App.settings.blurts }, watch { App.settings.taught },
+                ) { value = com.lockedin.morning.learn.Ready.load(e, today) }
                 com.lockedin.morning.ui.theme.Group {
+                    if (!e.past(today)) {
+                        LineRow(Icons.Rounded.Verified, "Exam readiness",
+                            ready?.let { r -> "${r.score}% · ${r.next?.let { "Next: ${it.title}" } ?: r.label}" } ?: "See how ready you are in one score",
+                            tint = when { (ready?.score ?: 0) >= 85 -> tone.Mint; (ready?.score ?: 0) >= 60 -> tone.Gold; else -> MaterialTheme.colorScheme.primary },
+                            onClick = { onOpen("ready/${e.id}") }, end = { More() })
+                        GroupLine()
+                    }
                     LineRow(Icons.Rounded.Quiz, "Practice test", last?.let { "Last score: ${it.percent}%" } ?: "Questions from the cards of this exam", onClick = { onOpen("test/${e.id}") }, end = { More() })
                     GroupLine()
                     val paper = remember(e.id) { com.lockedin.morning.learn.Paper.history(e.id).lastOrNull() }
