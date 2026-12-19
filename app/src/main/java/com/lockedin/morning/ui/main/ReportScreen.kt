@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.lockedin.morning.core.Time
 import com.lockedin.morning.learn.Report
 import com.lockedin.morning.ui.theme.AppCard
@@ -137,6 +138,7 @@ fun ReportScreen(onBack: () -> Unit) {
                 }
             }
             if (w.reasons.isNotEmpty()) item { Reasons(w.reasons) }
+            if (w.triggers.hasEnough) item { TriggerClock(w.triggers) }
             item { Notes(w) }
         }
     }
@@ -218,6 +220,73 @@ private fun Reasons(reasons: List<Pair<String, Int>>) {
         if (total > 0 && bored * 3 >= total) {
             Text("Boredom was a top reason. Next time, try 5 review cards from the gate instead.", style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 10.dp))
+        }
+    }
+}
+
+/** 24-hour radial clock showing when you hit the mindful gate most often. */
+@Composable
+private fun TriggerClock(s: com.lockedin.morning.learn.Triggers.Summary) {
+    val peak = s.peakHour ?: return
+    val max = (s.hours.maxOrNull() ?: 1).coerceAtLeast(1)
+    val rose = tone.Rose
+    val muted = extra.muted
+    val stroke = extra.stroke
+    val ink = MaterialTheme.colorScheme.onSurface
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val axisStyle = androidx.compose.ui.text.TextStyle(fontSize = 11.sp, color = muted)
+    val centerStyle = MaterialTheme.typography.titleLarge.copy(color = rose)
+    val subStyle = MaterialTheme.typography.labelSmall.copy(color = muted)
+
+    SectionTitle("When urges hit", Modifier.padding(top = 8.dp, start = 4.dp))
+    AppCard(Modifier.fillMaxWidth()) {
+        Text(com.lockedin.morning.learn.Triggers.headline(s), style = MaterialTheme.typography.titleMedium)
+        Text(com.lockedin.morning.learn.Triggers.tip(peak), style = MaterialTheme.typography.bodySmall, color = muted, modifier = Modifier.padding(top = 2.dp))
+        androidx.compose.foundation.Canvas(
+            Modifier.fillMaxWidth().height(210.dp).padding(top = 12.dp).semantics {
+                contentDescription = "${com.lockedin.morning.learn.Triggers.headline(s)}. ${s.total} gate opens across the last 7 days."
+            },
+        ) {
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            val inner = 46.dp.toPx()
+            val outer = 78.dp.toPx()
+            drawCircle(stroke.copy(alpha = 0.45f), inner - 2.dp.toPx(), androidx.compose.ui.geometry.Offset(cx, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()))
+            for (h in 0 until 24) {
+                val angle = (h / 24.0) * 2.0 * kotlin.math.PI - kotlin.math.PI / 2.0
+                val n = s.hours[h]
+                val len = if (n == 0) 5.dp.toPx() else 8.dp.toPx() + (outer - inner - 8.dp.toPx()) * (n.toFloat() / max)
+                val x0 = cx + inner * kotlin.math.cos(angle).toFloat()
+                val y0 = cy + inner * kotlin.math.sin(angle).toFloat()
+                val x1 = cx + (inner + len) * kotlin.math.cos(angle).toFloat()
+                val y1 = cy + (inner + len) * kotlin.math.sin(angle).toFloat()
+                val c = when {
+                    h == peak -> rose
+                    n > 0 -> rose.copy(alpha = 0.35f + 0.55f * (n.toFloat() / max))
+                    else -> stroke
+                }
+                drawLine(c, androidx.compose.ui.geometry.Offset(x0, y0), androidx.compose.ui.geometry.Offset(x1, y1), if (h == peak) 6.dp.toPx() else 4.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            val labelR = outer + 16.dp.toPx()
+            listOf(0 to "12am", 6 to "6am", 12 to "12pm", 18 to "6pm").forEach { (h, text) ->
+                val a = (h / 24.0) * 2.0 * kotlin.math.PI - kotlin.math.PI / 2.0
+                val m = measurer.measure(text, axisStyle)
+                val lx = cx + labelR * kotlin.math.cos(a).toFloat() - m.size.width / 2f
+                val ly = cy + labelR * kotlin.math.sin(a).toFloat() - m.size.height / 2f
+                drawText(m, topLeft = androidx.compose.ui.geometry.Offset(lx, ly))
+            }
+            val pm = measurer.measure(Time.hhmm(peak * 60), centerStyle)
+            drawText(pm, topLeft = androidx.compose.ui.geometry.Offset(cx - pm.size.width / 2f, cy - pm.size.height / 2f - 6.dp.toPx()))
+            val sm = measurer.measure("peak", subStyle)
+            drawText(sm, topLeft = androidx.compose.ui.geometry.Offset(cx - sm.size.width / 2f, cy + pm.size.height / 2f - 8.dp.toPx()))
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            listOf("Morning" to s.morning, "Afternoon" to s.afternoon, "Evening" to s.evening, "Night" to s.night).forEach { (lbl, count) ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("$count", style = MaterialTheme.typography.titleSmall, color = if (count > 0) ink else muted)
+                    Text(lbl, style = MaterialTheme.typography.labelSmall, color = muted)
+                }
+            }
         }
     }
 }

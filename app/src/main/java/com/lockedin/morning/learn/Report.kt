@@ -27,6 +27,7 @@ object Report {
         val apps: List<AppUse>,
         val reasons: List<Pair<String, Int>>,
         val best: Day?,
+        val triggers: Triggers.Summary = Triggers.of(emptyList(), java.time.ZoneOffset.UTC),
     )
 
     private fun totals(list: List<DayStat>) = Totals(
@@ -53,9 +54,10 @@ object Report {
             .map { (pkg, l) -> AppUse(Guard.appName(App.ctx, pkg), l.sumOf { it.sec }, l.sumOf { it.opens }) }
             .filter { it.sec > 0 || it.opens > 0 }.sortedByDescending { it.sec }.take(6)
         val since = today.minusDays(6).atStartOfDay(Time.zone()).toInstant().toEpochMilli()
-        val reasons = App.db.events().since("gate_open", since).map { it.text.ifBlank { "No reason" } }
+        val gateEvents = App.db.events().since("gate_open", since)
+        val reasons = gateEvents.map { it.text.ifBlank { "No reason" } }
             .groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key to it.value }
-        return Week(totals(now), totals(before), days, apps, reasons, days.filter { it.xp > 0 }.maxByOrNull { it.xp })
+        return Week(totals(now), totals(before), days, apps, reasons, days.filter { it.xp > 0 }.maxByOrNull { it.xp }, Triggers.of(gateEvents, Time.zone()))
     }
 
     /** Percent change, or null when there is nothing to compare with. */

@@ -60,6 +60,9 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(93, listOf(
+            Item("🕒", "When urges hit", "The weekly report now draws a 24-hour clock showing when you open the mindful gate most often, with a practical tip for your peak hour."),
+        )),
         Note(92, listOf(
             Item("📌", "Cheat sheet", "On an exam page, tap Cheat sheet. Pin formulas, key facts, dates and reminders, filter by type, and export a 2-column A4 PDF to glance at before the exam."),
         )),
@@ -362,7 +365,7 @@ object WhatsNew {
         )),
         Section("Progress and friends", listOf(
             Item("📈", "You tab", "Your level is a mountain. The light shows how far you are to the next level. Below it: your numbers, your weeks and your screen time."),
-            Item("📊", "Weekly report", "In You: learning time, distracting time, top apps and your reasons. Tap share to send a short text."),
+            Item("📊", "Weekly report", "In You: learning time, distracting time, top apps, your reasons and a 24-hour clock of when urges hit. Tap share to send a short text."),
             Item("👋", "Friends", "Friends tab → turn on. Share your code or type a friend's code. Tap a friend to cheer them on."),
             Item("🏆", "Leagues", "Each week you join a league of up to 20 people. Finish in the green zone to move up on Monday."),
             Item("☀️", "Morning challenge", "Tap a friend → Start a 7-day morning challenge. It starts the day after your friend accepts. Each of you sees the other's days."),
