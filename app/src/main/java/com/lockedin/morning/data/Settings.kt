@@ -236,6 +236,8 @@ class Settings(ctx: Context) : KvStore(ctx, "settings") {
     var mornings by str("")
     /** Spaced re-reads of exam chapters, as JSON: [{"id": examId, "c": {"Chapter 1": ["2026-12-10"]}}]. */
     var rereads by str("")
+    /** Grade goal plans for exams, as JSON: [{"id": examId, "t": target, "i": [{"n": name, "w": weight, "m": mark}]}]. */
+    var grades by str("")
     /** The past paper attempts of each exam, as JSON: {"examId": [{"d": date, "m": minutes, "s": score, "o": out of}]}. */
     var papers by str("")
     /** Read aloud: seconds to think, the speed in percent, and how many cards. */

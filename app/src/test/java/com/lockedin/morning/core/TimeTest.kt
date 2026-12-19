@@ -64,5 +64,7 @@ class TimeTest {
         assertEquals("7pm", Time.hhmm(19 * 60))
         assertEquals("11:59pm", Time.hhmm(23 * 60 + 59))
         assertEquals("12am", Time.hhmm(24 * 60))
+        assertEquals("11:30pm", Time.hhmm(-30))
+        assertEquals("12:05am", Time.hhmm(-1435))
     }
 }

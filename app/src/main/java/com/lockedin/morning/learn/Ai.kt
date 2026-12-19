@@ -264,8 +264,8 @@ object Ai {
 
     // ------------------------------------------------------------------ built-in (no AI)
 
-    internal val STOP = ("about above after again against because been before being below between both could doing during each every further going " +
-        "gonna having here itself just know like little maybe more most much myself never other people really right said same should since some " +
+    internal val STOP = ("about above after again against also because been before being below between both could does doing during each even ever every from further going " +
+        "gonna have having here into itself just know like little maybe more most much myself never once only onto other people really right said same should since some " +
         "something still such than that their them then there these they thing things think this those though through today together under until " +
         "very want wanna were what when where which while whole will with would your yours yourself actually basically literally anything everything " +
         "nothing someone everyone okay alright yeah kind sort pretty another around started saying called getting making looking talking trying").split(" ").toSet()

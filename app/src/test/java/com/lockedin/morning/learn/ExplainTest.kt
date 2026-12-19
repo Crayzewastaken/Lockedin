@@ -14,7 +14,7 @@ class ExplainTest {
 
     @Test fun wordsExtractsDigitsAndNonStopWords() {
         val w = Explain.words("Cells divide into 2 identical cells because of mitosis!")
-        assertEquals(listOf("cells", "divide", "into", "2", "identical", "mitosis"), w)
+        assertEquals(listOf("cells", "divide", "2", "identical", "mitosis"), w)
     }
 
     @Test fun answerUsesMcqOptionOrFallsBackToBack() {

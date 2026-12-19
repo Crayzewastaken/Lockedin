@@ -23,7 +23,7 @@ object Year {
         val by = stats.filter { it.day.startsWith("$year-") }.associateBy { it.day }
         val xp = (0 until len).map { by[Time.format(first.plusDays(it.toLong()))]?.xp ?: 0 }
         // One very busy day must not make all other days look empty.
-        val top = xp.filter { it > 0 }.sorted().let { if (it.isEmpty()) 1 else it[(it.size * 9 / 10).coerceAtMost(it.lastIndex)] }.coerceAtLeast(1)
+        val top = xp.filter { it > 0 }.sorted().let { if (it.isEmpty()) 1 else it[((it.size - 1) * 9 / 10).coerceIn(0, it.lastIndex)] }.coerceAtLeast(1)
         var best = 0; var run = 0
         for (i in 0 until len) {
             val s = by[Time.format(first.plusDays(i.toLong()))]

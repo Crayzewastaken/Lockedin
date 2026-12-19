@@ -52,10 +52,11 @@ object Time {
         }
     }
 
-    /** "6:30am" from minutes after midnight. */
+    /** "6:30am" from minutes after midnight (wraps cleanly past midnight or below 0). */
     fun hhmm(min: Int): String {
-        val h = (min / 60) % 24
-        val m = min % 60
+        val d = ((min % 1440) + 1440) % 1440
+        val h = d / 60
+        val m = d % 60
         val ampm = if (h < 12) "am" else "pm"
         val h12 = if (h % 12 == 0) 12 else h % 12
         return if (m == 0) "$h12$ampm" else "%d:%02d%s".format(h12, m, ampm)

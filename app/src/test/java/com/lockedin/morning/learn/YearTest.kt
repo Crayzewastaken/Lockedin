@@ -51,8 +51,8 @@ class YearTest {
     }
 
     @Test fun sumHandlesOutlierAndMinimumThresholds() {
-        // 11 active days so index (11 * 9 / 10 = 9) excludes the single outlier day at index 10.
-        val stats = (1..11).map { d -> stat("2026-05-%02d".format(d), xp = if (d == 11) 10_000 else 50) }
+        // Even with 10 active days, the 90th-percentile cap excludes the single outlier day.
+        val stats = (1..10).map { d -> stat("2026-05-%02d".format(d), xp = if (d == 10) 10_000 else 50) }
         val sessions = listOf(study("2026-05-01", "✏️ Short", 5)) // under 10 min threshold
         val s = Year.sum(2026, stats, sessions)
         assertEquals(365, s.days.size)
@@ -61,7 +61,7 @@ class YearTest {
         // Outlier should not flatten normal days to near zero.
         val may1 = s.days[LocalDate.of(2026, 5, 1).dayOfYear - 1]
         assertTrue("Normal day ray should stay visible, got $may1", may1 >= 0.5f)
-        assertEquals(1f, s.days[LocalDate.of(2026, 5, 11).dayOfYear - 1], 0f)
+        assertEquals(1f, s.days[LocalDate.of(2026, 5, 10).dayOfYear - 1], 0f)
     }
 
     @Test fun emptyYearHasZeroActiveAndNoExtras() {
