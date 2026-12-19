@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Print
 import androidx.compose.material.icons.rounded.Backpack
 import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.EventAvailable
@@ -210,6 +211,15 @@ fun ExamScreen(id: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
                         else "${e.notes.size} ${if (e.notes.size == 1) "set" else "sets"} of cards. All come back once more from ${e.reviewFrom.format(DateTimeFormatter.ofPattern("d MMM"))}",
                         onClick = { onOpen("photo/${e.id}") }, end = { More() })
                     if (!e.past(today)) {
+                        GroupLine()
+                        val dueReread = watch { com.lockedin.morning.learn.Reread.dueCount(e, today) }
+                        LineRow(Icons.Rounded.Replay, "Re-read plan",
+                            when {
+                                dueReread == 1 -> "1 chapter due to re-read today"
+                                dueReread > 1 -> "$dueReread chapters due to re-read today"
+                                else -> "Re-read chapters after 1, 3, 7, 14 and 30 days"
+                            },
+                            onClick = { onOpen("reread/${e.id}") }, end = { More() })
                         GroupLine()
                         val (ticked, total) = watch { com.lockedin.morning.learn.Kit.packed(e.id) }
                         LineRow(Icons.Rounded.Backpack, "Exam-day kit", if (ticked > 0) "$ticked of $total packed" else "Pack what you need for the exam",

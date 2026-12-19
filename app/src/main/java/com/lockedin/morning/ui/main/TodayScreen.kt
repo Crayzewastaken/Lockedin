@@ -139,6 +139,11 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
         val t = Time.todayDate()
         com.lockedin.morning.learn.Exams.all().filter { it.daysLeft(t) == 1 && !com.lockedin.morning.learn.Morning.has(it.id) }
     }
+    val rereadDue = watch {
+        val t = Time.todayDate()
+        com.lockedin.morning.learn.Exams.all().filter { it.daysLeft(t) >= 1 }
+            .map { it to com.lockedin.morning.learn.Reread.dueCount(it, t) }.filter { it.second > 0 }
+    }
     val examTell = watch { com.lockedin.morning.learn.Exams.toTell() }
     val calmDue = watch { com.lockedin.morning.learn.Calm.due(Time.todayDate(), com.lockedin.morning.learn.Exams.all(), com.lockedin.morning.learn.Calm.today() != null) }
     var telling by remember { mutableStateOf<com.lockedin.morning.learn.Exams.Exam?>(null) }
@@ -169,6 +174,7 @@ fun TodayScreen(pad: PaddingValues, onSettings: () -> Unit, onReview: () -> Unit
             examTomorrow.forEach { e -> part { Banner("${e.title} exam tomorrow", "Cram its cards tonight. Missed cards come back until you know them.", tone.Gold, "Cram") { onGrow("cram/${e.id}") } } }
             kitLeft.forEach { (e, left) -> part { Banner("Pack for ${e.title}", "$left ${if (left == 1) "thing is" else "things are"} not in your bag yet.", tone.Sky, "Pack") { onGrow("kit/${e.id}") } } }
             planNeeded.forEach { e -> part { Banner("Plan your exam morning", "${e.title} is tomorrow. Work out when to wake up.", tone.Gold, "Plan") { onGrow("morning/${e.id}") } } }
+            rereadDue.forEach { (e, n) -> part { Banner("Re-read for ${e.title}", if (n == 1) "1 chapter is due for another look." else "$n chapters are due for another look.", tone.Mint, "Re-read") { onGrow("reread/${e.id}") } } }
             part(4) { NowStep(plan, min, today, onReview, onGrow) }
             part { DayList(plan, sessions.filter { it.day == Time.today() }.sumOf { it.sec } / 60, today, onReview, onLearn, onGrow) }
             part { Score(today) }

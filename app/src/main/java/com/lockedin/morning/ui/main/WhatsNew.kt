@@ -60,6 +60,9 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(87, listOf(
+            Item("🔁", "Re-read plan", "On an exam page, tap Re-read plan. Finished chapters come back after 1, 3, 7, 14 and 30 days, or the day before the exam. Today tells you when chapters are due."),
+        )),
         Note(86, listOf(
             Item("🌅", "Exam morning", "On an exam page, tap Exam morning. Say when the exam starts and how long the trip takes. The app works back and tells you when to wake up, eat, review and leave. Tap Set alarm to put the wake-up time in your clock app. The day before an exam, Today asks you to plan it."),
         )),
@@ -300,6 +303,7 @@ object WhatsNew {
             Item("📅", "Your study days", "On an exam page, one square for each day to the exam. Green: you studied for it. Gold: the exam."),
             Item("📄", "Revision sheet", "On an exam page, tap Revision sheet. You get a PDF with all the cards of the exam. Fold it on the line to test yourself."),
             Item("🌅", "Exam morning", "Plan the morning of an exam. The app works back from the start time and sets your wake-up alarm."),
+            Item("🔁", "Re-read plan", "Finished chapters come back after 1, 3, 7, 14 and 30 days, so you keep them fresh until the exam."),
             Item("🧘", "Calm", "Breathe with a circle that grows and shrinks, and tell the app how you feel about your exams. It reminds you when an exam is near. The answers stay on your phone."),
             Item("⏱️", "Past paper", "On an exam page, tap Past paper. The phone times a real paper and shows the mark that you should be at. Type your score at the end and see it grow."),
             Item("🗓️", "Week plan", "Study → Coming up → Week. It shows the next 7 days with your classes and your study blocks. Tap Add to your calendar to send them to your calendar app."),
