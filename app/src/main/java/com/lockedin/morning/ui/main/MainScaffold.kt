@@ -130,7 +130,8 @@ fun MainScaffold() {
             composable("timetable") { TimetableScreen(onBack = { nav.popBackStack() }, onStudy = { nav.navigate("study") { launchSingleTop = true } }) }
             composable("homework") { HomeworkScreen(onBack = { nav.popBackStack() }, onStudy = { nav.navigate("study") { launchSingleTop = true } }) }
             composable("blurt/{id}") { e -> BlurtScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) }
-            composable("week") { WeekScreen(onBack = { nav.popBackStack() }) }
+            composable("week") { WeekScreen(onBack = { nav.popBackStack() }, onShare = { nav.navigate("timeline") { launchSingleTop = true } }) }
+            composable("timeline") { TimelineScreen(onBack = { nav.popBackStack() }) }
             composable("kit/{id}") { e -> KitScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) }
             composable("morning/{id}") { e -> MorningScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }, onOpen = { nav.navigate(it) { launchSingleTop = true } }) }
             composable("reread/{id}") { e -> RereadScreen(e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }) }

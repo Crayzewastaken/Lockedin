@@ -55,7 +55,10 @@ fun ExamSeason(exams: List<Exams.Exam>, today: LocalDate, onOpen: (String) -> Un
     val close = exams.sortedBy { it.day }.zipWithNext().filter { (a, b) -> ChronoUnit.DAYS.between(a.day, b.day) <= 3 }.flatMap { listOf(it.first.id, it.second.id) }.toSet()
 
     AppCard(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-        Text("Exam season", style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Exam season", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text("Share", style = MaterialTheme.typography.labelLarge, color = primary, modifier = Modifier.clickable { onOpen("timeline") }.padding(vertical = 4.dp, horizontal = 4.dp))
+        }
         Text(
             if (close.isNotEmpty()) "Some exams are close together. Start the later one early." else "${exams.size} exams. The line is today.",
             style = MaterialTheme.typography.bodySmall, color = if (close.isNotEmpty()) rose else extra.muted, modifier = Modifier.padding(top = 2.dp, bottom = 10.dp),

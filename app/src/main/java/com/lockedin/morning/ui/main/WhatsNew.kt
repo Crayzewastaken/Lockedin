@@ -60,6 +60,9 @@ object WhatsNew {
 
     /** Newest first. */
     val NOTES = listOf(
+        Note(88, listOf(
+            Item("📤", "Share your study timeline", "In Study → Exam season → Share, or Week plan, make a picture of your exams and your next 7 days to send to a friend. Choose which exams and whether to show your progress, or copy it as text."),
+        )),
         Note(87, listOf(
             Item("🔁", "Re-read plan", "On an exam page, tap Re-read plan. Finished chapters come back after 1, 3, 7, 14 and 30 days, or the day before the exam. Today tells you when chapters are due."),
         )),
@@ -304,6 +307,7 @@ object WhatsNew {
             Item("📄", "Revision sheet", "On an exam page, tap Revision sheet. You get a PDF with all the cards of the exam. Fold it on the line to test yourself."),
             Item("🌅", "Exam morning", "Plan the morning of an exam. The app works back from the start time and sets your wake-up alarm."),
             Item("🔁", "Re-read plan", "Finished chapters come back after 1, 3, 7, 14 and 30 days, so you keep them fresh until the exam."),
+            Item("📤", "Share timeline", "Make a picture or text summary of your exam timeline and next 7 days to send to a friend. Everything stays on your phone until you share it."),
             Item("🧘", "Calm", "Breathe with a circle that grows and shrinks, and tell the app how you feel about your exams. It reminds you when an exam is near. The answers stay on your phone."),
             Item("⏱️", "Past paper", "On an exam page, tap Past paper. The phone times a real paper and shows the mark that you should be at. Type your score at the end and see it grow."),
             Item("🗓️", "Week plan", "Study → Coming up → Week. It shows the next 7 days with your classes and your study blocks. Tap Add to your calendar to send them to your calendar app."),

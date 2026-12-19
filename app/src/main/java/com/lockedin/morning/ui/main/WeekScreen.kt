@@ -45,6 +45,7 @@ import com.lockedin.morning.learn.Exams
 import com.lockedin.morning.learn.Timetable
 import com.lockedin.morning.learn.Week
 import com.lockedin.morning.ui.theme.BigButton
+import com.lockedin.morning.ui.theme.GhostButton
 import com.lockedin.morning.ui.theme.Group
 import com.lockedin.morning.ui.theme.GroupLine
 import com.lockedin.morning.ui.theme.LineRow
@@ -60,7 +61,7 @@ private const val BOTTOM = 22 * 60
 
 /** The next 7 days: when you study for each exam, around your classes. You can send it to your calendar app. */
 @Composable
-fun WeekScreen(onBack: () -> Unit) = GrowPage("Week plan", onBack) { pad ->
+fun WeekScreen(onBack: () -> Unit, onShare: () -> Unit = {}) = GrowPage("Week plan", onBack) { pad ->
     val ctx = LocalContext.current
     val today = remember { Time.todayDate() }
     val classes = remember { Timetable.all() }
@@ -113,6 +114,8 @@ fun WeekScreen(onBack: () -> Unit) = GrowPage("Week plan", onBack) { pad ->
                 try { Week.share(ctx, days) } catch (x: Exception) { android.widget.Toast.makeText(ctx, "Could not share the plan: ${x.message}", android.widget.Toast.LENGTH_LONG).show() }
             }
         }
+        Spacer(Modifier.height(10.dp))
+        GhostButton("Share timeline with a friend", onClick = onShare)
         Spacer(Modifier.height(24.dp))
     }
 }
